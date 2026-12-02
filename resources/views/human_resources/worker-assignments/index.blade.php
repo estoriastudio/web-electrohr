@@ -32,15 +32,17 @@
                     Historial <span class="badge rounded-pill bg-primary-subtle text-primary ms-1">{{ $historyCount }}</span>
                 </a>
             </li>
-            @can('hr_staff_requests.view')
+            @canany(['hr_staff_requests.view', 'hr_corrections.view', 'hr_corrections.authorize'])
+                @can('hr_staff_requests.view')
                 <li class="nav-item">
                     <a class="nav-link {{ $tab === 'pending' ? 'active' : '' }}" href="{{ route('human_resources.worker-assignments.index', ['tab' => 'pending']) }}">
                         Pendientes <span class="badge rounded-pill bg-warning-subtle text-warning ms-1">{{ $pendingCount }}</span>
                     </a>
                 </li>
+                @endcan
                 <li class="nav-item">
                     <a class="nav-link {{ $tab === 'conflicts' ? 'active' : '' }}" href="{{ route('human_resources.worker-assignments.index', ['tab' => 'conflicts']) }}">
-                        Conflictos <span class="badge rounded-pill bg-danger-subtle text-danger ms-1">{{ $conflictCount }}</span>
+                        Conflictos <span class="badge rounded-pill bg-danger-subtle text-danger ms-1">{{ $conflictCount + $correctionCount }}</span>
                     </a>
                 </li>
             @endcan
@@ -48,6 +50,34 @@
                 <li class="nav-item">
                     <a class="nav-link {{ $tab === 'releases' ? 'active' : '' }}" href="{{ route('human_resources.worker-assignments.index', ['tab' => 'releases']) }}">
                         Salidas de Obra <span class="badge rounded-pill bg-warning-subtle text-warning ms-1" title="{{ $release_count }} salida(s) de Obra por resolver en la bandeja">{{ $release_count }}</span>
+                    </a>
+                </li>
+            @endcan
+            @can('hr_overtime.view')
+                <li class="nav-item">
+                    <a class="nav-link {{ $tab === 'late_overtime' ? 'active' : '' }}" href="{{ route('human_resources.worker-assignments.index', ['tab' => 'late_overtime']) }}">
+                        HE fuera de plazo <span class="badge rounded-pill bg-warning-subtle text-warning ms-1" title="{{ $late_count }} solicitud(es) de HE fuera de plazo por aprobar en la bandeja">{{ $late_count }}</span>
+                    </a>
+                </li>
+            @endcan
+            @canany(['hr_rest_requests.view', 'hr_rest_requests.authorize'])
+                <li class="nav-item">
+                    <a class="nav-link {{ $tab === 'rests' ? 'active' : '' }}" href="{{ route('human_resources.worker-assignments.index', ['tab' => 'rests']) }}">
+                        Descansos <span class="badge rounded-pill bg-warning-subtle text-warning ms-1" title="{{ $rest_count }} propuesta(s) por resolver">{{ $rest_count }}</span>
+                    </a>
+                </li>
+            @endcanany
+            @canany(['hr_vacations.view', 'hr_vacations.authorize'])
+                <li class="nav-item">
+                    <a class="nav-link {{ $tab === 'vacations' ? 'active' : '' }}" href="{{ route('human_resources.worker-assignments.index', ['tab' => 'vacations']) }}">
+                        Vacaciones <span class="badge rounded-pill bg-warning-subtle text-warning ms-1" title="{{ $vacation_count }} solicitud(es) por aprobar">{{ $vacation_count }}</span>
+                    </a>
+                </li>
+            @endcan
+            @can('hr_workers.update')
+                <li class="nav-item">
+                    <a class="nav-link {{ $tab === 'altas' ? 'active' : '' }}" href="{{ route('human_resources.worker-assignments.index', ['tab' => 'altas']) }}">
+                        Altas en obra <span class="badge rounded-pill bg-warning-subtle text-warning ms-1">{{ $field_registration_count }}</span>
                     </a>
                 </li>
             @endcan
@@ -76,7 +106,7 @@
                     <select id="worker_group_id" name="worker_group_id" class="form-select form-select-sm">
                         <option value="">Todas las cuadrillas</option>
                         @foreach($workerGroups as $workerGroup)
-                            <option value="{{ $workerGroup->id }}" @selected((string) $workerGroupId === (string) $workerGroup->id)>{{ $workerGroup->name }} · {{ $workerGroup->projectWork?->name }}</option>
+                            <option value="{{ $workerGroup->id }}" @selected((string) $workerGroupId === (string) $workerGroup->id)>{{ $workerGroup->name }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -274,7 +304,19 @@
         @endif
     @elseif($tab === 'releases')
         @include('human_resources.release-requests._inbox')
+    @elseif($tab === 'late_overtime')
+        @include('human_resources.late-overtime-requests._inbox')
+    @elseif($tab === 'rests')
+        @include('human_resources.rest-requests._inbox')
+    @elseif($tab === 'vacations')
+        @include('human_resources.vacations._inbox')
+    @elseif($tab === 'altas')
+        @include('human_resources.worker-assignments._field-registrations')
     @else
+        @canany(['hr_corrections.view', 'hr_corrections.authorize'])
+            @include('human_resources.attendance-corrections._inbox')
+        @endcanany
+        @can('hr_staff_requests.view')
         <div class="card-body border-bottom py-3">
             <form method="GET" class="row g-2 align-items-end">
                 <input type="hidden" name="tab" value="conflicts">
@@ -362,6 +404,7 @@
         @empty
             <div class="card-body text-center text-muted py-4">No hay conflictos pendientes.</div>
         @endforelse
+        @endcan
     @endif
 </div>
 

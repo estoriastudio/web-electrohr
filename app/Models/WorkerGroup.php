@@ -46,7 +46,9 @@ class WorkerGroup extends Model
     public function applyAccessScope(Builder $query, string $scope, User $user): void
     {
         match ($scope) {
-            'assigned_works' => $query->whereIn('worker_groups.project_work_id', $user->assignedProjectWorkIds()),
+            'assigned_works' => $query->whereHas('activeMembers', fn (Builder $members) => $members
+                ->whereHas('currentAssignment', fn (Builder $assignments) => $assignments
+                    ->whereIn('worker_assignments.project_work_id', $user->assignedProjectWorkIds()))),
             default => $this->unsupportedAccessScope($scope),
         };
     }

@@ -5,7 +5,8 @@ variant: crud
 title: Captura diaria por Obra, liberación del día, habilitación 24 h y apoyos
 module: Recursos Humanos
 module_key: human_resources
-status: aprobado
+status: implementado
+implemented: 2026-12-01
 author: Jorge Peña
 reviewers: []
 branch: 
@@ -22,6 +23,8 @@ open_questions: 0
 # HR-024 · Recursos Humanos — Captura diaria por Obra, liberación del día, habilitación 24 h y apoyos
 
 **Módulo:** Recursos Humanos (`human_resources`) · **Tipo:** Módulo nuevo (CRUD)
+
+> ✓ Estado: **Implementado** (2026-12-01). Este spec describe código que ya existe: no lo vuelvas a implementar. Los cambios nuevos van en un spec de extensión (C1–C4).
 
 ## 0. Contexto obligatorio
 

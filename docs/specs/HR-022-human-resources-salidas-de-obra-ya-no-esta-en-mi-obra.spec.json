@@ -10,10 +10,10 @@
     "extends": "",
     "author": "Jorge Peña",
     "reviewers": "",
-    "status": "aprobado",
+    "status": "implementado",
     "branch": "",
     "created": "2026-12-01",
-    "implemented": ""
+    "implemented": "2026-12-01"
   },
   "v": {
     "goal": "Que el Supervisor o el Gerente avise a RH que alguien dejó su Obra (se fue a otra, renunció o dejó de venir, otro motivo) y que RH decida qué hacer: reasignarlo, registrar la baja, dejarlo sin asignación o rechazar el aviso. Mientras RH decide, la persona sigue en el padrón y se captura como siempre (Falta si no vino).",

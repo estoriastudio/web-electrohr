@@ -2,12 +2,14 @@
 
 /* Controladores */
 use App\Http\Controllers\AttendanceDayReleaseController;
+use App\Http\Controllers\AttendanceCorrectionController;
 use App\Http\Controllers\ConceptCategoryController;
 use App\Http\Controllers\ConceptController;
 use App\Http\Controllers\DirectionInboxController;
 use App\Http\Controllers\EngineerProjectController;
 use App\Http\Controllers\EventFollowupController;
 use App\Http\Controllers\GlobalSearchController;
+use App\Http\Controllers\LateOvertimeRequestController;
 use App\Http\Controllers\MaintenanceLogController;
 use App\Http\Controllers\MaterialRequestController;
 use App\Http\Controllers\MaterialVoucherController;
@@ -30,6 +32,7 @@ use App\Http\Controllers\PurchaseOrderInvoiceController;
 use App\Http\Controllers\PurchaseOrderMilestoneController;
 use App\Http\Controllers\PurchaseOrderMilestoneFulfillmentController;
 use App\Http\Controllers\PurchaseRequestController;
+use App\Http\Controllers\RestRequestController;
 use App\Http\Controllers\SiteDeliveryController;
 use App\Http\Controllers\StockController;
 use App\Http\Controllers\StockEntryController;
@@ -52,6 +55,7 @@ use App\Http\Controllers\WorkerController;
 use App\Http\Controllers\WorkerDc3Controller;
 use App\Http\Controllers\WorkerFileController;
 use App\Http\Controllers\WorkerGroupController;
+use App\Http\Controllers\WorkerOvertimeController;
 use App\Http\Controllers\WorkerTerminationController;
 use App\Http\Controllers\WorkerVacationController;
 /* Ayudantes */
@@ -340,6 +344,24 @@ Route::namespace('App\Http\Controllers')->group(function () {
                     ->whereNumber('attendanceUnlock')->name('daily-attendance.unlock.revoke')
                     ->middleware(['permission:hr_attendances.update', 'permission:hr_attendances.authorize']);
 
+                Route::post('overtime/{projectWork}/release', [WorkerOvertimeController::class, 'release'])
+                    ->whereNumber('projectWork')->name('overtime.release')
+                    ->middleware(['permission:hr_attendances.view', 'permission:hr_overtime.view', 'permission:hr_overtime.create|hr_overtime.update']);
+
+                Route::patch('late-overtime-requests/resolve', [LateOvertimeRequestController::class, 'resolve'])
+                    ->name('late-overtime-requests.resolve')->middleware('permission:hr_overtime.authorize');
+                Route::resource('late-overtime-requests', LateOvertimeRequestController::class)
+                    ->only(['create', 'store'])->middleware('permission:hr_overtime.create');
+                Route::resource('late-overtime-requests', LateOvertimeRequestController::class)
+                    ->only(['index'])->middleware('permission:hr_overtime.create|hr_overtime.authorize');
+
+                Route::post('rest-requests/resolve', [RestRequestController::class, 'resolve'])
+                    ->name('rest-requests.resolve')->middleware('permission:hr_rest_requests.authorize');
+                Route::resource('rest-requests', RestRequestController::class)
+                    ->only(['create', 'store'])->middleware('permission:hr_rest_requests.create');
+                Route::resource('rest-requests', RestRequestController::class)
+                    ->only(['index'])->middleware('permission:hr_rest_requests.view|hr_rest_requests.authorize|hr_rest_requests.create');
+
                 Route::get('payroll-settings', [PayrollSettingController::class, 'index'])
                     ->name('payroll-settings.index')->middleware('permission:hr_payroll_settings.view');
                 Route::put('payroll-settings', [PayrollSettingController::class, 'update'])
@@ -357,7 +379,13 @@ Route::namespace('App\Http\Controllers')->group(function () {
                 Route::post('workers/{worker}/office/remove', [WorkerAssignmentController::class, 'removeFromOffice'])
                     ->name('worker-assignments.office.remove')->middleware('permission:hr_assignments.update');
                 Route::resource('worker-assignments', WorkerAssignmentController::class)
-                    ->only(['index'])->middleware('permission:hr_assignments.view');
+                    ->only(['index'])->middleware('permission:hr_assignments.view|hr_corrections.view|hr_corrections.authorize|hr_workers.update');
+
+                Route::post('attendance-corrections/resolve', [AttendanceCorrectionController::class, 'resolve'])
+                    ->name('attendance-corrections.resolve')->middleware('permission:hr_corrections.authorize');
+                Route::resource('attendance-corrections', AttendanceCorrectionController::class)
+                    ->only(['index', 'create', 'store'])
+                    ->middleware('permission:hr_corrections.view|hr_corrections.create|hr_corrections.authorize');
 
                 Route::patch('release-requests/resolve', [WorkerReleaseRequestController::class, 'resolve'])
                     ->name('release-requests.resolve')->middleware('permission:hr_release_requests.authorize');
@@ -393,6 +421,8 @@ Route::namespace('App\Http\Controllers')->group(function () {
                 });
 
                 // Trabajadores
+                Route::post('workers/field-registration', [WorkerController::class, 'registerInField'])
+                    ->name('workers.field-registration')->middleware('permission:hr_attendances.create');
                 Route::get('workers/export', [WorkerController::class, 'export'])->name('workers.export')->middleware('permission:hr_workers.view');
                 Route::post('workers/import-payroll', [WorkerController::class, 'importPayroll'])->name('workers.import-payroll')->middleware('permission:hr_workers.create');
                 Route::post('workers/import-terminations', [WorkerController::class, 'importTerminations'])->name('workers.import-terminations')->middleware('permission:hr_terminations.create');
@@ -410,6 +440,9 @@ Route::namespace('App\Http\Controllers')->group(function () {
                     Route::post('workers/{worker}/pre-register', [WorkerController::class, 'preRegister'])->name('workers.pre-register');
                     Route::post('workers/{worker}/activate', [WorkerController::class, 'activate'])->name('workers.activate');
                     Route::post('workers/{worker}/reactivate', [WorkerController::class, 'reactivate'])->name('workers.reactivate');
+                    Route::post('workers/{worker}/complete-field-registration', [WorkerController::class, 'completeFieldRegistration'])->name('workers.complete-field-registration');
+                    Route::post('workers/{worker}/reject-field-registration', [WorkerController::class, 'rejectFieldRegistration'])->name('workers.reject-field-registration');
+                    Route::post('workers/{worker}/merge-field-registration', [WorkerController::class, 'mergeFieldRegistration'])->name('workers.merge-field-registration');
                     Route::get('workers/{worker}/file/edit', [WorkerFileController::class, 'edit'])->name('workers.file.edit');
                     Route::put('workers/{worker}/file', [WorkerFileController::class, 'update'])->name('workers.file.update');
                     Route::post('workers/{worker}/file/dc3', [WorkerDc3Controller::class, 'store'])->name('workers.file.dc3.store');
@@ -434,6 +467,8 @@ Route::namespace('App\Http\Controllers')->group(function () {
                 });
 
                 // Vacaciones
+                Route::post('worker-vacations/resolve', [WorkerVacationController::class, 'resolve'])
+                    ->name('worker-vacations.resolve')->middleware('permission:hr_vacations.authorize');
                 Route::resource('worker-vacations', WorkerVacationController::class)->only(['create', 'store'])->middleware('permission:hr_vacations.create');
                 Route::resource('worker-vacations', WorkerVacationController::class)->only(['index', 'show'])->middleware('permission:hr_vacations.view');
                 Route::resource('worker-vacations', WorkerVacationController::class)->only(['edit', 'update', 'destroy'])->middleware('permission:hr_vacations.update');

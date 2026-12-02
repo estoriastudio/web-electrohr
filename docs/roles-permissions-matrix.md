@@ -162,7 +162,7 @@ V = consultar, C = crear, E = editar, A = autorizar/resolver. Cuando se indica `
 Cambios en vistas existentes:
 
 - `hr_workers`: RH-A V E; RH agrega X para borrar. Se quita `hidden: salary` de GER/SUP; los montos se controlan con `hr_amounts.view`.
-- `hr_worker_groups`: RH-A V C E; RH agrega X. GER conserva lo actual hasta que HR-020 cambie su celda.
+- `hr_worker_groups`: RH-A V C E; RH agrega X. GER queda con V en cuadrillas con integrantes asignados a sus obras; ya no crea ni edita cuadrillas (HR-020).
 - `hr_attendances`: RH pasa a V C E A; RH-A recibe V C E.
 - `hr_vacations`: GER/SUP reciben C con alcance `assigned_workers`; RH-A recibe V C E A.
 - `hr_terminations`: RH-A recibe V C.

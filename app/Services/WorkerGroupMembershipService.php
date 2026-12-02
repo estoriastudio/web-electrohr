@@ -15,9 +15,24 @@ class WorkerGroupMembershipService
     {
         DB::transaction(function () use ($workerGroup, $worker, $joinedAt): void {
             $worker = Worker::query()->lockForUpdate()->findOrFail($worker->id);
+            $workerGroup = WorkerGroup::query()->lockForUpdate()->findOrFail($workerGroup->id);
 
-            if (WorkerGroupMember::query()->where('worker_id', $worker->id)->whereNull('left_at')->exists()) {
-                throw new DomainException('El trabajador ya pertenece a una cuadrilla activa.');
+            $activeMemberships = WorkerGroupMember::query()
+                ->where('worker_id', $worker->id)
+                ->whereNull('left_at')
+                ->lockForUpdate()
+                ->get();
+
+            if ($activeMemberships->contains('worker_group_id', $workerGroup->id)) {
+                throw new DomainException('El trabajador ya pertenece a esta cuadrilla activa.');
+            }
+
+            foreach ($activeMemberships as $membership) {
+                if (Carbon::today()->lt($membership->joined_at)) {
+                    throw new DomainException('No se puede transferir a la persona antes del inicio de su membresía vigente.');
+                }
+
+                $membership->update(['left_at' => Carbon::today()->toDateString()]);
             }
 
             $workerGroup->members()->attach($worker->id, ['joined_at' => $joinedAt]);

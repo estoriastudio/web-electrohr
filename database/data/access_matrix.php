@@ -457,8 +457,8 @@ return [
             'status' => 'existing',
             'access' => [
                 'GER' => [
-                    'raw' => 'V C E (propias)',
-                    'actions' => ['view', 'create', 'update'],
+                    'raw' => 'V (propias)',
+                    'actions' => ['view'],
                     'scope' => 'assigned_works',
                 ],
                 'SUP' => [

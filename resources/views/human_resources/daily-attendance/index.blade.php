@@ -11,4 +11,9 @@
 @section('content')
     @include('human_resources.partials.flash', ['listen_for_livewire' => true])
     <livewire:human-resources.daily-attendance-table />
+    @can('hr_overtime.create')
+        @cannot('hr_overtime.authorize')
+            @include('human_resources.late-overtime-requests._create-modal')
+        @endcannot
+    @endcan
 @endsection

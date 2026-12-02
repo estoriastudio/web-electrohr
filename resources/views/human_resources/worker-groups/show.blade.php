@@ -9,7 +9,6 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
 	<div>
 		<h4 class="mb-1">{{ $workerGroup->name }}</h4>
-		<span class="text-muted"><i class="ri-building-line me-1"></i>{{ $workerGroup->projectWork?->name ?: 'Sin obra asignada' }}</span>
 	</div>
 	<div class="d-flex flex-wrap align-items-center gap-2">
 		@if($canManageWorkerGroup)
@@ -97,6 +96,7 @@
 @push('scripts')
 <script>
 window.workerGroupMembersConfig = {
+	workerGroupName: @json($workerGroup->name),
 	searchUrl: '{{ route('human_resources.worker-groups.members.search', $workerGroup) }}',
 	storeUrl: '{{ route('human_resources.worker-groups.members.add', $workerGroup) }}',
 	workerShowBaseUrl: '{{ url('/human_resources/workers') }}',

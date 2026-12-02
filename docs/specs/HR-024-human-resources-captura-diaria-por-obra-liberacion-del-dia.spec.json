@@ -10,10 +10,10 @@
     "extends": "",
     "author": "Jorge Peña",
     "reviewers": "",
-    "status": "aprobado",
+    "status": "implementado",
     "branch": "",
     "created": "2026-12-01",
-    "implemented": ""
+    "implemented": "2026-12-01"
   },
   "v": {
     "goal": "La captura diaria del Supervisor o el Gerente: el padrón de su Obra hoy, la incidencia de cada persona (en bloque o una por una), el incentivo semanal del jueves y \"Liberar incidencias\" para cerrar el día. Lo que no se captura a tiempo no se adivina después: otro día solo se captura si RH lo habilita 24 horas. Incluye los apoyos entre Obras (para costos) y el panel de Avisos de RH.",

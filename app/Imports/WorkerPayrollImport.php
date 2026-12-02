@@ -17,6 +17,8 @@ class WorkerPayrollImport implements ToCollection
 {
     private WorkerGroupMembershipService $membershipService;
 
+    private array $mergedNssMatches = [];
+
     private array $summary = [
         'created' => 0,
         'updated' => 0,
@@ -90,6 +92,7 @@ class WorkerPayrollImport implements ToCollection
             $worker = $this->findWorker($nss);
             $isNew = ! $worker;
             $worker ??= new Worker(['nss' => $nss]);
+            $nssToSave = ($this->mergedNssMatches[$worker->id] ?? false) && filled($worker->nss) ? $worker->nss : $nss;
 
             if ($worker->trashed()) {
                 $worker->restore();
@@ -101,8 +104,8 @@ class WorkerPayrollImport implements ToCollection
                 'last_name' => $lastName,
                 'position_category_id' => $this->positionCategoryId($this->value($values, $headers['position_category'])),
                 'weekly_salary' => $salary,
-                'nss' => $nss,
-                'curp' => $this->value($values, $headers['curp']) ?: null,
+                'nss' => $nssToSave,
+                'curp' => strtoupper($this->value($values, $headers['curp'])) ?: null,
                 'hire_date' => $hireDate,
                 'status' => 'active',
             ]);
@@ -197,7 +200,23 @@ class WorkerPayrollImport implements ToCollection
 
     private function findWorker(string $nss): ?Worker
     {
-        return Worker::withTrashed()->where('nss', $nss)->first();
+        $worker = Worker::withTrashed()->where('nss', $nss)->first();
+        if ($worker) {
+            return $worker;
+        }
+
+        $merged = Worker::withoutGlobalScope('exclude_merged')->withTrashed()
+            ->where('status', 'merged')->where('nss', $nss)->first();
+        if (! $merged?->merged_into_worker_id) {
+            return null;
+        }
+
+        $target = Worker::withTrashed()->find($merged->merged_into_worker_id);
+        if ($target) {
+            $this->mergedNssMatches[$target->id] = true;
+        }
+
+        return $target;
     }
 
     private function assignGroup(Worker $worker, string $place, string $groupName, ?string $hireDate): void

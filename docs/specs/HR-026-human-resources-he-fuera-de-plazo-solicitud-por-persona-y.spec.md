@@ -5,7 +5,7 @@ variant: workflow
 title: HE fuera de plazo: solicitud por persona y aprobación de RH
 module: Recursos Humanos
 module_key: human_resources
-status: aprobado
+status: implementado
 author: Jorge Peña
 reviewers: []
 branch: 

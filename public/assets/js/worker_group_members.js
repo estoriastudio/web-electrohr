@@ -63,7 +63,11 @@
     function selectWorker(worker) {
         selectedWorker = worker;
         selectedName.textContent = worker.first_name + ' ' + worker.last_name;
-        selectedDetails.textContent = [worker.employee_code, worker.position_category_name].filter(Boolean).join(' - ') || 'Sin puesto registrado';
+        var details = [worker.employee_code, worker.position_category_name].filter(Boolean).join(' - ') || 'Sin puesto registrado';
+        if (worker.current_group_name) {
+            details += '. Pertenece a ' + worker.current_group_name + '; al asignarlo, se transferirá a ' + config.workerGroupName + '.';
+        }
+        selectedDetails.textContent = details;
         searchState.classList.add('d-none');
         selectedState.classList.remove('d-none');
         closeResults();

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\AttendanceBulkCapture;
+use App\Models\AttendanceCorrection;
 use App\Models\AttendanceDayRelease;
 use App\Models\AttendanceUnlock;
 use App\Models\Incentive;
@@ -52,10 +53,9 @@ class DailyAttendanceService
             ->where(fn ($query) => $query->whereNull('end_date')->orWhere('end_date', '>=', $date)));
     }
 
-    public function groupsOn(Builder|BelongsToMany $groups, ProjectWork $work, string $date): Builder|BelongsToMany
+    public function groupsOn(Builder|BelongsToMany $groups, string $date): Builder|BelongsToMany
     {
-        return $groups->where('worker_groups.project_work_id', $work->id)
-            ->whereDate('worker_group_members.joined_at', '<=', $date)
+        return $groups->whereDate('worker_group_members.joined_at', '<=', $date)
             ->where(fn ($query) => $query->whereNull('worker_group_members.left_at')->orWhereDate('worker_group_members.left_at', '>', $date));
     }
 
@@ -102,16 +102,31 @@ class DailyAttendanceService
     public function rosterWithDay(ProjectWork $work, string $date): Builder
     {
         return $this->roster($work, $date)->with([
-            'groups' => fn ($groups) => $this->groupsOn($groups, $work, $date)->orderBy('worker_groups.id'),
+            'groups' => fn ($groups) => $this->groupsOn($groups, $date)->orderBy('worker_groups.id'),
             'attendances' => fn ($query) => $query->where('date', $date)->with('projectWork'),
-            'vacations' => fn ($query) => $query->whereIn('status', ['approved', 'taken'])
+            'vacations' => fn ($query) => $query->where('status', 'approved')
                 ->where('start_date', '<=', $date)->where('end_date', '>=', $date),
+            'attendanceCorrections' => fn ($query) => $query->pending()->whereJsonContains('dates', $date),
+            'restRequests' => fn ($query) => $query->where(function ($requests) use ($date): void {
+                $requests->where(fn ($approved) => $approved->where('status', 'approved')->whereJsonContains('approved_dates', $date))
+                    ->orWhere(fn ($rejected) => $rejected->where('status', 'rejected')->whereJsonContains('rejected_dates', $date));
+            }),
         ]);
     }
 
     public function allowedIncidents(Worker $worker): array
     {
-        return $worker->vacations->isNotEmpty() ? ['vacation', 'vacation_worked'] : self::NORMAL_INCIDENTS;
+        if ($worker->restRequests->contains('status', 'approved')) {
+            return ['rest', 'rest_worked'];
+        }
+        if ($worker->vacations->isNotEmpty()) {
+            return ['vacation', 'vacation_worked'];
+        }
+        if ($worker->restRequests->contains('status', 'rejected')) {
+            return ['absence'];
+        }
+
+        return self::NORMAL_INCIDENTS;
     }
 
     public function recordedIncident(Worker $worker, ProjectWork $work): ?string
@@ -121,11 +136,26 @@ class DailyAttendanceService
             return $attendance->incident;
         }
 
-        return $worker->vacations->isNotEmpty() ? 'vacation' : null;
+        if ($worker->restRequests->contains('status', 'approved')) {
+            return 'rest';
+        }
+        if ($worker->vacations->isNotEmpty()) {
+            return 'vacation';
+        }
+        if ($worker->restRequests->contains('status', 'rejected')) {
+            return 'absence';
+        }
+
+        return null;
     }
 
-    public function blockingReason(Worker $worker, ProjectWork $work): ?string
+    public function blockingReason(Worker $worker, ProjectWork $work, ?string $date = null): ?string
     {
+        $date ??= $worker->attendances->first()?->date?->toDateString();
+        if ($date && $this->hasPendingCorrection($worker, $date)) {
+            return 'Hay una corrección pendiente de resolver por RH.';
+        }
+
         $attendance = $worker->attendances->first();
         if ($attendance?->project_work_id !== null && $attendance->project_work_id !== $work->id && ! $attendance->voided_at) {
             return "Ya lo registró {$attendance->projectWork->name} ese día. Si es un error, solicita corrección.";
@@ -176,7 +206,7 @@ class DailyAttendanceService
 
     private function saveIncident(Worker $worker, ProjectWork $work, string $date, string $incident, ?string $reason, User $actor, ?AttendanceUnlock $unlock): bool
     {
-        if ($blocked = $this->blockingReason($worker, $work)) {
+        if ($blocked = $this->blockingReason($worker, $work, $date)) {
             throw new DomainException($blocked);
         }
         if (! in_array($incident, $this->allowedIncidents($worker), true)) {
@@ -287,7 +317,7 @@ class DailyAttendanceService
 
     public function pendingCount(ProjectWork $work, string $date): int
     {
-        return $this->rosterWithDay($work, $date)->get()->filter(fn (Worker $worker) => $this->isPending($worker, $work))->count();
+        return $this->rosterWithDay($work, $date)->get()->filter(fn (Worker $worker) => $this->isPending($worker, $work, $date))->count();
     }
 
     public function notices(User $actor): array
@@ -331,9 +361,23 @@ class DailyAttendanceService
         return $notices;
     }
 
-    public function isPending(Worker $worker, ProjectWork $work): bool
+    public function isPending(Worker $worker, ProjectWork $work, string $date): bool
     {
-        return $this->blockingReason($worker, $work) === null && $this->recordedIncident($worker, $work) === null;
+        if ($this->hasPendingCorrection($worker, $date)) {
+            return true;
+        }
+
+        return $this->blockingReason($worker, $work, $date) === null && $this->recordedIncident($worker, $work) === null;
+    }
+
+    private function hasPendingCorrection(Worker $worker, string $date): bool
+    {
+        if ($worker->relationLoaded('attendanceCorrections')) {
+            return $worker->attendanceCorrections->contains(fn (AttendanceCorrection $correction): bool => $correction->status === 'pending'
+                && in_array($date, $correction->dates ?? [], true));
+        }
+
+        return AttendanceCorrection::query()->pending()->where('worker_id', $worker->id)->whereJsonContains('dates', $date)->exists();
     }
 
     public function release(ProjectWork $work, string $date, User $actor): void
@@ -341,10 +385,11 @@ class DailyAttendanceService
         DB::transaction(function () use ($work, $date, $actor): void {
             $this->lockForCapture($work, $date, $actor);
             $workers = $this->rosterWithDay($work, $date)->get();
-            $pending = $workers->filter(fn (Worker $worker) => $this->isPending($worker, $work))->count();
+            $pending = $workers->filter(fn (Worker $worker) => $this->isPending($worker, $work, $date))->count();
             if ($pending) {
                 throw new DomainException("{$pending} trabajador(es) siguen en Pendiente.");
             }
+
             if ($this->incentiveDay($date)) {
                 if ($work->is_office) {
                     foreach ($workers as $worker) {

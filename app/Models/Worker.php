@@ -38,6 +38,13 @@ class Worker extends Model
         'emergency_contact_phone',
         'nss',
         'notes',
+        'field_registered_by_user_id',
+        'field_registered_at',
+        'field_project_work_id',
+        'field_start_date',
+        'agreed_weekly_salary',
+        'file_incomplete',
+        'merged_into_worker_id',
     ];
 
     protected $casts = [
@@ -47,7 +54,16 @@ class Worker extends Model
         'is_dc5' => 'boolean',
         'ine_expiration_date' => 'date',
         'medical_certificate_expiration_date' => 'date',
+        'field_registered_at' => 'datetime',
+        'field_start_date' => 'date',
+        'agreed_weekly_salary' => 'decimal:2',
+        'file_incomplete' => 'boolean',
     ];
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope('exclude_merged', fn (Builder $query) => $query->where('status', '!=', 'merged'));
+    }
 
     public function projectWork(): BelongsTo
     {
@@ -82,6 +98,31 @@ class Worker extends Model
     public function attendances(): HasMany
     {
         return $this->hasMany(WorkerAttendance::class);
+    }
+
+    public function restRequests(): HasMany
+    {
+        return $this->hasMany(RestRequest::class);
+    }
+
+    public function attendanceCorrections(): HasMany
+    {
+        return $this->hasMany(AttendanceCorrection::class);
+    }
+
+    public function fieldRegisteredBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'field_registered_by_user_id');
+    }
+
+    public function fieldProjectWork(): BelongsTo
+    {
+        return $this->belongsTo(ProjectWork::class, 'field_project_work_id');
+    }
+
+    public function mergedIntoWorker(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'merged_into_worker_id')->withoutGlobalScope('exclude_merged');
     }
 
     public function assignments(): HasMany

@@ -58,19 +58,19 @@
                 <label class="form-label form-label-sm mb-2">Bandeja</label>
                 <ul class="nav nav-tabs nav-justified" role="tablist" aria-label="Bandejas de trabajadores">
                     <li class="nav-item" role="presentation">
-                        <a href="{{ route('human_resources.workers.index', ['section' => 'active', 'search' => $search ?: null, 'project_work_id' => $projectWorkId ?: null]) }}" class="nav-link {{ $section === 'active' ? 'active' : '' }}">
+                        <a href="{{ route('human_resources.workers.index', ['section' => 'active', 'search' => $search ?: null, 'project_work_id' => $projectWorkId ?: null, 'registration_origin' => $registrationOrigin ?: null, 'file_incomplete' => $fileIncomplete !== '' ? $fileIncomplete : null]) }}" class="nav-link {{ $section === 'active' ? 'active' : '' }}">
                             <i class="ri-user-follow-line me-1"></i>Activos
                             <span class="badge rounded-pill bg-success-subtle text-success ms-1">{{ $workerStats['active'] }}</span>
                         </a>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <a href="{{ route('human_resources.workers.index', ['section' => 'pre_registered', 'search' => $search ?: null, 'project_work_id' => $projectWorkId ?: null]) }}" class="nav-link {{ $section === 'pre_registered' ? 'active' : '' }}">
+                        <a href="{{ route('human_resources.workers.index', ['section' => 'pre_registered', 'search' => $search ?: null, 'project_work_id' => $projectWorkId ?: null, 'registration_origin' => $registrationOrigin ?: null, 'file_incomplete' => $fileIncomplete !== '' ? $fileIncomplete : null]) }}" class="nav-link {{ $section === 'pre_registered' ? 'active' : '' }}">
                             <i class="ri-user-add-line me-1"></i>Pre-registro
                             <span class="badge rounded-pill bg-warning-subtle text-warning ms-1">{{ $workerStats['pre_registered'] }}</span>
                         </a>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <a href="{{ route('human_resources.workers.index', ['section' => 'terminated', 'search' => $search ?: null, 'project_work_id' => $projectWorkId ?: null]) }}" class="nav-link {{ $section === 'terminated' ? 'active' : '' }}">
+                        <a href="{{ route('human_resources.workers.index', ['section' => 'terminated', 'search' => $search ?: null, 'project_work_id' => $projectWorkId ?: null, 'registration_origin' => $registrationOrigin ?: null, 'file_incomplete' => $fileIncomplete !== '' ? $fileIncomplete : null]) }}" class="nav-link {{ $section === 'terminated' ? 'active' : '' }}">
                             <i class="ri-user-unfollow-line me-1"></i>Bajas
                             <span class="badge rounded-pill bg-danger-subtle text-danger ms-1">{{ $workerStats['terminated'] }}</span>
                         </a>
@@ -78,13 +78,13 @@
                 </ul>
             </div>
             <input type="hidden" name="section" value="{{ $section }}">
-            <div class="col-md-5">
+            <div class="col-md-4">
                 <div class="input-group input-group-sm">
                     <span class="input-group-text bg-light"><i class="ri-search-line text-muted"></i></span>
-                    <input name="search" type="search" value="{{ $search }}" class="form-control" placeholder="Nombre, apodo, NSS, puesto o cuadrilla" autocomplete="off">
+                    <input name="search" type="search" value="{{ $search }}" class="form-control" placeholder="Nombre, apodo, NSS, CURP, puesto o cuadrilla" autocomplete="off">
                 </div>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <select name="project_work_id" class="form-select form-select-sm">
                     <option value="">Todas las obras</option>
                     @foreach($projectWorks as $projectWork)
@@ -92,17 +92,31 @@
                     @endforeach
                 </select>
             </div>
-            <div class="col-md-3 d-flex gap-1">
-                <button class="btn btn-primary btn-sm flex-fill" type="submit">Filtrar</button>
-                @if($search || $projectWorkId)
-                    <a href="{{ route('human_resources.workers.index', ['section' => $section]) }}" class="btn btn-outline-secondary btn-sm" title="Limpiar"><i class="ri-close-line"></i></a>
+            <div class="col-md-2">
+                <select name="registration_origin" class="form-select form-select-sm">
+                    <option value="">Cualquier origen</option>
+                    <option value="field" @selected($registrationOrigin === 'field')>Alta en Obra</option>
+                    <option value="rh" @selected($registrationOrigin === 'rh')>Alta por RH</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="file_incomplete" class="form-select form-select-sm">
+                    <option value="">Expediente: todos</option>
+                    <option value="1" @selected($fileIncomplete === '1')>Incompleto</option>
+                    <option value="0" @selected($fileIncomplete === '0')>Completo</option>
+                </select>
+            </div>
+            <div class="col-md-1 d-grid">
+                <button class="btn btn-primary btn-sm" type="submit">Filtrar</button>
+                @if($search || $projectWorkId || $registrationOrigin !== '' || $fileIncomplete !== '')
+                    <a href="{{ route('human_resources.workers.index', ['section' => $section]) }}" class="btn btn-outline-secondary btn-sm mt-1" title="Limpiar"><i class="ri-close-line"></i></a>
                 @endif
             </div>
         </form>
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
-            <thead class="bg-light-subtle"><tr>@if($show_release_selection)<th>Seleccionar</th>@endif<th>Trabajador</th><th>Apodo</th><th>Cuadrilla actual</th><th>Puesto</th><th>Obra</th><th>Estatus</th><th class="text-end">Acciones</th></tr></thead>
+            <thead class="bg-light-subtle"><tr>@if($show_release_selection)<th>Seleccionar</th>@endif<th>Trabajador</th><th>Apodo</th><th>Cuadrilla actual</th><th>Puesto</th><th>Obra</th><th>Origen</th><th>Expediente</th>@can('hr_amounts.view')<th>Sueldo acordado</th>@endcan<th>Estatus</th><th class="text-end">Acciones</th></tr></thead>
             <tbody>
             @forelse($workers as $worker)
                 @php($badge = ['pre_registered' => ['Pre-registro', 'bg-warning-subtle text-warning'], 'active' => ['Activo', 'bg-success-subtle text-success'], 'terminated' => ['Baja', 'bg-danger-subtle text-danger']][$worker->status] ?? ['Sin definir', 'bg-secondary-subtle text-secondary'])
@@ -125,13 +139,32 @@
                                     <span class="fw-semibold">{{ strtoupper(substr($worker->first_name, 0, 1)) }}{{ strtoupper(substr($worker->last_name, 0, 1)) }}</span>
                                 @endif
                             </div>
-                            <div><a class="text-dark fw-medium" href="{{ route('human_resources.workers.show', $worker) }}">{{ $worker->last_name }}, {{ $worker->first_name }}</a><div class="text-muted fs-12">No. de empleado: {{ $worker->nss }}</div></div>
+                            <div><a class="text-dark fw-medium" href="{{ route('human_resources.workers.show', $worker) }}">{{ $worker->last_name }}, {{ $worker->first_name }}</a><div class="text-muted fs-12">NSS: {{ $worker->nss }} · CURP: {{ $worker->curp ?: '—' }}</div></div>
                         </div>
                     </td>
                     <td>{{ $worker->nickname ?: '—' }}</td>
-                    <td>@if($currentGroup)<span class="fw-medium">{{ $currentGroup->name }}</span><div class="text-muted fs-12">{{ $currentGroup->projectWork?->name ?: '—' }}</div>@else<span class="text-muted">Sin cuadrilla</span>@endif</td>
+                    <td>@if($currentGroup)<span class="fw-medium">{{ $currentGroup->name }}</span>@else<span class="text-muted">Sin cuadrilla</span>@endif</td>
                     <td>{{ $worker->positionCategory?->name ?: '—' }}</td>
                     <td>{{ $currentProjectWork?->name ?: 'Sin asignar' }}</td>
+                    <td>
+                        @if($worker->field_registered_at)
+                            <span class="fw-medium">Alta en Obra</span>
+                            <div class="text-muted fs-12">{{ $worker->fieldProjectWork?->name ?: 'Obra no disponible' }} · {{ $worker->fieldRegisteredBy?->name ?: '—' }}</div>
+                            <div class="text-muted fs-12">{{ $worker->field_registered_at->format('d/m/Y') }} · primer día {{ $worker->field_start_date?->format('d/m/Y') ?: '—' }}</div>
+                        @else
+                            <span class="text-muted">Alta por RH</span>
+                        @endif
+                    </td>
+                    <td>
+                        @if($worker->file_incomplete)
+                            <span class="badge bg-warning-subtle text-warning">Incompleto</span>
+                        @else
+                            <span class="text-muted">Completo</span>
+                        @endif
+                    </td>
+                    @can('hr_amounts.view')
+                        <td>{{ $worker->agreed_weekly_salary !== null ? '$'.number_format((float) $worker->agreed_weekly_salary, 2) : '—' }}</td>
+                    @endcan
                     <td>
                         <span class="badge {{ $badge[1] }}">{{ $badge[0] }}</span>
                         @if($section !== 'terminated' && $worker->currentAssignment?->pendingReleaseRequest)
@@ -151,7 +184,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="{{ $show_release_selection ? 8 : 7 }}" class="text-center text-muted py-4">No hay trabajadores registrados.</td></tr>
+                <tr><td colspan="{{ ($show_release_selection ? 10 : 9) + (auth()->user()->can('hr_amounts.view') ? 1 : 0) }}" class="text-center text-muted py-4">No hay trabajadores registrados.</td></tr>
             @endforelse
             </tbody>
         </table>

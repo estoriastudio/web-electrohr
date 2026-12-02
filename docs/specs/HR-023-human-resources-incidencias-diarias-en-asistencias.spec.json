@@ -10,10 +10,10 @@
     "extends": "",
     "author": "Jorge Peña",
     "reviewers": "",
-    "status": "aprobado",
+    "status": "implementado",
     "branch": "",
     "created": "2026-12-01",
-    "implemented": ""
+    "implemented": "2026-12-01"
   },
   "v": {
     "goal": "Que cada día de cada persona guarde una incidencia (Asistencia, Falta, Descanso, Descanso trabajado, Vacaciones, Vacaciones trabajadas, Libranza A, B o C), en qué Obra se registró, quién la capturó y de dónde vino (campo, RH, sin conexión, corrección). Después del retiro de HR-049 la tabla ya no tiene asistió sí/no ni horas extra. Este spec cambia la tabla; las pantallas llegan en HR-024 y siguientes.",

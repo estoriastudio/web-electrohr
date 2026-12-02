@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Project;
-use App\Models\ProjectWork;
 use App\Models\Worker;
 use App\Models\WorkerGroup;
 use App\Services\NotificationService;
@@ -14,7 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\ValidationException;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class WorkerGroupController extends Controller
@@ -25,31 +23,19 @@ class WorkerGroupController extends Controller
     {
         $search = trim($request->input('search', ''));
         $status = $request->input('status', '');
-        $projectWorkId = $request->input('project_work_id', '');
-
         $workerGroups = WorkerGroup::query()
             ->visibleTo(Auth::user(), 'hr_worker_groups')
-            ->with('projectWork')
             ->withCount([
                 'activeMembers',
                 'activeMembers as dc3_covered_members_count' => fn ($query) => $query->has('dc3s'),
             ])
             ->when($search, fn ($query) => $query->where('name', 'like', "%{$search}%"))
             ->when($status, fn ($query) => $query->where('status', $status))
-            ->when($projectWorkId, fn ($query) => $query->where('project_work_id', $projectWorkId))
             ->orderBy('name')
             ->paginate(25)
             ->withQueryString();
 
-        $projectWorks = $this->visibleProjectWorks('hr_worker_groups')
-            ->orderBy('name')
-            ->get();
-        $projects = Project::query()
-            ->whereIn('id', $projectWorks->pluck('project_id'))
-            ->orderBy('name')
-            ->get();
-
-        return view('human_resources.worker-groups.index', compact('workerGroups', 'projects', 'projectWorks', 'search', 'status', 'projectWorkId'));
+        return view('human_resources.worker-groups.index', compact('workerGroups', 'search', 'status'));
     }
 
     public function create(): RedirectResponse
@@ -59,7 +45,7 @@ class WorkerGroupController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $workerGroup = WorkerGroup::create($this->validatedData($request, 'create'));
+        $workerGroup = WorkerGroup::create($this->validatedData($request));
 
         $this->notify($workerGroup, 'create', "creó la cuadrilla {$workerGroup->name}.");
 
@@ -70,7 +56,7 @@ class WorkerGroupController extends Controller
     public function show(WorkerGroup $workerGroup): View
     {
         $this->authorizeAccess($workerGroup, 'hr_worker_groups');
-        $workerGroup->load(['projectWork', 'activeMembers.positionCategory']);
+        $workerGroup->load('activeMembers.positionCategory');
 
         $canManageWorkerGroup = $workerGroup->isVisibleTo(Auth::user(), 'hr_worker_groups', 'update');
 
@@ -80,17 +66,13 @@ class WorkerGroupController extends Controller
     public function edit(WorkerGroup $workerGroup): View
     {
         $this->authorizeAccess($workerGroup, 'hr_worker_groups', 'update');
-        $workerGroup->load('projectWork');
-        $projectWorks = $this->visibleProjectWorks('hr_worker_groups', 'update')->orderBy('name')->get();
-        $projects = Project::query()->whereIn('id', $projectWorks->pluck('project_id'))->orderBy('name')->get();
-
-        return view('human_resources.worker-groups.edit', compact('workerGroup', 'projects', 'projectWorks'));
+        return view('human_resources.worker-groups.edit', compact('workerGroup'));
     }
 
     public function update(Request $request, WorkerGroup $workerGroup): RedirectResponse
     {
         $this->authorizeAccess($workerGroup, 'hr_worker_groups', 'update');
-        $workerGroup->update($this->validatedData($request, 'update'));
+        $workerGroup->update($this->validatedData($request, $workerGroup));
 
         $this->notify($workerGroup, 'update', "actualizó la cuadrilla {$workerGroup->name}.");
 
@@ -127,7 +109,9 @@ class WorkerGroupController extends Controller
 
         $workers = Worker::query()
             ->whereIn('status', ['pre_registered', 'active'])
-            ->whereDoesntHave('groups', fn ($query) => $query->whereNull('worker_group_members.left_at'))
+            ->whereDoesntHave('groups', fn ($query) => $query
+                ->whereNull('worker_group_members.left_at')
+                ->where('worker_groups.id', $workerGroup->id))
             ->where(function ($query) use ($search) {
                 $query->where('first_name', 'like', "%{$search}%")
                     ->orWhere('last_name', 'like', "%{$search}%")
@@ -136,7 +120,10 @@ class WorkerGroupController extends Controller
             ->orderBy('last_name')
             ->orderBy('first_name')
             ->limit(20)
-            ->with('positionCategory:id,name')
+            ->with([
+                'positionCategory:id,name',
+                'groups' => fn ($query) => $query->whereNull('worker_group_members.left_at'),
+            ])
             ->get(['id', 'nss', 'first_name', 'last_name', 'position_category_id'])
             ->map(fn (Worker $worker) => [
                 'id' => $worker->id,
@@ -144,6 +131,7 @@ class WorkerGroupController extends Controller
                 'first_name' => $worker->first_name,
                 'last_name' => $worker->last_name,
                 'position_category_name' => $worker->positionCategory?->name,
+                'current_group_name' => $worker->groups->first()?->name,
             ]);
 
         return response()->json($workers);
@@ -170,6 +158,8 @@ class WorkerGroupController extends Controller
         ]);
         $worker = Worker::findOrFail($data['worker_id']);
 
+        $previousGroupName = $worker->currentGroup()?->name;
+
         try {
             $membershipService->add($workerGroup, $worker, $data['joined_at']);
         } catch (DomainException $exception) {
@@ -181,11 +171,14 @@ class WorkerGroupController extends Controller
                 ->with('error', $exception->getMessage());
         }
 
-        $this->notify($workerGroup, 'update', "agregó a {$worker->first_name} {$worker->last_name} a la cuadrilla {$workerGroup->name}.");
+        $message = $previousGroupName
+            ? "movió a {$worker->first_name} {$worker->last_name} de la cuadrilla {$previousGroupName} a {$workerGroup->name}."
+            : "agregó a {$worker->first_name} {$worker->last_name} a la cuadrilla {$workerGroup->name}.";
+        $this->notify($workerGroup, 'update', $message);
 
         if ($request->expectsJson()) {
             return response()->json([
-                'message' => 'Integrante agregado correctamente.',
+                'message' => $previousGroupName ? 'Integrante transferido correctamente.' : 'Integrante agregado correctamente.',
                 'member' => [
                     'id' => $worker->id,
                     'first_name' => $worker->first_name,
@@ -197,7 +190,7 @@ class WorkerGroupController extends Controller
         }
 
         return redirect()->route('human_resources.worker-groups.show', $workerGroup)
-            ->with('success', 'Integrante agregado correctamente.');
+            ->with('success', $previousGroupName ? 'Integrante transferido correctamente.' : 'Integrante agregado correctamente.');
     }
 
     public function removeMember(Request $request, WorkerGroup $workerGroup, Worker $worker, WorkerGroupMembershipService $membershipService): RedirectResponse
@@ -221,32 +214,23 @@ class WorkerGroupController extends Controller
             ->with('success', 'Integrante removido correctamente.');
     }
 
-    private function validatedData(Request $request, string $action): array
+    private function validatedData(Request $request, ?WorkerGroup $workerGroup = null): array
     {
-        $data = $request->validate([
-            'name' => 'required|string|max:255',
-            'project_id' => 'required|exists:projects,id',
-            'project_work_id' => 'required|exists:project_works,id',
+        $rules = [
+            'name' => ['required', 'string', 'max:255'],
             'status' => 'required|in:active,inactive',
             'notes' => 'nullable|string|max:1000',
-        ]);
+        ];
 
-        $belongsToProject = ProjectWork::query()
-            ->whereKey($data['project_work_id'])
-            ->where('project_id', $data['project_id'])
-            ->exists();
-
-        if (! $belongsToProject) {
-            throw ValidationException::withMessages([
-                'project_work_id' => 'La obra seleccionada no pertenece al proyecto indicado.',
-            ]);
+        if ($request->input('status') === 'active') {
+            $unique = Rule::unique('worker_groups', 'name')->where('status', 'active');
+            if ($workerGroup) {
+                $unique->ignore($workerGroup->id);
+            }
+            $rules['name'][] = $unique;
         }
 
-        $this->ensureProjectWorkAllowed((int) $data['project_work_id'], $action);
-
-        unset($data['project_id']);
-
-        return $data;
+        return $request->validate($rules);
     }
 
     private function notify(WorkerGroup $workerGroup, string $action, string $data): void
@@ -260,13 +244,4 @@ class WorkerGroupController extends Controller
         ]);
     }
 
-    /** Con alcance por obra, solo puede crear o mover cuadrillas en obras a su cargo. */
-    private function ensureProjectWorkAllowed(int $projectWorkId, string $action): void
-    {
-        if (! $this->visibleProjectWorks('hr_worker_groups', $action)->whereKey($projectWorkId)->exists()) {
-            throw ValidationException::withMessages([
-                'project_work_id' => 'No tienes acceso a la obra seleccionada.',
-            ]);
-        }
-    }
 }

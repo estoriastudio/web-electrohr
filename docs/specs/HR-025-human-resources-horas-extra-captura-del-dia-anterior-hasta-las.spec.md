@@ -5,7 +5,7 @@ variant: crud
 title: Horas extra: captura del día anterior hasta las 10:00
 module: Recursos Humanos
 module_key: human_resources
-status: aprobado
+status: implementado
 author: Jorge Peña
 reviewers: []
 branch: 

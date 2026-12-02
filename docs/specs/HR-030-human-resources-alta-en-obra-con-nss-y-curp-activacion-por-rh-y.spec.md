@@ -4,7 +4,7 @@ type: ext-fields
 title: Alta en obra con NSS y CURP, activación por RH y fusión de duplicados
 module: Recursos Humanos
 module_key: human_resources
-status: aprobado
+status: implementado
 author: Jorge Peña
 reviewers: []
 branch: 

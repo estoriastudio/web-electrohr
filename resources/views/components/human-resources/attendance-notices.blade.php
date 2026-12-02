@@ -1,5 +1,11 @@
 @inject('attendance', 'App\Services\DailyAttendanceService')
-@php($notices = $attendance->notices(auth()->user()))
+@inject('overtime', 'App\Services\WorkerOvertimeService')
+@inject('late_overtime', 'App\Services\LateOvertimeRequestService')
+@inject('rests', 'App\Services\RestRequestService')
+@inject('vacations', 'App\Services\WorkerVacationService')
+@inject('corrections', 'App\Services\AttendanceCorrectionService')
+@inject('field_registrations', 'App\Services\FieldRegistrationService')
+@php($notices = array_merge($attendance->notices(auth()->user()), $overtime->notices(auth()->user()), $late_overtime->notices(auth()->user()), $rests->notices(auth()->user()), $vacations->notices(auth()->user()), $corrections->notices(auth()->user()), $field_registrations->notices(auth()->user())))
 
 <div class="dropdown topbar-item">
     <button type="button" class="topbar-button position-relative" id="hr-attendance-notices" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Avisos de RH: {{ count($notices) }}" title="Avisos de RH">

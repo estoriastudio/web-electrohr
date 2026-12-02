@@ -63,6 +63,10 @@ El RH anterior no se usa (decisión del equipo 2026-12-01): no se migran datos n
 
 La consulta de RH (HR-033) reutiliza las rutas POST `human_resources.daily-attendance.unlock` (Obra, `date` y `reason`) y `human_resources.daily-attendance.unlock.revoke` (habilitación). Ambas requieren editar y autorizar asistencias. La habilitación solo reabre incidencias, no horas extra.
 
+HR-025 integra las horas extra en Asistencias, sin pantalla ni menú propios. La captura de campo acepta de 1 a 12 horas en pasos de media hora; 0 borra solo una captura de campo. Si una selección contiene una fila no elegible, no se aplica el bloque. Las capturas de RH y de solicitudes aprobadas son de solo consulta para campo. El POST `human_resources.overtime.release` cierra las HE de la Obra y fecha sin liberar las incidencias.
+
+HR-026 pide las HE fuera de plazo desde la fila de Asistencias y RH las resuelve en la pestaña "HE fuera de plazo" de la Bandeja de personal. Solo pide quien tiene `hr_overtime.create` sin `hr_overtime.authorize`, y solo para personas con incidencia trabajada ese día en la Obra; al aprobar se vuelve a revisar. Las FKs de `late_overtime_requests` son restrict.
+
 ### Lote 1 · Operación: campo y Bandeja de RH
 
 | # | Spec | Tipo | Depende de |

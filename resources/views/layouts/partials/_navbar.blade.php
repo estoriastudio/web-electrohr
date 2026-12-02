@@ -195,7 +195,7 @@
                 $hrMenuAdmin = $hrMenuUser->hasRole('admin');
                 $hrMenuWorkers = $hrMenuAdmin || $hrMenuUser->hasAnyRole(['Supervisor', 'Gerente de Proyecto', 'Recursos Humanos', 'RH Ayudante']);
             @endphp
-            @if(($hrMenuWorkers && $hrMenuUser->can('hr_workers.view')) || ($hrMenuAdmin && $hrMenuUser->canAny(['hr_worker_groups.view', 'hr_vacations.view', 'hr_terminations.view', 'hr_position_categories.view'])) || $hrMenuUser->canAny(['hr_payroll_settings.view', 'hr_assignments.view', 'hr_release_requests.view', 'hr_attendances.view']))
+            @if(($hrMenuWorkers && $hrMenuUser->can('hr_workers.view')) || ($hrMenuAdmin && $hrMenuUser->canAny(['hr_worker_groups.view', 'hr_terminations.view', 'hr_position_categories.view'])) || $hrMenuUser->canAny(['hr_vacations.view', 'hr_vacations.create', 'hr_vacations.authorize', 'hr_payroll_settings.view', 'hr_assignments.view', 'hr_release_requests.view', 'hr_attendances.view', 'hr_overtime.create', 'hr_overtime.authorize', 'hr_rest_requests.view', 'hr_rest_requests.authorize', 'hr_rest_requests.create']))
             <li class="menu-title">Recursos Humanos</li>
 
             @if($hrMenuWorkers)
@@ -211,14 +211,14 @@
             @endcan
             @endif
 
-            @can('hr_assignments.view')
+            @canany(['hr_assignments.view', 'hr_workers.update'])
             <li class="nav-item">
-                <a class="nav-link {{ request()->routeIs('human_resources.worker-assignments.*') && request()->query('tab') !== 'releases' ? 'active' : '' }}" href="{{ route('human_resources.worker-assignments.index') }}">
+                <a class="nav-link {{ request()->routeIs('human_resources.worker-assignments.*') && !in_array(request()->query('tab'), ['releases', 'late_overtime', 'rests', 'vacations'], true) ? 'active' : '' }}" href="{{ route('human_resources.worker-assignments.index', auth()->user()->can('hr_assignments.view') ? [] : ['tab' => 'altas']) }}">
                     <span class="nav-icon"><i class="ri-user-location-line"></i></span>
                     <span class="nav-text">Bandeja de personal</span>
                 </a>
             </li>
-            @endcan
+            @endcanany
 
             @can('hr_attendances.view')
             <li class="nav-item">
@@ -247,6 +247,33 @@
             </li>
             @endcan
 
+            @canany(['hr_overtime.create', 'hr_overtime.authorize'])
+            <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('human_resources.late-overtime-requests.*') || (request()->routeIs('human_resources.worker-assignments.index') && request()->query('tab') === 'late_overtime') ? 'active' : '' }}" href="{{ route('human_resources.late-overtime-requests.index') }}">
+                    <span class="nav-icon"><i class="ri-time-line"></i></span>
+                    <span class="nav-text">HE fuera de plazo</span>
+                </a>
+            </li>
+            @endcanany
+
+            @canany(['hr_rest_requests.view', 'hr_rest_requests.authorize', 'hr_rest_requests.create'])
+            <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('human_resources.rest-requests.*') || (request()->routeIs('human_resources.worker-assignments.index') && request()->query('tab') === 'rests') ? 'active' : '' }}" href="{{ route('human_resources.rest-requests.index') }}">
+                    <span class="nav-icon"><i class="ri-calendar-event-line"></i></span>
+                    <span class="nav-text">Descansos</span>
+                </a>
+            </li>
+            @endcanany
+
+            @canany(['hr_corrections.view', 'hr_corrections.authorize', 'hr_corrections.create'])
+            <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('human_resources.attendance-corrections.*') ? 'active' : '' }}" href="{{ route('human_resources.attendance-corrections.index') }}">
+                    <span class="nav-icon"><i class="ri-edit-2-line"></i></span>
+                    <span class="nav-text">Correcciones de asistencia</span>
+                </a>
+            </li>
+            @endcanany
+
             @if($hrMenuAdmin)
             @can('hr_worker_groups.view')
             <li class="nav-item">
@@ -260,7 +287,6 @@
             @endcan
             @endif
 
-            @if($hrMenuAdmin)
             @can('hr_vacations.view')
             <li class="nav-item">
                 <a class="nav-link {{ request()->routeIs('human_resources.worker-vacations.*') ? 'active' : '' }}" href="{{ route('human_resources.worker-vacations.index') }}">
@@ -271,6 +297,8 @@
                 </a>
             </li>
             @endcan
+
+            @if($hrMenuAdmin)
 
             @can('hr_terminations.view')
             <li class="nav-item">

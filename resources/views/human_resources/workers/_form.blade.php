@@ -1,5 +1,37 @@
 @php($worker = $worker ?? null)
 <div class="row g-3">
+    @if($worker?->field_registered_at)
+        <div class="col-12 border-top pt-3">
+            <h6 class="mb-1"><i class="ri-map-pin-user-line me-1 text-primary"></i>Alta en Obra</h6>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Obra de registro</label>
+            <input type="text" class="form-control" value="{{ $worker->fieldProjectWork?->name ?: '—' }}" readonly>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Registró</label>
+            <input type="text" class="form-control" value="{{ $worker->fieldRegisteredBy?->name ?: '—' }}" readonly>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Primer día trabajado</label>
+            <input type="text" class="form-control" value="{{ $worker->field_start_date?->format('d/m/Y') ?: '—' }}" readonly>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Expediente</label>
+            <input type="text" class="form-control" value="{{ $worker->file_incomplete ? 'Incompleto' : 'Completo' }}" readonly>
+        </div>
+        @can('hr_amounts.view')
+            <div class="col-md-6">
+                <label class="form-label">Sueldo acordado en Obra</label>
+                <input type="text" class="form-control" value="{{ $worker->agreed_weekly_salary !== null ? '$'.number_format((float) $worker->agreed_weekly_salary, 2) : '—' }}" readonly>
+            </div>
+        @endcan
+    @endif
+    @unless($worker?->field_registered_at)
+        <div class="col-12">
+            <p class="text-muted fs-12 mb-0">Los datos de alta en Obra y el sueldo acordado se registran desde Asistencias.</p>
+        </div>
+    @endunless
     <div class="col-12">
         <p class="text-muted fs-12 mb-0"><span class="text-danger">*</span> Campos obligatorios para registrar al trabajador.</p>
     </div>

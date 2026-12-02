@@ -2,8 +2,12 @@
 
 namespace App\Livewire\HumanResources;
 
+use App\Models\LateOvertimeRequest;
+use App\Models\AttendanceCorrection;
+use App\Models\PayrollPeriod;
 use App\Models\PositionCategory;
 use App\Models\ProjectWork;
+use App\Models\RestRequest;
 use App\Models\User;
 use App\Models\Worker;
 use App\Models\WorkerAttendance;
@@ -11,11 +15,17 @@ use App\Models\WorkerGroup;
 use App\Models\WorkerReleaseRequest;
 use App\Models\WorkerSupport;
 use App\Services\DailyAttendanceService;
+use App\Services\FieldRegistrationService;
+use App\Services\LateOvertimeRequestService;
+use App\Services\RestRequestService;
+use App\Services\WorkerVacationService;
+use App\Services\WorkerOvertimeService;
 use App\Services\WorkerReleaseRequestService;
 use DomainException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Carbon\Carbon;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -61,6 +71,8 @@ class DailyAttendanceTable extends Component
 
     public string $bulk_reason = '';
 
+    public string $bulk_hours = '';
+
     public ?int $destination = null;
 
     public string $fraction = '';
@@ -70,6 +82,20 @@ class DailyAttendanceTable extends Component
     public string $departure_reason = '';
 
     public string $note = '';
+
+    public array $rest_dates = [];
+
+    public array $rest_selected_workers = [];
+
+    public string $rest_reason = '';
+
+    public string $vacation_start_date = '';
+
+    public string $vacation_end_date = '';
+
+    public string $vacation_notes = '';
+
+    public array $vacation_selected_workers = [];
 
     public function mount(DailyAttendanceService $attendance): void
     {
@@ -81,16 +107,157 @@ class DailyAttendanceTable extends Component
     {
         if (in_array($property, ['work_id', 'date', 'group_id', 'position_id', 'status', 'search'], true)) {
             $this->resetPage();
-            $this->reset('selected', 'worker_id', 'editor', 'bulk_incident', 'bulk_reason');
+            $this->reset('selected', 'worker_id', 'editor', 'bulk_incident', 'bulk_reason', 'bulk_hours', 'rest_selected_workers', 'vacation_selected_workers');
             $this->resetValidation();
         }
     }
 
-    public function selectRoster(DailyAttendanceService $attendance): void
+    public function selectRoster(DailyAttendanceService $attendance, WorkerOvertimeService $overtime, bool $overtime_only = false): void
     {
         $work = $this->work($attendance);
-        $ids = $this->filteredRoster($attendance, $work)->pluck('workers.id')->map(fn ($id) => (string) $id)->all();
+        $roster = $this->filteredRoster($attendance, $work);
+        if ($overtime_only) {
+            abort_unless($overtime->canCapture($this->actor(), $work), 403);
+            $roster->whereHas('attendances', fn ($query) => $query->where('date', $this->date)->where('project_work_id', $work->id)
+                ->whereNull('voided_at')->whereIn('incident', $overtime->workedIncidents()))
+                ->whereNotIn('workers.id', $overtime->protectedWorkers($work, $this->date));
+        }
+        $ids = $roster->pluck('workers.id')->map(fn ($id) => (string) $id)->all();
         $this->selected = array_diff($ids, $this->selected) ? $ids : [];
+    }
+
+    public function openRestProposal(DailyAttendanceService $attendance, RestRequestService $rests): void
+    {
+        $work = $this->work($attendance);
+        abort_unless($this->canProposeRest($work), 403);
+        $this->validate([
+            'selected' => ['required', 'array', 'min:1'],
+            'selected.*' => ['required', 'integer', 'distinct'],
+        ], [], ['selected' => 'selección de trabajadores']);
+        $workers = $this->filteredRoster($attendance, $work)->whereKey(array_map('intval', $this->selected))->get();
+        abort_unless($workers->count() === count($this->selected), 422);
+        $this->resetValidation();
+        $this->rest_selected_workers = $workers->map(fn (Worker $worker): array => [
+            'name' => trim("{$worker->first_name} {$worker->last_name}"),
+            'last_rest' => $rests->lastRest($worker),
+        ])->all();
+        $this->rest_dates = [];
+        $this->rest_reason = '';
+        $this->dispatch('rest-proposal-open');
+    }
+
+    public function proposeRest(DailyAttendanceService $attendance, RestRequestService $rests): void
+    {
+        $work = $this->work($attendance);
+        abort_unless($this->canProposeRest($work), 403);
+        $data = $this->validate([
+            'selected' => ['required', 'array', 'min:1'],
+            'selected.*' => ['required', 'integer', 'distinct'],
+            'rest_dates' => ['required', 'array', 'min:1'],
+            'rest_dates.*' => ['required', 'date_format:Y-m-d', 'after_or_equal:today', 'before_or_equal:'.today()->addDays(13)->toDateString(), 'distinct'],
+            'rest_reason' => ['nullable', 'string', 'max:255'],
+        ], [], ['selected' => 'selección de trabajadores', 'rest_dates' => 'días', 'rest_reason' => 'motivo']);
+        abort_unless($this->filteredRoster($attendance, $work)->whereKey(array_map('intval', $this->selected))->count() === count($this->selected), 422);
+
+        $result = $rests->propose($work, array_map('intval', $data['selected']), $data['rest_dates'], $data['rest_reason'] ?: null, $this->actor());
+        if ($result['created'] === 0) {
+            $this->dispatch('flash', type: 'error', message: 'No se creó ninguna propuesta. '.$result['errors']->implode(' '));
+
+            return;
+        }
+
+        $this->reset('selected', 'rest_dates', 'rest_reason', 'rest_selected_workers');
+        $this->dispatch('rest-proposal-close');
+        $message = "Se propuso descanso para {$result['created']} trabajador(es).";
+        $this->dispatch('flash', type: $result['errors']->isNotEmpty() ? 'info' : 'success',
+            message: $message.($result['errors']->isNotEmpty() ? ' No se aplicó a: '.$result['errors']->implode(' ') : ''));
+    }
+
+    public function openVacationRequest(DailyAttendanceService $attendance, WorkerVacationService $vacations): void
+    {
+        $work = $this->work($attendance);
+        abort_unless($this->canRequestVacation($work), 403);
+        $this->validate([
+            'selected' => ['required', 'array', 'min:1'],
+            'selected.*' => ['required', 'integer', 'distinct'],
+        ], [], ['selected' => 'selección de trabajadores']);
+        $workers = $this->filteredRoster($attendance, $work)->whereKey(array_map('intval', $this->selected))->get();
+        abort_unless($workers->count() === count($this->selected), 422);
+        $this->vacation_selected_workers = $workers->map(fn (Worker $worker): array => [
+            'name' => trim("{$worker->first_name} {$worker->last_name}"),
+            'days' => $vacations->daysInYear($worker),
+        ])->all();
+        $this->vacation_start_date = '';
+        $this->vacation_end_date = '';
+        $this->vacation_notes = '';
+        $this->resetValidation();
+        $this->dispatch('vacation-request-open');
+    }
+
+    public function requestVacation(DailyAttendanceService $attendance, WorkerVacationService $vacations): void
+    {
+        $work = $this->work($attendance);
+        abort_unless($this->canRequestVacation($work), 403);
+        $data = $this->validate([
+            'selected' => ['required', 'array', 'min:1'],
+            'selected.*' => ['required', 'integer', 'distinct'],
+            'vacation_start_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'vacation_end_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:vacation_start_date'],
+            'vacation_notes' => ['nullable', 'string', 'max:1000'],
+        ], [], [
+            'selected' => 'selección de trabajadores',
+            'vacation_start_date' => 'inicio',
+            'vacation_end_date' => 'fin',
+            'vacation_notes' => 'notas',
+        ]);
+        abort_unless($this->filteredRoster($attendance, $work)->whereKey(array_map('intval', $this->selected))->count() === count($this->selected), 422);
+
+        $result = $vacations->requestOnWork(
+            $work,
+            array_map('intval', $data['selected']),
+            $data['vacation_start_date'],
+            $data['vacation_end_date'],
+            $data['vacation_notes'] ?: null,
+            $this->actor(),
+        );
+        if ($result['created'] === 0) {
+            $this->dispatch('flash', type: 'error', message: 'No se creó ninguna solicitud. '.$result['errors']->implode(' '));
+
+            return;
+        }
+
+        $this->reset('selected', 'vacation_start_date', 'vacation_end_date', 'vacation_notes', 'vacation_selected_workers');
+        $this->dispatch('vacation-request-close');
+        $message = "Se solicitaron vacaciones para {$result['created']} trabajador(es).";
+        $this->dispatch('flash', type: $result['errors']->isNotEmpty() ? 'info' : 'success',
+            message: $message.($result['errors']->isNotEmpty() ? ' No se aplicó a: '.$result['errors']->implode(' ') : ''));
+    }
+
+    public function captureOvertime(int $worker_id, string $hours, ?int $charge, DailyAttendanceService $attendance, WorkerOvertimeService $overtime): void
+    {
+        $key = "overtime.{$worker_id}";
+        $this->resetValidation($key);
+        validator(['overtime' => [$worker_id => $hours]], [$key => WorkerOvertimeService::fieldHoursRules()], [], [$key => 'horas extra'])->validate();
+
+        $this->perform(function () use ($worker_id, $hours, $charge, $attendance, $overtime): void {
+            $changed = $overtime->capture($this->work($attendance), $this->date, [$worker_id], (float) $hours, $charge, $this->actor());
+            $this->dispatch('flash', type: $changed ? 'success' : 'info', message: $changed ? 'Se actualizó la captura de horas extra.' : 'Las horas extra no cambiaron.');
+        }, $key);
+    }
+
+    public function captureOvertimeBulk(DailyAttendanceService $attendance, WorkerOvertimeService $overtime): void
+    {
+        $this->resetValidation('bulk_hours');
+        $this->validate([
+            'selected' => ['required', 'array', 'min:1'], 'selected.*' => ['required', 'integer', 'distinct'],
+            'bulk_hours' => WorkerOvertimeService::fieldHoursRules(),
+        ], [], ['selected' => 'selección de trabajadores', 'bulk_hours' => 'horas extra']);
+
+        $this->perform(function () use ($attendance, $overtime): void {
+            $changed = $overtime->capture($this->work($attendance), $this->date, array_map('intval', $this->selected), (float) $this->bulk_hours, null, $this->actor(), true);
+            $this->reset('selected', 'bulk_hours');
+            $this->dispatch('flash', type: $changed ? 'success' : 'info', message: $changed ? "Se actualizaron las HE de {$changed} trabajador(es)." : 'Las horas extra no cambiaron.');
+        }, 'bulk_hours');
     }
 
     public function openEditor(string $editor, int $worker_id, DailyAttendanceService $attendance): void
@@ -204,10 +371,19 @@ class DailyAttendanceTable extends Component
     public function render()
     {
         $attendance = app(DailyAttendanceService::class);
+        $overtime = app(WorkerOvertimeService::class);
         $actor = $this->actor();
         $works = $attendance->works($actor)->orderBy('name')->get();
         $work = $works->find($this->work_id);
         abort_if($this->work_id !== null && ! $work, 403);
+        $can_register_field = $work && app(FieldRegistrationService::class)->canRegister($actor)
+            && $attendance->works($actor, 'create')->whereKey($work->id)->exists();
+        $periodStart = PayrollPeriod::query()->where('status', 'open')
+            ->whereDate('start_date', '<=', today())->whereDate('end_date', '>=', today())
+            ->orderByDesc('start_date')->value('start_date');
+        $field_registration_min_date = $periodStart
+            ? Carbon::parse($periodStart)->toDateString()
+            : today()->startOfWeek(Carbon::FRIDAY)->toDateString();
         $valid_date = validator(['date' => $this->date], ['date' => 'required|date_format:Y-m-d|before_or_equal:today'])->passes();
         $workers = $work && $valid_date
             ? $this->filteredRoster($attendance, $work)->with(['positionCategory', 'currentAssignment.pendingReleaseRequest'])
@@ -221,12 +397,60 @@ class DailyAttendanceTable extends Component
         $supports = $workers ? WorkerSupport::query()->where('from_project_work_id', $work->id)->where('date', $this->date)
             ->whereIn('worker_id', $workers->getCollection()->modelKeys())->with('toProjectWork')->get()->keyBy('worker_id') : collect();
         $editor_worker = $work && $valid_date && $this->worker_id ? $attendance->rosterWithDay($work, $this->date)->find($this->worker_id) : null;
+        $show_overtime = $workers && $overtime->canView($actor, $work);
+        $deadline = $show_overtime ? $overtime->deadline() : null;
+        $overtime_closed = $show_overtime ? $overtime->closedReason($work, $this->date, $deadline) : null;
+        $edit_overtime = $show_overtime && $overtime_closed === null && $overtime->canCapture($actor, $work);
+        $can_request_late = $show_overtime && $overtime_closed !== null && $this->date < today()->toDateString()
+            && app(LateOvertimeRequestService::class)->canRequest($actor, $work);
+        $can_propose_rest = $work && $valid_date && $this->date === today()->toDateString() && $this->canProposeRest($work);
+        $rest_service = app(RestRequestService::class);
+        $last_rests = $can_propose_rest && $workers
+            ? $workers->getCollection()->mapWithKeys(fn (Worker $worker): array => [$worker->id => $rest_service->lastRest($worker)])
+            : collect();
+        $rest_requests = $work
+            ? RestRequest::query()->where('project_work_id', $work->id)->with(['worker', 'proposedBy'])->latest('id')->limit(25)->get()
+            : collect();
+        $can_request_vacation = $work && $valid_date && $this->date === today()->toDateString() && $this->canRequestVacation($work);
+        $can_request_correction = $work && $valid_date && $actor->can('hr_corrections.create')
+            && ProjectWork::query()->visibleTo($actor, 'hr_corrections', 'create')->whereKey($work->id)->exists();
+        $can_request_retro = $can_request_correction && $this->date < today()->toDateString();
+        $correction_workers = $can_request_retro
+            ? Worker::query()->whereIn('status', ['active', 'pre_registered'])
+                ->whereHas('assignments', fn ($query) => $query->where('project_work_id', $work->id))
+                ->orderBy('last_name')->orderBy('first_name')->get()
+            : collect();
+        $pending_correction_workers = $workers && $work
+            ? AttendanceCorrection::query()->pending()->where('project_work_id', $work->id)
+                ->whereIn('worker_id', $workers->getCollection()->modelKeys())
+                ->whereJsonContains('dates', $this->date)->pluck('worker_id')->flip()
+            : collect();
 
         return view('livewire.human-resources.daily-attendance-table', [
             'attendance' => $attendance, 'works' => $works, 'work' => $work, 'workers' => $workers, 'valid_date' => $valid_date,
             'release' => $release, 'unlock' => $unlock, 'editable' => $editable, 'show_rates' => $show_rates,
             'edit_rates' => $editable && $actor->canAny(['hr_incentives.create', 'hr_incentives.update']),
             'rates' => $rates, 'supports' => $supports, 'editor_worker' => $editor_worker,
+            'show_overtime' => $show_overtime, 'edit_overtime' => $edit_overtime, 'overtime_closed' => $overtime_closed,
+            'overtime_time' => $deadline?->format('H:i'),
+            'can_request_late' => $can_request_late,
+            'can_propose_rest' => $can_propose_rest,
+            'can_request_vacation' => $can_request_vacation,
+            'can_request_correction' => $can_request_correction,
+            'can_request_retro' => $can_request_retro,
+            'can_register_field' => $can_register_field,
+            'field_registration_min_date' => $field_registration_min_date,
+            'correction_workers' => $correction_workers,
+            'pending_correction_workers' => $pending_correction_workers,
+            'last_rests' => $last_rests,
+            'rest_requests' => $rest_requests,
+            'rest_service' => $rest_service,
+            'late_pending' => $can_request_late ? LateOvertimeRequest::query()->pending()->whereDate('date', $this->date)
+                ->whereIn('worker_id', $workers->getCollection()->modelKeys())->get()->keyBy('worker_id') : collect(),
+            'overtimes' => $show_overtime ? $overtime->captures($work, $this->date)
+                ->whereIn('worker_id', $workers->getCollection()->modelKeys())->with('chargeProjectWork')->get()->keyBy('worker_id') : collect(),
+            'protected_overtime_workers' => $edit_overtime ? $overtime->protectedWorkers($work, $this->date)
+                ->whereIn('worker_id', $workers->getCollection()->modelKeys())->pluck('worker_id')->flip() : collect(),
             'destinations' => $editor_worker && $this->editor === 'support' ? ProjectWork::query()->where('status', 'active')->whereKeyNot($work->id)->orderBy('name')->get() : collect(),
             'groups' => $work ? WorkerGroup::query()->where('project_work_id', $work->id)->orderBy('name')->get() : collect(),
             'positions' => PositionCategory::query()->orderBy('name')->get(),
@@ -240,7 +464,8 @@ class DailyAttendanceTable extends Component
         $date = $this->date;
         $conflict = fn ($query) => $query->where('date', $date)->whereNull('voided_at')->where('project_work_id', '!=', $work->id);
         $recorded = fn ($query) => $query->where('date', $date)->whereNull('voided_at')->where('project_work_id', $work->id)->whereNotNull('incident');
-        $vacation = fn ($query) => $query->whereIn('status', ['approved', 'taken'])->where('start_date', '<=', $date)->where('end_date', '>=', $date);
+        $vacation = fn ($query) => $query->where('status', 'approved')->where('start_date', '<=', $date)->where('end_date', '>=', $date);
+        $correction = fn ($query) => $query->pending()->whereJsonContains('dates', $date);
 
         return $attendance->rosterWithDay($work, $date)
             ->when($search !== '', function (Builder $query) use ($search): void {
@@ -250,11 +475,13 @@ class DailyAttendanceTable extends Component
                 }
             })
             ->when($this->position_id, fn ($query, $id) => $query->where('position_category_id', $id))
-            ->when($this->group_id, fn ($query, $id) => $query->whereHas('groups', fn ($groups) => $attendance->groupsOn($groups, $work, $date)->where('worker_groups.id', $id)))
-            ->when($this->status === 'blocked', fn ($query) => $query->whereHas('attendances', $conflict))
+            ->when($this->group_id, fn ($query, $id) => $query->whereHas('groups', fn ($groups) => $attendance->groupsOn($groups, $date)->where('worker_groups.id', $id)))
+            ->when($this->status === 'blocked', fn ($query) => $query->where(fn ($blocked) => $blocked
+                ->whereHas('attendances', $conflict)->orWhereHas('attendanceCorrections', $correction)))
             ->when($this->status === 'pending', fn ($query) => $query->whereDoesntHave('attendances', $conflict)
-                ->whereDoesntHave('attendances', $recorded)->whereDoesntHave('vacations', $vacation))
+                ->whereDoesntHave('attendances', $recorded)->whereDoesntHave('vacations', $vacation)->whereDoesntHave('attendanceCorrections', $correction))
             ->when($this->status === 'captured', fn ($query) => $query->whereDoesntHave('attendances', $conflict)
+                ->whereDoesntHave('attendanceCorrections', $correction)
                 ->where(fn ($query) => $query->whereHas('attendances', $recorded)->orWhereHas('vacations', $vacation)));
     }
 
@@ -264,6 +491,22 @@ class DailyAttendanceTable extends Component
         abort_unless($actor instanceof User && $actor->can('hr_attendances.view'), 403);
 
         return $actor;
+    }
+
+    private function canProposeRest(ProjectWork $work): bool
+    {
+        $actor = $this->actor();
+
+        return $actor->can('hr_rest_requests.create')
+            && in_array($work->id, $actor->assignedProjectWorkIds(), true);
+    }
+
+    private function canRequestVacation(ProjectWork $work): bool
+    {
+        $actor = $this->actor();
+
+        return $actor->can('hr_vacations.create')
+            && in_array($work->id, $actor->assignedProjectWorkIds(), true);
     }
 
     private function work(DailyAttendanceService $attendance): ProjectWork

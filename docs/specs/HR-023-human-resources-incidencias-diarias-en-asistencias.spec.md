@@ -4,7 +4,8 @@ type: ext-fields
 title: Incidencias diarias en asistencias
 module: Recursos Humanos
 module_key: human_resources
-status: aprobado
+status: implementado
+implemented: 2026-12-01
 author: Jorge Peña
 reviewers: []
 branch: 
@@ -20,6 +21,8 @@ open_questions: 0
 # HR-023 · Recursos Humanos — Incidencias diarias en asistencias
 
 **Módulo:** Recursos Humanos (`human_resources`) · **Tipo:** C1 · Cambio de campos
+
+> ✓ Estado: **Implementado** (2026-12-01). Este spec describe código que ya existe: no lo vuelvas a implementar. Los cambios nuevos van en un spec de extensión (C1–C4).
 
 ## 0. Contexto obligatorio
 

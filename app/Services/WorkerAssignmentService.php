@@ -9,6 +9,7 @@ use App\Models\Worker;
 use App\Models\WorkerAssignment;
 use App\Models\WorkerAttendance;
 use App\Models\WorkerGroupMember;
+use App\Models\WorkerOvertime;
 use App\Models\WorkerSupport;
 use Carbon\Carbon;
 use DomainException;
@@ -48,7 +49,8 @@ class WorkerAssignmentService
             $assignment = $this->newAssignment($worker, $projectWork, $start, $actor, $source, null, $isProvisional);
             $this->activatePreRegisteredWorker($worker, $isProvisional);
             $this->syncWorkerProjectWork($worker);
-            $this->notify($assignment, $actor, 'create', 'Sin asignación', $this->workLabel($projectWork), $start, 'Asignación RH', 'asignó a');
+            $reason = $source === 'field_registration' ? 'Alta en obra' : 'Asignación RH';
+            $this->notify($assignment, $actor, 'create', 'Sin asignación', $this->workLabel($projectWork), $start, $reason, 'asignó a');
 
             return $assignment;
         });
@@ -97,6 +99,41 @@ class WorkerAssignmentService
 
             return $newAssignment;
         });
+    }
+
+    public function assignForCorrection(Worker $worker, int $projectWorkId, string $startDate, User $actor): WorkerAssignment
+    {
+        return DB::transaction(function () use ($worker, $projectWorkId, $startDate, $actor): WorkerAssignment {
+            $worker = Worker::query()->lockForUpdate()->findOrFail($worker->id);
+            $this->ensureAssignable($worker);
+            $start = Carbon::parse($startDate)->startOfDay();
+            $current = $this->currentAssignment($worker);
+
+            if ($current?->project_work_id === $projectWorkId && $current->start_date->lte($start)) {
+                return $current;
+            }
+            if ($current && $start->lt($current->start_date)) {
+                throw new DomainException('La retroactiva no puede iniciar antes de la asignación vigente.');
+            }
+
+            $projectWork = ProjectWork::query()->findOrFail($projectWorkId);
+            $previous = $current ?? WorkerAssignment::query()->where('worker_id', $worker->id)
+                ->where('project_work_id', '!=', $projectWorkId)->where('status', 'closed')
+                ->whereDate('start_date', '<=', $start)
+                ->where(fn (Builder $query) => $query->whereNull('end_date')->orWhereDate('end_date', '>=', $start))
+                ->latest('start_date')->lockForUpdate()->first();
+            $before = $previous ? $this->workLabel($previous->projectWork) : 'Sin asignación';
+            if ($previous) {
+                $this->closePrevious($previous, $start, 'Corrección retroactiva');
+            }
+
+            $assignment = $this->newAssignment($worker, $projectWork, $start, $actor, 'retroactive', $previous, false);
+            $this->activatePreRegisteredWorker($worker, false);
+            $this->syncWorkerProjectWork($worker);
+            $this->notify($assignment, $actor, $previous ? 'update' : 'create', $before, $this->workLabel($projectWork), $start, 'Corrección retroactiva', 'reasignó a');
+
+            return $assignment;
+        }, 3);
     }
 
     public function closeForRelease(WorkerAssignment $assignment, Carbon $end_date, string $reason): void
@@ -290,10 +327,11 @@ class WorkerAssignmentService
         }
 
         $workerGroupId = WorkerGroupMember::query()
-            ->join('worker_groups', 'worker_groups.id', '=', 'worker_group_members.worker_group_id')
             ->where('worker_group_members.worker_id', $worker->id)
-            ->whereNull('worker_group_members.left_at')
-            ->where('worker_groups.project_work_id', $projectWork->id)
+            ->whereDate('worker_group_members.joined_at', '<=', $startDate)
+            ->where(fn (Builder $query) => $query->whereNull('worker_group_members.left_at')
+                ->orWhereDate('worker_group_members.left_at', '>', $startDate))
+            ->orderByDesc('worker_group_members.joined_at')
             ->value('worker_group_members.worker_group_id');
 
         $assignment = WorkerAssignment::create([
@@ -401,13 +439,20 @@ class WorkerAssignmentService
                 throw new DomainException('La tabla de horas extra no tiene los campos necesarios para anular sus registros.');
             }
 
-            DB::table('worker_overtimes')
+            $overtimes = WorkerOvertime::query()->active()
                 ->where('worker_id', $assignment->worker_id)
                 ->where('project_work_id', $assignment->project_work_id)
                 ->whereDate('date', '>=', $assignment->start_date)
                 ->when($assignment->end_date, fn ($query) => $query->whereDate('date', '<=', $assignment->end_date))
-                ->whereNull('voided_at')
-                ->update(['voided_at' => now(), 'voided_by_user_id' => $actor->id]);
+                ->get();
+            $voided_at = now();
+            foreach ($overtimes as $overtime) {
+                $overtime->update(['voided_at' => $voided_at, 'voided_by_user_id' => $actor->id]);
+                $this->notification->send([
+                    'type' => 'WorkerOvertime', 'action_by' => $actor->id, 'model_action' => 'update', 'model_id' => $overtime->id,
+                    'data' => "anuló las HE del {$overtime->date->format('d/m/Y')} por asignación anulada. Motivo: {$reason}",
+                ]);
+            }
         }
     }
 

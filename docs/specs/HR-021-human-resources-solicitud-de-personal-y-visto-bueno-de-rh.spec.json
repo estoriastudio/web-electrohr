@@ -10,10 +10,10 @@
     "extends": "",
     "author": "Jorge Peña",
     "reviewers": "",
-    "status": "aprobado",
+    "status": "implementado",
     "branch": "",
     "created": "2026-12-01",
-    "implemented": ""
+    "implemented": "2026-12-01"
   },
   "v": {
     "goal": "Que el Supervisor o el Gerente pida a RH la gente que necesita en su Obra, y que RH apruebe con un clic lo que no tiene conflicto. Un mismo trabajador pedido por dos Obras, o pedido estando asignado en otra, llega a RH como conflicto y se resuelve con un clic. Al aprobar se crea la asignación (HR-019).",
