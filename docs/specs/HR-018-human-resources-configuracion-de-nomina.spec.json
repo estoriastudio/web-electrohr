@@ -10,10 +10,10 @@
     "extends": "",
     "author": "Jorge Peña",
     "reviewers": "",
-    "status": "aprobado",
+    "status": "implementado",
     "branch": "",
     "created": "2026-12-01",
-    "implemented": ""
+    "implemented": "2026-12-01"
   },
   "v": {
     "goal": "Un lugar donde RH jefe ajusta los parámetros de la nómina semanal sin tocar código: hora límite de las horas extra, regla del domingo con Asistencia, porcentaje que paga cada Libranza (A, B, C) y fecha anual de devolución de la caja de ahorro. Cada cambio pide motivo, queda en la bitácora y aplica a los periodos que aún no cierra RH.",

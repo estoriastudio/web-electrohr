@@ -220,6 +220,15 @@
             </li>
             @endcan
 
+            @can('hr_staff_requests.create')
+            <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('human_resources.staff-requests.*') ? 'active' : '' }}" href="{{ route('human_resources.staff-requests.index') }}">
+                    <span class="nav-icon"><i class="ri-user-add-line"></i></span>
+                    <span class="nav-text">Solicitud de personal</span>
+                </a>
+            </li>
+            @endcan
+
             @if($hrMenuAdmin)
             @can('hr_worker_groups.view')
             <li class="nav-item">

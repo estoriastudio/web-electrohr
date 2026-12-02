@@ -89,6 +89,11 @@ class Worker extends Model
         return $this->hasMany(WorkerAssignment::class);
     }
 
+    public function staffRequestLines(): HasMany
+    {
+        return $this->hasMany(StaffRequestLine::class);
+    }
+
     public function currentAssignment(): HasOne
     {
         return $this->hasOne(WorkerAssignment::class)

@@ -4,10 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\PositionCategory;
 use App\Models\ProjectWork;
+use App\Models\StaffRequest;
+use App\Models\StaffRequestLine;
 use App\Models\Worker;
 use App\Models\WorkerAssignment;
 use App\Models\WorkerGroup;
 use App\Services\WorkerAssignmentService;
+use App\Services\StaffRequestService;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,11 +20,11 @@ use Illuminate\View\View;
 
 class WorkerAssignmentController extends Controller
 {
-    public function index(Request $request, WorkerAssignmentService $assignmentService): View
+    public function index(Request $request, WorkerAssignmentService $assignmentService, StaffRequestService $staffRequestService): View
     {
         $user = Auth::user();
         $filters = $request->validate([
-            'tab' => 'nullable|in:unassigned,history',
+            'tab' => 'nullable|in:unassigned,history,pending,conflicts',
             'search' => 'nullable|string|max:255',
             'project_id' => 'nullable|exists:projects,id',
             'project_work_id' => 'nullable|exists:project_works,id',
@@ -32,6 +35,7 @@ class WorkerAssignmentController extends Controller
             'date_to' => 'nullable|date|after_or_equal:date_from',
         ]);
         $tab = $filters['tab'] ?? 'unassigned';
+        abort_if(in_array($tab, ['pending', 'conflicts'], true) && ! $user->can('hr_staff_requests.view'), 403);
 
         $search = trim($filters['search'] ?? '');
         $projectId = $filters['project_id'] ?? '';
@@ -104,6 +108,66 @@ class WorkerAssignmentController extends Controller
             ->orderByDesc('id')
             ->paginate(25, ['*'], 'history_page')
             ->withQueryString();
+        $pendingCount = 0;
+        $conflictCount = 0;
+        $pendingRequests = StaffRequest::query()->whereRaw('1 = 0')->paginate(25, ['*'], 'requests_page');
+        $conflictWorkers = collect();
+
+        if ($user->can('hr_staff_requests.view')) {
+            $sentRequestsQuery = StaffRequest::query()
+                ->visibleTo($user, 'hr_staff_requests')
+                ->where('status', 'sent');
+            $pendingCount = (clone $sentRequestsQuery)->count();
+
+            $pendingLineQuery = StaffRequestLine::query()
+                ->where('status', 'pending')
+                ->whereHas('staffRequest', fn ($query) => $query
+                    ->visibleTo($user, 'hr_staff_requests')
+                    ->where('status', 'sent'))
+                ->with([
+                    'staffRequest.projectWork.project',
+                    'staffRequest.requestedBy',
+                    'worker.currentAssignment.projectWork.project',
+                ]);
+            $allPendingLines = $pendingLineQuery->get();
+            $conflictLineIds = $staffRequestService->conflictLineIds($allPendingLines);
+            $conflictLines = $allPendingLines->whereIn('id', $conflictLineIds);
+            $conflictCount = $conflictLines->groupBy('worker_id')->count();
+            $conflictWorkers = $conflictLines->groupBy('worker_id')
+                ->map(fn ($lines) => $lines->sortBy('staff_request_id')->values())
+                ->values();
+
+            if ($search !== '') {
+                $conflictWorkers = $conflictWorkers->filter(function ($lines) use ($search): bool {
+                    $worker = $lines->first()->worker;
+                    $workerMatches = str_contains(mb_strtolower("{$worker->first_name} {$worker->last_name} {$worker->nickname}"), mb_strtolower($search));
+                    $workMatches = $lines->contains(fn (StaffRequestLine $line) => str_contains(
+                        mb_strtolower("{$line->staffRequest->projectWork->project?->name} {$line->staffRequest->projectWork->name} {$line->staffRequest->requestedBy->name}"),
+                        mb_strtolower($search),
+                    ));
+
+                    return $workerMatches || $workMatches;
+                })->values();
+            }
+
+            $pendingRequests = (clone $sentRequestsQuery)
+                ->with(['projectWork.project', 'requestedBy'])
+                ->withCount(['lines as pending_lines_count' => fn ($lines) => $lines->where('status', 'pending')])
+                ->when($search, fn ($query) => $query->where(function ($requests) use ($search) {
+                    $requests->whereHas('projectWork', fn ($works) => $works->where('name', 'like', "%{$search}%")
+                        ->orWhereHas('project', fn ($projects) => $projects->where('name', 'like', "%{$search}%")))
+                        ->orWhereHas('requestedBy', fn ($users) => $users->where('name', 'like', "%{$search}%"));
+                }))
+                ->orderByDesc('sent_at')
+                ->paginate(25, ['*'], 'requests_page')
+                ->withQueryString();
+            $pendingRequests->getCollection()->each(function (StaffRequest $staffRequest) use ($conflictLines): void {
+                $staffRequest->setAttribute(
+                    'conflict_lines_count',
+                    $conflictLines->where('staff_request_id', $staffRequest->id)->count(),
+                );
+            });
+        }
         $assignments->getCollection()->each(function (WorkerAssignment $assignment) use ($assignmentService): void {
             $assignment->setAttribute('captured_days', $assignmentService->capturedDays($assignment));
         });
@@ -118,6 +182,10 @@ class WorkerAssignmentController extends Controller
             'dateTo',
             'historyCount',
             'positionCategories',
+            'pendingCount',
+            'pendingRequests',
+            'conflictCount',
+            'conflictWorkers',
             'projectId',
             'projectWorkId',
             'projectWorks',

@@ -10,10 +10,10 @@
     "extends": "",
     "author": "Jorge Peña",
     "reviewers": "",
-    "status": "aprobado",
+    "status": "implementado",
     "branch": "",
     "created": "2026-12-01",
-    "implemented": ""
+    "implemented": "2026-12-01"
   },
   "v": {
     "goal": "Dejar el módulo de Recursos Humanos limpio antes de construir RH v6. El sistema de RH actual no se usa (decisión del equipo 2026-12-01), así que no se migra ni se conserva como histórico: se retira todo lo que el prototipo RH v6 no tiene o que RH v6 reemplaza (nómina por línea, reportes de costos y de campo, incentivos con categorías, captura de asistencia por cuadrilla y destajo). Se conserva lo que RH v6 sigue usando: trabajadores, expediente, DC3, cuadrillas, bajas, vacaciones, categorías de puesto, la importación de trabajadores y los periodos de nómina.",

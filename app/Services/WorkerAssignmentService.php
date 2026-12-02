@@ -55,8 +55,9 @@ class WorkerAssignmentService
         int $projectWorkId,
         string $startDate,
         User $actor,
+        string $source = 'reassignment',
     ): WorkerAssignment {
-        return DB::transaction(function () use ($assignment, $projectWorkId, $startDate, $actor) {
+        return DB::transaction(function () use ($assignment, $projectWorkId, $startDate, $actor, $source) {
             $worker = Worker::query()->lockForUpdate()->findOrFail($assignment->worker_id);
             $previous = WorkerAssignment::query()->lockForUpdate()->findOrFail($assignment->id);
             $current = $this->currentAssignment($worker);
@@ -75,18 +76,20 @@ class WorkerAssignmentService
             $this->assertStartDateAllowed($worker, $projectWorkId, $start);
 
             $before = $this->workLabel($previous->projectWork);
-            $this->closePrevious($previous, $start, 'Reasignación de RH');
+            $this->closePrevious($previous, $start, $source === 'request' ? 'Solicitud de personal' : 'Reasignación de RH');
             $newAssignment = $this->newAssignment(
                 $worker,
                 $projectWork,
                 $start,
                 $actor,
-                'reassignment',
+                $source,
                 $previous,
                 false,
             );
             $this->syncWorkerProjectWork($worker);
-            $this->notify($newAssignment, $actor, 'update', $before, $this->workLabel($projectWork), $start, 'Reasignación de RH', 'reasignó a');
+            $reason = $source === 'request' ? 'Solicitud de personal' : 'Reasignación de RH';
+            $verb = $source === 'request' ? 'reasignó por solicitud a' : 'reasignó a';
+            $this->notify($newAssignment, $actor, 'update', $before, $this->workLabel($projectWork), $start, $reason, $verb);
 
             return $newAssignment;
         });

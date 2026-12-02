@@ -32,6 +32,18 @@
                     Historial <span class="badge rounded-pill bg-primary-subtle text-primary ms-1">{{ $historyCount }}</span>
                 </a>
             </li>
+            @can('hr_staff_requests.view')
+                <li class="nav-item">
+                    <a class="nav-link {{ $tab === 'pending' ? 'active' : '' }}" href="{{ route('human_resources.worker-assignments.index', ['tab' => 'pending']) }}">
+                        Pendientes <span class="badge rounded-pill bg-warning-subtle text-warning ms-1">{{ $pendingCount }}</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ $tab === 'conflicts' ? 'active' : '' }}" href="{{ route('human_resources.worker-assignments.index', ['tab' => 'conflicts']) }}">
+                        Conflictos <span class="badge rounded-pill bg-danger-subtle text-danger ms-1">{{ $conflictCount }}</span>
+                    </a>
+                </li>
+            @endcan
         </ul>
     </div>
 
@@ -98,7 +110,7 @@
         @if($unassignedWorkers->hasPages())
             <div class="card-footer border-top d-flex justify-content-end">{{ $unassignedWorkers->links('pagination::bootstrap-5') }}</div>
         @endif
-    @else
+    @elseif($tab === 'history')
         <div class="card-body border-bottom py-3">
             <form method="GET" class="row g-2 align-items-end">
                 <input type="hidden" name="tab" value="history">
@@ -201,6 +213,146 @@
         @if($assignments->hasPages())
             <div class="card-footer border-top d-flex justify-content-end">{{ $assignments->links('pagination::bootstrap-5') }}</div>
         @endif
+    @elseif($tab === 'pending')
+        <div class="card-body border-bottom py-3">
+            <form method="GET" class="row g-2 align-items-end">
+                <input type="hidden" name="tab" value="pending">
+                <div class="col-md-9">
+                    <label class="form-label form-label-sm" for="pending_search">Obra o solicitante</label>
+                    <input id="pending_search" name="search" type="search" value="{{ $search }}" class="form-control form-control-sm" placeholder="Buscar por Obra o solicitante">
+                </div>
+                <div class="col-md-3 d-grid">
+                    <button class="btn btn-primary btn-sm" type="submit">Buscar</button>
+                </div>
+            </form>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table align-middle text-nowrap table-hover table-centered mb-0">
+                    <thead class="bg-light-subtle">
+                        <tr><th>Proyecto / Obra</th><th>Solicitó</th><th>Personas</th><th>Desde</th><th>Conflictos</th><th>Acciones</th></tr>
+                    </thead>
+                    <tbody>
+                        @forelse($pendingRequests as $staffRequest)
+                            <tr>
+                                <td>{{ $staffRequest->projectWork->project?->name }} / {{ $staffRequest->projectWork->name }}</td>
+                                <td>{{ $staffRequest->requestedBy->name }}</td>
+                                <td>{{ $staffRequest->pending_lines_count }}</td>
+                                <td>{{ $staffRequest->start_date?->format('d/m/Y') ?: '—' }}</td>
+                                <td>{{ $staffRequest->conflict_lines_count }}</td>
+                                <td>
+                                    <div class="d-flex gap-2">
+                                        <a href="{{ route('human_resources.staff-requests.show', $staffRequest) }}" class="btn btn-light btn-sm" title="Ver solicitud">
+                                            <i class="ri-eye-line align-middle fs-18"></i>
+                                        </a>
+                                        @can('hr_staff_requests.authorize')
+                                            <form method="POST" action="{{ route('human_resources.staff-requests.approve', $staffRequest) }}">
+                                                @csrf
+                                                <button type="submit" class="btn btn-soft-success btn-sm">Visto bueno</button>
+                                            </form>
+                                            <a href="{{ route('human_resources.staff-requests.show', $staffRequest) }}#rejectRequest" class="btn btn-soft-danger btn-sm">Rechazar…</a>
+                                        @endcan
+                                    </div>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="6" class="text-center text-muted py-4">No hay solicitudes pendientes.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        @if($pendingRequests->hasPages())
+            <div class="card-footer border-top d-flex justify-content-end">{{ $pendingRequests->links('pagination::bootstrap-5') }}</div>
+        @endif
+    @else
+        <div class="card-body border-bottom py-3">
+            <form method="GET" class="row g-2 align-items-end">
+                <input type="hidden" name="tab" value="conflicts">
+                <div class="col-md-9">
+                    <label class="form-label form-label-sm" for="conflict_search">Persona, Obra o solicitante</label>
+                    <input id="conflict_search" name="search" type="search" value="{{ $search }}" class="form-control form-control-sm" placeholder="Buscar persona, Obra o solicitante">
+                </div>
+                <div class="col-md-3 d-grid">
+                    <button class="btn btn-primary btn-sm" type="submit">Buscar</button>
+                </div>
+            </form>
+        </div>
+        @forelse($conflictWorkers as $lines)
+            @php($line = $lines->first())
+            @php($worker = $line->worker)
+            <div class="card-body border-bottom">
+                <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
+                    <div>
+                        <h5 class="mb-1">{{ $worker->first_name }} {{ $worker->last_name }} @if($worker->nickname)<span class="text-muted fs-13">({{ $worker->nickname }})</span>@endif</h5>
+                        <span class="text-muted fs-13">
+                            Actualmente:
+                            @if($worker->currentAssignment)
+                                {{ $worker->currentAssignment->projectWork->project?->name }} / {{ $worker->currentAssignment->projectWork->name }}
+                            @else
+                                Sin asignación vigente
+                            @endif
+                        </span>
+                    </div>
+                    <span class="badge bg-danger-subtle text-danger py-1 px-2 fs-12">{{ $lines->count() }} solicitudes en conflicto</span>
+                </div>
+                <div class="table-responsive mb-3">
+                    <table class="table table-sm align-middle text-nowrap mb-0">
+                        <thead class="bg-light-subtle"><tr><th>Obra que solicita</th><th>Solicitó</th><th>A partir de</th><th>Solicitud</th><th>Acción</th></tr></thead>
+                        <tbody>
+                            @foreach($lines as $conflictLine)
+                                <tr>
+                                    <td>{{ $conflictLine->staffRequest->projectWork->project?->name }} / {{ $conflictLine->staffRequest->projectWork->name }}</td>
+                                    <td>{{ $conflictLine->staffRequest->requestedBy->name }}</td>
+                                    <td>{{ $conflictLine->staffRequest->start_date?->format('d/m/Y') ?: '—' }}</td>
+                                    <td><a href="{{ route('human_resources.staff-requests.show', $conflictLine->staffRequest) }}">#{{ $conflictLine->staff_request_id }}</a></td>
+                                    <td>
+                                        @can('hr_staff_requests.authorize')
+                                            <form method="POST" action="{{ route('human_resources.staff-requests.lines.resolve-conflict', $conflictLine) }}">
+                                                @csrf
+                                                <input type="hidden" name="resolution" value="assign_here">
+                                                <button type="submit" class="btn btn-primary btn-sm">Asignar aquí</button>
+                                            </form>
+                                        @endcan
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                @can('hr_staff_requests.authorize')
+                    <div class="d-flex flex-wrap gap-2 align-items-end">
+                        <form method="POST" action="{{ route('human_resources.staff-requests.lines.resolve-conflict', $line) }}">
+                            @csrf
+                            <input type="hidden" name="resolution" value="leave">
+                            <button type="submit" class="btn btn-outline-secondary btn-sm">Dejar donde está</button>
+                        </form>
+                        <form method="POST" action="{{ route('human_resources.staff-requests.lines.resolve-conflict', $line) }}" class="row g-2">
+                            @csrf
+                            <input type="hidden" name="resolution" value="other_work">
+                            <div class="col-auto">
+                                <label class="form-label form-label-sm" for="other_work_{{ $line->id }}">Otra Obra</label>
+                                <select id="other_work_{{ $line->id }}" name="project_work_id" class="form-select form-select-sm" required>
+                                    <option value="">Selecciona Obra</option>
+                                    @foreach($projectWorks as $projectWork)
+                                        <option value="{{ $projectWork->id }}">{{ $projectWork->project?->name }} / {{ $projectWork->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-auto">
+                                <label class="form-label form-label-sm" for="other_date_{{ $line->id }}">Fecha</label>
+                                <input id="other_date_{{ $line->id }}" name="start_date" type="date" value="{{ today()->toDateString() }}" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="col-auto align-self-end">
+                                <button type="submit" class="btn btn-outline-primary btn-sm">Asignar a otra Obra</button>
+                            </div>
+                        </form>
+                    </div>
+                @endcan
+            </div>
+        @empty
+            <div class="card-body text-center text-muted py-4">No hay conflictos pendientes.</div>
+        @endforelse
     @endif
 </div>
 

@@ -10,10 +10,10 @@
     "extends": "",
     "author": "Jorge Peña",
     "reviewers": "",
-    "status": "aprobado",
+    "status": "implementado",
     "branch": "",
     "created": "2026-12-01",
-    "implemented": ""
+    "implemented": "2026-12-01"
   },
   "v": {
     "goal": "Que RH sepa qué Obras capturan asistencia y quién las captura. En el prototipo una Obra puede tener varios Supervisores que comparten el mismo padrón (Proyecto Microsoft tiene cuatro) y existe una unidad especial, Oficina, para el personal que no está en obra (almacenistas, veladores). Hoy una Obra tiene un solo `supervisor_user_id` y un `resident_user_id`, y no hay Oficina.",

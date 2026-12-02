@@ -33,6 +33,7 @@ class Notification extends Model
         'ToolControl' => ['label' => 'Control de herramienta', 'color' => 'secondary'],
         'Worker' => ['label' => 'Trabajador', 'color' => 'warning'],
         'WorkerAssignment' => ['label' => 'Asignación de personal', 'color' => 'warning'],
+        'StaffRequest' => ['label' => 'Solicitud de personal', 'color' => 'warning'],
         'WorkerAttendance' => ['label' => 'Asistencia', 'color' => 'warning'],
         'WorkerDc3' => ['label' => 'DC-3 de trabajador', 'color' => 'warning'],
         'WorkerFile' => ['label' => 'Expediente de trabajador', 'color' => 'warning'],

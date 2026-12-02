@@ -10,10 +10,10 @@
     "extends": "",
     "author": "Jorge Peña",
     "reviewers": "",
-    "status": "aprobado",
+    "status": "implementado",
     "branch": "",
     "created": "2026-12-01",
-    "implemented": ""
+    "implemented": "2026-12-01"
   },
   "v": {
     "goal": "Preparar los permisos para el flujo de RH v6 (de la solicitud de personal a la autorización de la dispersión). Se agregan dos perfiles, RH ayudante y Revisor de nómina, se dan de alta en la matriz las vistas nuevas que crean los specs HR-017 a HR-048 y se fija una sola regla para los montos: solo RH jefe, Dirección y admin ven sueldos, importes de nómina, préstamos, caja de ahorro, cuentas y forma de pago. RH ayudante opera toda la bandeja y la captura sin ver montos ni la letra del incentivo; el Revisor revisa incidencias sin ver montos.",

@@ -33,6 +33,7 @@ use App\Http\Controllers\SiteDeliveryController;
 use App\Http\Controllers\StockController;
 use App\Http\Controllers\StockEntryController;
 use App\Http\Controllers\StockExitController;
+use App\Http\Controllers\StaffRequestController;
 use App\Http\Controllers\SupplierAccountStatementController;
 use App\Http\Controllers\SupplierContactController;
 use App\Http\Controllers\SupplierController;
@@ -346,6 +347,32 @@ Route::namespace('App\Http\Controllers')->group(function () {
                     ->name('worker-assignments.office.remove')->middleware('permission:hr_assignments.update');
                 Route::resource('worker-assignments', WorkerAssignmentController::class)
                     ->only(['index'])->middleware('permission:hr_assignments.view');
+
+                Route::get('staff-requests/create', [StaffRequestController::class, 'create'])
+                    ->name('staff-requests.create')->middleware('permission:hr_staff_requests.create');
+                Route::post('staff-requests', [StaffRequestController::class, 'store'])
+                    ->name('staff-requests.store')->middleware('permission:hr_staff_requests.create');
+                Route::resource('staff-requests', StaffRequestController::class, [
+                    'parameters' => ['staff-requests' => 'staffRequest'],
+                ])->only(['index', 'show'])->middleware('permission:hr_staff_requests.view');
+                Route::post('staff-requests/{staffRequest}/send', [StaffRequestController::class, 'send'])
+                    ->whereNumber('staffRequest')->name('staff-requests.send')->middleware('permission:hr_staff_requests.create');
+                Route::post('staff-requests/lines/{staffRequestLine}/withdraw', [StaffRequestController::class, 'withdraw'])
+                    ->whereNumber('staffRequestLine')->name('staff-requests.lines.withdraw')->middleware('permission:hr_staff_requests.create');
+                Route::post('staff-requests/{staffRequest}/approve', [StaffRequestController::class, 'approve'])
+                    ->whereNumber('staffRequest')->name('staff-requests.approve')->middleware('permission:hr_staff_requests.authorize');
+                Route::post('staff-requests/{staffRequest}/reject', [StaffRequestController::class, 'rejectRequest'])
+                    ->whereNumber('staffRequest')->name('staff-requests.reject')->middleware('permission:hr_staff_requests.authorize');
+                Route::post('staff-requests/lines/{staffRequestLine}/reject', [StaffRequestController::class, 'rejectLine'])
+                    ->whereNumber('staffRequestLine')->name('staff-requests.lines.reject')->middleware('permission:hr_staff_requests.authorize');
+                Route::post('staff-requests/lines/{staffRequestLine}/resolve-conflict', [StaffRequestController::class, 'resolveConflict'])
+                    ->whereNumber('staffRequestLine')->name('staff-requests.lines.resolve-conflict')->middleware('permission:hr_staff_requests.authorize');
+                Route::middleware('permission:hr_staff_requests.create')->group(function () {
+                    Route::match(['put', 'patch'], 'staff-requests/{staffRequest}', [StaffRequestController::class, 'update'])
+                        ->whereNumber('staffRequest')->name('staff-requests.update');
+                    Route::delete('staff-requests/{staffRequest}', [StaffRequestController::class, 'destroy'])
+                        ->whereNumber('staffRequest')->name('staff-requests.destroy');
+                });
 
                 // Trabajadores
                 Route::get('workers/export', [WorkerController::class, 'export'])->name('workers.export')->middleware('permission:hr_workers.view');
