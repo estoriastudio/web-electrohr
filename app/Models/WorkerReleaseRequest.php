@@ -22,6 +22,7 @@ class WorkerReleaseRequest extends Model
         'reassigned' => 'Reasignado',
         'terminated' => 'Baja registrada',
         'unassigned' => 'Sin asignación',
+        'moved' => 'Ya se movió por otra vía',
         'rejected' => 'Rechazada',
     ];
 

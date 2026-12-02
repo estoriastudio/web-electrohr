@@ -56,7 +56,12 @@ class LateOvertimeRequestService
                 'worker_id' => $worker->id, 'project_work_id' => $work->id, 'date' => $date, 'hours' => $hours,
                 'reason' => trim($reason), 'requested_by_user_id' => $actor->id, 'status' => 'pending',
             ]);
-            $this->audit($late, $actor, 'create', "solicitó {$this->hours($hours)} h de HE fuera de plazo de {$this->name($worker)} · {$work->name} {$late->date->format('d/m')}. Motivo: {$late->reason}");
+            $this->audit(
+                $late,
+                $actor,
+                'create',
+                "HE fuera de plazo de {$this->name($worker)} · {$work->name} {$late->date->format('d/m')}: Sin solicitud → Pendiente ({$this->hours($hours)} h) · Motivo: {$late->reason}",
+            );
 
             return $late;
         }, 3);
@@ -87,9 +92,10 @@ class LateOvertimeRequestService
                     'source' => WorkerOvertime::SOURCE_LATE, 'captured_by_user_id' => $actor->id, 'captured_at' => now(),
                     'change_reason' => "Solicitada por {$late->requestedBy->name}: {$late->reason}. Aprobó RH".($note ? ": {$note}" : '.'),
                 ])->save();
-                $message = "HE fuera de plazo aprobada: {$label}. Antes: {$this->hours($before)} h; después: {$this->hours((float) $late->hours)} h.";
+                $message = "HE fuera de plazo de {$label}: Pendiente → Aprobada; horas {$this->hours($before)} → {$this->hours((float) $late->hours)} h · Motivo: {$late->reason}"
+                    .($note ? " · Resolución RH: {$note}" : '');
             } elseif ($action === 'rejected' && $note !== null) {
-                $message = "HE fuera de plazo rechazadas: {$label}. Motivo: {$note}";
+                $message = "HE fuera de plazo de {$label}: Pendiente → Rechazada · Motivo: {$late->reason} · Resolución RH: {$note}";
             } else {
                 throw new DomainException('Indica el motivo del rechazo.');
             }

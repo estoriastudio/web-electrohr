@@ -5,7 +5,7 @@ location: page
 title: Reporte dinámico de altas y bajas
 module: Recursos Humanos
 module_key: human_resources
-status: aprobado
+status: implementado
 author: Jorge Peña
 reviewers: []
 branch: 

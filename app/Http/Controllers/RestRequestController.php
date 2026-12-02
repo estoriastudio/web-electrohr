@@ -47,12 +47,15 @@ class RestRequestController extends Controller
             'dates.*' => ['required', 'date_format:Y-m-d', 'after_or_equal:today', 'distinct'],
             'reason' => ['nullable', 'string', 'max:255'],
             'return_to_worker' => ['nullable', 'boolean'],
+            'return_to_workers' => ['nullable', 'boolean'],
         ]);
         $work = $this->visibleProjectWorks('hr_rest_requests', 'create')->findOrFail($data['project_work_id']);
         $results = $rests->propose($work, $data['worker_ids'], $data['dates'], $data['reason'] ?? null, $request->user());
         $redirect = ! empty($data['return_to_worker']) && count($data['worker_ids']) === 1
             ? redirect()->route('human_resources.workers.show', $data['worker_ids'][0])
-            : redirect()->route('human_resources.rest-requests.index');
+            : (! empty($data['return_to_workers'])
+                ? back()
+                : redirect()->route('human_resources.rest-requests.index'));
 
         if ($results['created'] === 0) {
             return $redirect->withInput()->with('error', 'No se creó ninguna propuesta. '.$results['errors']->implode(' '));

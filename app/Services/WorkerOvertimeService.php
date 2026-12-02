@@ -218,11 +218,14 @@ class WorkerOvertimeService
             throw new DomainException('Solo se pueden cargar las HE a la Obra del registro o a la que se apoyó ese día.');
         }
 
-        $details = "HE de trabajador #{$worker_id} · {$work->name} {$date}".($reason !== null ? " · Motivo: {$reason}" : '');
+        $before = $entry ? $this->formatHours((float) $entry->hours).' h' : 'Sin captura';
+        $after = $hours === 0.0 ? 'Sin captura' : $this->formatHours($hours).' h';
+        $auditReason = trim((string) $reason) ?: ($source === WorkerOvertime::SOURCE_FIELD ? 'Captura de obra' : 'Sin motivo registrado');
+        $details = "HE de trabajador #{$worker_id} · {$work->name} {$date}: {$before} → {$after} · Motivo: {$auditReason}";
         if ($hours === 0.0) {
             if ($entry) {
                 $entry->delete();
-                $this->audit(WorkerOvertime::class, $entry->id, $actor, 'destroy', "borró {$details}");
+                $this->audit(WorkerOvertime::class, $entry->id, $actor, 'destroy', $details);
             }
 
             return $entry?->id;
@@ -235,7 +238,7 @@ class WorkerOvertimeService
             return null;
         }
         $entry->fill(['captured_by_user_id' => $actor->id, 'captured_at' => now()])->save();
-        $this->audit(WorkerOvertime::class, $entry->id, $actor, $action, "registró {$hours} h de {$details}");
+        $this->audit(WorkerOvertime::class, $entry->id, $actor, $action, $details);
 
         return $entry->id;
     }
@@ -245,5 +248,10 @@ class WorkerOvertimeService
         $this->notification->send([
             'type' => class_basename($type), 'action_by' => $actor->id, 'model_action' => $action, 'model_id' => $id, 'data' => $data,
         ]);
+    }
+
+    private function formatHours(float $hours): string
+    {
+        return rtrim(rtrim(number_format($hours, 2, '.', ''), '0'), '.');
     }
 }

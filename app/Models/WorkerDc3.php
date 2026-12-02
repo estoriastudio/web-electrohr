@@ -11,6 +11,18 @@ class WorkerDc3 extends Model
         'worker_id',
         'label',
         'file_path',
+        'course',
+        'area',
+        'issued_at',
+        'valid_until',
+        'hours',
+        'provider',
+    ];
+
+    protected $casts = [
+        'issued_at' => 'date',
+        'valid_until' => 'date',
+        'hours' => 'integer',
     ];
 
     public function worker(): BelongsTo

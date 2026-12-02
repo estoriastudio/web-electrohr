@@ -151,6 +151,28 @@ class WorkerAssignmentService
         });
     }
 
+    public function restoreAfterTermination(WorkerAssignment $assignment): void
+    {
+        DB::transaction(function () use ($assignment): void {
+            $worker = Worker::query()->lockForUpdate()->findOrFail($assignment->worker_id);
+            $assignment = WorkerAssignment::query()->lockForUpdate()->findOrFail($assignment->id);
+
+            if ($assignment->status !== 'closed' || ! str_starts_with((string) $assignment->closed_reason, 'Baja (')) {
+                throw new DomainException('La asignación no fue cerrada por una baja.');
+            }
+            if ($this->currentAssignment($worker)) {
+                throw new DomainException('El trabajador ya tiene otra asignación vigente.');
+            }
+
+            $assignment->update([
+                'status' => 'active',
+                'end_date' => null,
+                'closed_reason' => null,
+            ]);
+            $this->syncWorkerProjectWork($worker);
+        });
+    }
+
     public function void(WorkerAssignment $assignment, string $reason, User $actor): void
     {
         DB::transaction(function () use ($assignment, $reason, $actor): void {
@@ -479,7 +501,7 @@ class WorkerAssignmentService
             'model_action' => $action,
             'model_id' => $assignment->id,
             'data' => sprintf(
-                '%s %s: %s -> %s desde %s. Motivo: %s.',
+                '%s %s: %s → %s desde %s. Motivo: %s.',
                 $verb,
                 trim("{$assignment->worker->first_name} {$assignment->worker->last_name}"),
                 $before,

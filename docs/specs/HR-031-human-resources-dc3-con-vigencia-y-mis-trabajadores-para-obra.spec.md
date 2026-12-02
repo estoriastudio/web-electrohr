@@ -4,7 +4,7 @@ type: ext-fields
 title: DC3 con vigencia y Mis trabajadores para Obra
 module: Recursos Humanos
 module_key: human_resources
-status: aprobado
+status: implementado
 author: Jorge Peña
 reviewers: []
 branch: 

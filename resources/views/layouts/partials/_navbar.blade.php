@@ -194,8 +194,9 @@
                 $hrMenuUser = auth()->user();
                 $hrMenuAdmin = $hrMenuUser->hasRole('admin');
                 $hrMenuWorkers = $hrMenuAdmin || $hrMenuUser->hasAnyRole(['Supervisor', 'Gerente de Proyecto', 'Recursos Humanos', 'RH Ayudante']);
+                $hrMenuMyWorkers = $hrMenuUser->hasAnyRole(['Supervisor', 'Gerente de Proyecto']);
             @endphp
-            @if(($hrMenuWorkers && $hrMenuUser->can('hr_workers.view')) || ($hrMenuAdmin && $hrMenuUser->canAny(['hr_worker_groups.view', 'hr_terminations.view', 'hr_position_categories.view'])) || $hrMenuUser->canAny(['hr_vacations.view', 'hr_vacations.create', 'hr_vacations.authorize', 'hr_payroll_settings.view', 'hr_assignments.view', 'hr_release_requests.view', 'hr_attendances.view', 'hr_overtime.create', 'hr_overtime.authorize', 'hr_rest_requests.view', 'hr_rest_requests.authorize', 'hr_rest_requests.create']))
+            @if(($hrMenuWorkers && $hrMenuUser->can('hr_workers.view')) || ($hrMenuAdmin && $hrMenuUser->canAny(['hr_worker_groups.view', 'hr_terminations.view', 'hr_position_categories.view'])) || $hrMenuUser->canAny(['hr_vacations.view', 'hr_vacations.create', 'hr_vacations.authorize', 'hr_payroll_settings.view', 'hr_assignments.view', 'hr_release_requests.view', 'hr_attendances.view', 'hr_overtime.create', 'hr_overtime.authorize', 'hr_rest_requests.view', 'hr_rest_requests.authorize', 'hr_rest_requests.create', 'hr_controls.view', 'hr_movements_report.view', 'hr_audit_log.view']))
             <li class="menu-title">Recursos Humanos</li>
 
             @if($hrMenuWorkers)
@@ -205,7 +206,7 @@
                     <span class="nav-icon">
                         <i class="ri-user-3-line"></i>
                     </span>
-                    <span class="nav-text">Trabajadores</span>
+                    <span class="nav-text">{{ $hrMenuMyWorkers ? 'Mis trabajadores' : 'Trabajadores' }}</span>
                 </a>
             </li>
             @endcan
@@ -225,6 +226,41 @@
                 <a class="nav-link {{ request()->routeIs('human_resources.daily-attendance.*') ? 'active' : '' }}" href="{{ route('human_resources.daily-attendance.index') }}">
                     <span class="nav-icon"><i class="ri-calendar-check-line"></i></span>
                     <span class="nav-text">Asistencias</span>
+                </a>
+            </li>
+            @endcan
+
+            @can('hr_controls.view')
+            @php($hrControlsCount = app(\App\Services\AttendanceControlsService::class)->inconsistencyCount())
+            <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('human_resources.controls.index') ? 'active' : '' }}" href="{{ route('human_resources.controls.index') }}">
+                    <span class="nav-icon"><i class="ri-alarm-warning-line"></i></span>
+                    <span class="nav-text">Incongruencias</span>
+                    @if($hrControlsCount > 0)<span class="badge bg-warning badge-pill">{{ $hrControlsCount }}</span>@endif
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('human_resources.controls.weekly') ? 'active' : '' }}" href="{{ route('human_resources.controls.weekly') }}">
+                    <span class="nav-icon"><i class="ri-calendar-check-line"></i></span>
+                    <span class="nav-text">Controles semanales</span>
+                </a>
+            </li>
+            @endcan
+
+            @can('hr_movements_report.view')
+            <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('human_resources.reports.staff-movements') ? 'active' : '' }}" href="{{ route('human_resources.reports.staff-movements') }}">
+                    <span class="nav-icon"><i class="ri-bar-chart-line"></i></span>
+                    <span class="nav-text">Altas y bajas</span>
+                </a>
+            </li>
+            @endcan
+
+            @can('hr_audit_log.view')
+            <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('human_resources.audit-log') ? 'active' : '' }}" href="{{ route('human_resources.audit-log') }}">
+                    <span class="nav-icon"><i class="ri-history-line"></i></span>
+                    <span class="nav-text">Bitácora de RH</span>
                 </a>
             </li>
             @endcan

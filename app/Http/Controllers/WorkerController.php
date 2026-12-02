@@ -7,6 +7,7 @@ use App\Imports\WorkerPayrollImport;
 use App\Imports\WorkerTerminationImport;
 use App\Models\PositionCategory;
 use App\Models\PayrollPeriod;
+use App\Models\User;
 use App\Models\Worker;
 use App\Services\AccessMatrix;
 use App\Services\DailyAttendanceService;
@@ -15,7 +16,9 @@ use App\Services\NotificationService;
 use App\Services\WorkerMergeService;
 use App\Services\WorkerTerminationService;
 use App\Services\RestRequestService;
+use App\Services\WorkerDocumentPdfService;
 use App\Services\WorkerVacationService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -24,7 +27,11 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Carbon\Carbon;
+use DomainException;
 use Maatwebsite\Excel\Facades\Excel;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class WorkerController extends Controller
 {
@@ -32,14 +39,7 @@ class WorkerController extends Controller
 
     public function index(Request $request): View
     {
-        $filters = $request->validate([
-            'search' => ['nullable', 'string', 'max:255'],
-            'section' => ['nullable', 'in:active,pre_registered,terminated'],
-            'status' => ['nullable', 'in:active,pre_registered,terminated'],
-            'project_work_id' => ['nullable', 'integer', 'exists:project_works,id'],
-            'registration_origin' => ['nullable', 'in:field,rh'],
-            'file_incomplete' => ['nullable', 'in:0,1'],
-        ]);
+        $filters = $this->validatedListFilters($request);
         $search = trim($filters['search'] ?? '');
         $section = $filters['section'] ?? $filters['status'] ?? 'active';
         $projectWorkId = $filters['project_work_id'] ?? '';
@@ -53,6 +53,10 @@ class WorkerController extends Controller
 
         $user = Auth::user();
         $canSeeAmounts = $user->can('hr_amounts.view');
+        $isMyWorkers = ! app(AccessMatrix::class)->hasFullScope($user, 'hr_workers');
+        if ($isMyWorkers) {
+            $section = 'active';
+        }
         $statusCounts = Worker::query()
             ->visibleTo($user, 'hr_workers')
             ->selectRaw('status, COUNT(*) as total')
@@ -66,52 +70,25 @@ class WorkerController extends Controller
             'without_project' => Worker::query()->visibleTo($user, 'hr_workers')->whereDoesntHave('currentAssignment')->count(),
         ];
 
-        $workers = Worker::query()
-            ->visibleTo($user, 'hr_workers')
-            ->with([
-                'projectWork',
-                'positionCategory',
-                'fieldProjectWork',
-                'fieldRegisteredBy',
-                'currentAssignment.projectWork',
-                'currentAssignment.pendingReleaseRequest',
-                'groups' => fn ($query) => $query->wherePivotNull('left_at')->with('projectWork'),
-            ])
-            ->when($search, function ($query) use ($search, $canSeeAmounts) {
-                $query->where(function ($workerQuery) use ($search, $canSeeAmounts) {
-                    $workerQuery->where('nss', 'like', "%{$search}%")
-                        ->orWhere('curp', 'like', "%{$search}%")
-                        ->orWhere('first_name', 'like', "%{$search}%")
-                        ->orWhere('last_name', 'like', "%{$search}%")
-                        ->orWhere('nickname', 'like', "%{$search}%")
-                        ->orWhereHas('positionCategory', fn ($categoryQuery) => $categoryQuery->where('name', 'like', "%{$search}%"));
-
-                    if ($canSeeAmounts) {
-                        $workerQuery->orWhere('employee_code', 'like', "%{$search}%");
-                    }
-
-                    $workerQuery->orWhereHas('groups', function ($groupQuery) use ($search) {
-                        $groupQuery->whereNull('worker_group_members.left_at')
-                            ->where('worker_groups.name', 'like', "%{$search}%");
-                    });
-                });
-            })
-            ->where('status', $section)
-            ->when($projectWorkId, fn ($query) => $query->whereHas('currentAssignment', fn ($assignmentQuery) => $assignmentQuery
-                ->where('worker_assignments.project_work_id', $projectWorkId)))
-            ->when($registrationOrigin === 'field', fn ($query) => $query->whereNotNull('field_registered_at'))
-            ->when($registrationOrigin === 'rh', fn ($query) => $query->whereNull('field_registered_at'))
-            ->when($fileIncomplete !== '', fn ($query) => $query->where('file_incomplete', (bool) (int) $fileIncomplete))
-            ->orderBy('last_name')
-            ->orderBy('first_name')
+        $workers = $this->filteredWorkersQuery($user, $filters, $isMyWorkers, $canSeeAmounts)
             ->paginate(25)
             ->withQueryString();
+        $selectableGroups = $workers->getCollection()
+            ->flatMap(fn (Worker $worker) => $worker->groups)
+            ->unique('id')
+            ->values();
 
         $projectWorks = $this->visibleProjectWorks('hr_workers')->orderBy('name')->get();
         $positionCategories = PositionCategory::query()->where('active', true)->orderBy('name')->get();
 
         $canExport = app(AccessMatrix::class)->hasFullScope($user, 'hr_workers');
         $release_work_ids = $user->can('hr_release_requests.create') ? $user->assignedProjectWorkIds() : [];
+        $vacationProjectWorks = $user->can('hr_vacations.create')
+            ? $this->visibleProjectWorks('hr_vacations', 'create')->orderBy('name')->get()
+            : collect();
+        $restProjectWorks = $user->can('hr_rest_requests.create')
+            ? $this->visibleProjectWorks('hr_rest_requests', 'create')->orderBy('name')->get()
+            : collect();
 
         return view('human_resources.workers.index', compact(
             'canExport',
@@ -125,6 +102,10 @@ class WorkerController extends Controller
             'workerStats',
             'positionCategories',
             'release_work_ids',
+            'isMyWorkers',
+            'selectableGroups',
+            'vacationProjectWorks',
+            'restProjectWorks',
         ));
     }
 
@@ -138,6 +119,71 @@ class WorkerController extends Controller
         abort_unless(app(AccessMatrix::class)->hasFullScope(Auth::user(), 'hr_workers'), 403);
 
         return Excel::download(new WorkerExport(Auth::user()->can('hr_amounts.view')), 'trabajadores.xlsx');
+    }
+
+    public function exportDc3Pdf(Request $request, WorkerDocumentPdfService $pdfs): Response
+    {
+        $filters = $this->validatedListFilters($request);
+        $user = Auth::user();
+        $isMyWorkers = ! app(AccessMatrix::class)->hasFullScope($user, 'hr_workers');
+        $workers = $this->filteredWorkersQuery($user, $filters, $isMyWorkers, $user->can('hr_amounts.view'))
+            ->with(['dc3s', 'currentAssignment.projectWork'])
+            ->get();
+        $documents = $workers->flatMap(fn (Worker $worker) => $worker->dc3s->map(fn ($dc3) => [
+            'label' => "{$worker->first_name} {$worker->last_name} · ".($dc3->course ?: $dc3->label),
+            'path' => $dc3->file_path,
+        ]));
+        $contents = $pdfs->build($documents, 'No hay constancias DC3 en la lista filtrada.');
+
+        return response($contents, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="dc3-mi-personal.pdf"',
+        ]);
+    }
+
+    public function exportDc3Csv(Request $request): StreamedResponse
+    {
+        $filters = $this->validatedListFilters($request);
+        $user = Auth::user();
+        $isMyWorkers = ! app(AccessMatrix::class)->hasFullScope($user, 'hr_workers');
+        $workers = $this->filteredWorkersQuery($user, $filters, $isMyWorkers, $user->can('hr_amounts.view'))
+            ->with(['dc3s', 'positionCategory', 'currentAssignment.projectWork'])
+            ->get();
+
+        return response()->streamDownload(function () use ($workers): void {
+            $stream = fopen('php://output', 'w');
+            if ($stream === false) {
+                throw new RuntimeException('No se pudo abrir la salida CSV.');
+            }
+
+            if (fwrite($stream, "\xEF\xBB\xBF") === false
+                || fputcsv($stream, ['Obra', 'NSS', 'Trabajador', 'Puesto', 'Curso', 'Área temática', 'Horas', 'Fecha', 'Vigencia', 'Vigente', 'Agente capacitador'], ',', '"', '\\') === false) {
+                throw new RuntimeException('No se pudieron escribir los encabezados del CSV.');
+            }
+
+            foreach ($workers as $worker) {
+                foreach ($worker->dc3s as $dc3) {
+                    $written = fputcsv($stream, [
+                        $this->safeCsvValue($worker->currentAssignment?->projectWork?->name),
+                        $this->safeCsvValue($worker->nss),
+                        $this->safeCsvValue("{$worker->first_name} {$worker->last_name}"),
+                        $this->safeCsvValue($worker->positionCategory?->name),
+                        $this->safeCsvValue($dc3->course),
+                        $this->safeCsvValue($dc3->area),
+                        $dc3->hours,
+                        $dc3->issued_at?->format('Y-m-d'),
+                        $dc3->valid_until?->format('Y-m-d'),
+                        ! $dc3->valid_until || $dc3->valid_until->gte(today()) ? 'Sí' : 'No',
+                        $this->safeCsvValue($dc3->provider),
+                    ], ',', '"', '\\');
+                    if ($written === false) {
+                        throw new RuntimeException('No se pudo escribir una fila del CSV.');
+                    }
+                }
+            }
+
+            fclose($stream);
+        }, 'dc3-mi-personal.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function importPayroll(Request $request): RedirectResponse
@@ -182,8 +228,13 @@ class WorkerController extends Controller
             'data' => "importó Bajas: {$summary['created']} registradas y {$summary['skipped']} omitidas.",
         ]);
 
-        return redirect()->route('human_resources.worker-terminations.index')
+        $redirect = redirect()->route('human_resources.worker-terminations.index')
             ->with('success', "Bajas importadas: {$summary['created']} registradas y {$summary['skipped']} omitidas.");
+        if ($summary['issues'] !== []) {
+            $redirect->with('info', 'Fechas omitidas: '.implode(' ', $summary['issues']));
+        }
+
+        return $redirect;
     }
 
     public function store(Request $request): RedirectResponse
@@ -295,10 +346,17 @@ class WorkerController extends Controller
             ->with('success', 'Registros fusionados correctamente.');
     }
 
-    public function show(Worker $worker, RestRequestService $rests, WorkerVacationService $vacations): View
+    public function show(
+        Worker $worker,
+        RestRequestService $rests,
+        WorkerVacationService $vacations,
+        WorkerTerminationService $terminations,
+    ): View
     {
         $this->authorizeAccess($worker, 'hr_workers');
         $canManageWorker = $this->canManageWorkers();
+        $canManageTerminations = Auth::user()->can('hr_terminations.create');
+        $canCancelTermination = $canManageTerminations && $terminations->canCancelTermination($worker);
         $relations = [
             'positionCategory',
             'fieldProjectWork',
@@ -308,6 +366,8 @@ class WorkerController extends Controller
             'file',
             'dc3s',
             'groups',
+            'assignments.projectWork',
+            'assignments.workerGroup',
             'terminations.projectWork',
             'terminations.positionCategory',
             'vacations' => fn ($query) => $query->orderByDesc('start_date'),
@@ -320,10 +380,23 @@ class WorkerController extends Controller
         $can_propose_rest = Auth::user()->can('hr_rest_requests.create')
             && $worker->status !== 'terminated'
             && in_array($worker->currentAssignment?->project_work_id, Auth::user()->assignedProjectWorkIds(), true);
-        $last_rest = $can_propose_rest ? $rests->lastRest($worker) : null;
-        $vacation_days = Auth::user()->can('hr_vacations.create') ? $vacations->daysInYear($worker) : null;
+        $last_rest = Auth::user()->canAny(['hr_rest_requests.view', 'hr_rest_requests.create'])
+            ? $rests->lastRest($worker)
+            : null;
+        $vacation_days = Auth::user()->canAny(['hr_vacations.view', 'hr_vacations.create'])
+            ? $vacations->daysInYear($worker)
+            : null;
 
-        return view('human_resources.workers.show', compact('worker', 'canManageWorker', 'can_report_release', 'can_propose_rest', 'last_rest', 'vacation_days'));
+        return view('human_resources.workers.show', compact(
+            'worker',
+            'canManageWorker',
+            'canManageTerminations',
+            'canCancelTermination',
+            'can_report_release',
+            'can_propose_rest',
+            'last_rest',
+            'vacation_days',
+        ));
     }
 
     public function edit(Worker $worker): View
@@ -397,19 +470,34 @@ class WorkerController extends Controller
                 : 'Trabajador dado de alta sin expediente completo.');
     }
 
-    public function reactivate(Worker $worker): RedirectResponse
+    public function reactivate(Request $request, Worker $worker, WorkerTerminationService $terminations): RedirectResponse
     {
-        if ($worker->status !== 'terminated') {
+        $data = $request->validate(['reason' => 'required|string|max:1000']);
+
+        try {
+            $terminations->rehire($worker, $data['reason'], Auth::user());
+        } catch (DomainException $exception) {
             return redirect()->route('human_resources.workers.show', $worker)
-                ->with('error', 'Solo se puede reactivar a un trabajador dado de baja.');
+                ->with('error', $exception->getMessage());
         }
 
-        $worker->update(['status' => 'active']);
+        return redirect()->route('human_resources.workers.show', $worker)
+            ->with('success', 'Trabajador recontratado correctamente. Asígnalo desde Solicitud de personal o Asignar.');
+    }
 
-        $this->notify($worker, 'update', "reactivó al trabajador {$worker->first_name} {$worker->last_name}.");
+    public function cancelTermination(Request $request, Worker $worker, WorkerTerminationService $terminations): RedirectResponse
+    {
+        $data = $request->validate(['reason' => 'required|string|max:1000']);
+
+        try {
+            $terminations->cancelTermination($worker, $data['reason'], Auth::user());
+        } catch (DomainException $exception) {
+            return redirect()->route('human_resources.workers.show', $worker)
+                ->with('error', $exception->getMessage());
+        }
 
         return redirect()->route('human_resources.workers.show', $worker)
-            ->with('success', 'Trabajador reactivado y dado de alta correctamente.');
+            ->with('success', 'Baja cancelada. Revisa los días sin captura y solicita nuevamente los días cancelados.');
     }
 
     public function profilePhoto(Worker $worker): mixed
@@ -420,6 +508,74 @@ class WorkerController extends Controller
         abort_unless($path && Storage::disk('s3')->exists($path), 404);
 
         return Storage::disk('s3')->response($path);
+    }
+
+    private function validatedListFilters(Request $request): array
+    {
+        return $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'section' => ['nullable', 'in:active,pre_registered,terminated'],
+            'status' => ['nullable', 'in:active,pre_registered,terminated'],
+            'project_work_id' => ['nullable', 'integer', 'exists:project_works,id'],
+            'registration_origin' => ['nullable', 'in:field,rh'],
+            'file_incomplete' => ['nullable', 'in:0,1'],
+        ]);
+    }
+
+    private function filteredWorkersQuery(User $user, array $filters, bool $isMyWorkers, bool $canSeeAmounts): Builder
+    {
+        $section = $filters['section'] ?? $filters['status'] ?? 'active';
+        $search = trim($filters['search'] ?? '');
+
+        return Worker::query()
+            ->visibleTo($user, 'hr_workers')
+            ->with([
+                'projectWork',
+                'positionCategory',
+                'fieldProjectWork',
+                'fieldRegisteredBy',
+                'currentAssignment.projectWork',
+                'currentAssignment.pendingReleaseRequest',
+                'groups' => fn ($query) => $query->wherePivotNull('left_at')->with('projectWork'),
+            ])
+            ->when($search, function (Builder $query) use ($search, $canSeeAmounts): void {
+                $query->where(function (Builder $workerQuery) use ($search, $canSeeAmounts): void {
+                    $workerQuery->where('nss', 'like', "%{$search}%")
+                        ->orWhere('curp', 'like', "%{$search}%")
+                        ->orWhere('first_name', 'like', "%{$search}%")
+                        ->orWhere('last_name', 'like', "%{$search}%")
+                        ->orWhere('nickname', 'like', "%{$search}%")
+                        ->orWhereHas('positionCategory', fn (Builder $categoryQuery) => $categoryQuery->where('name', 'like', "%{$search}%"));
+
+                    if ($canSeeAmounts) {
+                        $workerQuery->orWhere('employee_code', 'like', "%{$search}%");
+                    }
+
+                    $workerQuery->orWhereHas('groups', fn (Builder $groupQuery) => $groupQuery
+                        ->whereNull('worker_group_members.left_at')
+                        ->where('worker_groups.name', 'like', "%{$search}%"));
+                });
+            })
+            ->when($isMyWorkers, fn (Builder $query) => $query
+                ->where('status', '!=', 'terminated')
+                ->whereHas('currentAssignment'))
+            ->when(! $isMyWorkers, fn (Builder $query) => $query->where('status', $section))
+            ->when($filters['project_work_id'] ?? null, fn (Builder $query, $projectWorkId) => $query
+                ->whereHas('currentAssignment', fn (Builder $assignments) => $assignments
+                    ->where('worker_assignments.project_work_id', $projectWorkId)))
+            ->when(($filters['registration_origin'] ?? '') === 'field', fn (Builder $query) => $query->whereNotNull('field_registered_at'))
+            ->when(($filters['registration_origin'] ?? '') === 'rh', fn (Builder $query) => $query->whereNull('field_registered_at'))
+            ->when(filled($filters['file_incomplete'] ?? null), fn (Builder $query) => $query
+                ->where('file_incomplete', (bool) (int) $filters['file_incomplete']))
+            ->orderBy('last_name')
+            ->orderBy('first_name');
+    }
+
+    private function safeCsvValue(?string $value): string
+    {
+        $value ??= '';
+
+        return preg_match('/^[\x00-\x20]*[=+\-@]/', $value) === 1 ? "'".$value : $value;
     }
 
     private function validatedData(Request $request, ?Worker $worker = null): array

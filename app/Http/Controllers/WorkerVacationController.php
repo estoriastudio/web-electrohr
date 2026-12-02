@@ -59,6 +59,7 @@ class WorkerVacationController extends Controller
             'end_date' => ['required', 'date', 'after_or_equal:start_date'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'return_to_worker' => ['nullable', 'boolean'],
+            'return_to_workers' => ['nullable', 'boolean'],
             'requested_by_user_id' => ['nullable', 'integer', 'exists:users,id'],
             'resolved_by_user_id' => ['nullable', 'integer', 'exists:users,id'],
             'resolved_at' => ['nullable', 'date'],
@@ -71,8 +72,10 @@ class WorkerVacationController extends Controller
                 return back()->withInput()->with('error', 'No se creó ninguna solicitud. '.$result['errors']->implode(' '));
             }
 
-            $redirect = redirect()->route('human_resources.worker-vacations.index')
-                ->with('success', "Se solicitaron vacaciones para {$result['created']} trabajador(es).");
+            $redirect = ! empty($data['return_to_workers'])
+                ? back()->with('success', "Se solicitaron vacaciones para {$result['created']} trabajador(es).")
+                : redirect()->route('human_resources.worker-vacations.index')
+                    ->with('success', "Se solicitaron vacaciones para {$result['created']} trabajador(es).");
             if ($result['errors']->isNotEmpty()) {
                 $redirect->with('info', 'No se aplicó a: '.$result['errors']->implode(' '));
             }

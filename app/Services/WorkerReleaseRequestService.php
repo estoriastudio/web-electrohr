@@ -147,8 +147,7 @@ class WorkerReleaseRequestService
     private function terminate(WorkerReleaseRequest $release, array $data, User $actor): string
     {
         $reason = $data['termination_reason'] ?? WorkerReleaseRequest::REASONS[$release->reason];
-        $termination = $this->terminations->terminateAndCloseAssignment($release->worker, [
-            'worker_assignment_id' => $release->worker_assignment_id,
+        $termination = $this->terminations->terminate($release->worker, [
             'project_work_id' => $release->project_work_id,
             'termination_date' => $this->closeDate($release)->toDateString(),
             'termination_type' => $data['termination_type'],

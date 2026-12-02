@@ -5,6 +5,8 @@
             @csrf
             @isset($release_worker)
                 <input type="hidden" name="worker_ids[]" value="{{ $release_worker->id }}">
+            @else
+                <div id="release-worker-ids"></div>
             @endisset
             <div class="modal-header">
                 <h5 class="modal-title" id="createReleaseLabel">Ya no está en mi Obra</h5>
@@ -54,7 +56,16 @@
             const summary = document.getElementById('release-selection-summary');
             if (summary) {
                 modal.addEventListener('show.bs.modal', () => {
-                    const count = document.querySelectorAll('input[form="create-release-form"]:checked').length;
+                    const selected = [...document.querySelectorAll('.worker-selection:checked[data-can-release="1"]')];
+                    const hiddenInputs = selected.map((checkbox) => {
+                        const input = document.createElement('input');
+                        input.type = 'hidden';
+                        input.name = 'worker_ids[]';
+                        input.value = checkbox.value;
+                        return input;
+                    });
+                    document.getElementById('release-worker-ids').replaceChildren(...hiddenInputs);
+                    const count = selected.length;
                     summary.textContent = count ? `${count} persona(s) seleccionada(s).` : 'Selecciona al menos una persona en el listado.';
                     modal.querySelector('[type="submit"]').disabled = !count;
                 });

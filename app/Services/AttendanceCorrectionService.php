@@ -104,7 +104,13 @@ class AttendanceCorrectionService
                 'requested_by_user_id' => $actor->id,
                 'status' => 'pending',
             ]);
-            $this->audit($correction, $actor, 'create', "solicitó corrección {$type} para {$this->workerName($worker)} en {$work->name}, ".$this->formatDates($dates).'.');
+            $this->audit(
+                $correction,
+                $actor,
+                'create',
+                "Corrección de {$this->workerName($worker)} en {$work->name}, ".$this->formatDates($dates).': '
+                    .$this->incidentLabel($current?->incident).' → '.$this->incidentLabel($newIncident).' (pendiente) · Motivo: '.trim($reason),
+            );
 
             return $correction;
         }, 3);
@@ -141,7 +147,13 @@ class AttendanceCorrectionService
                 'requested_by_user_id' => $actor->id,
                 'status' => 'pending',
             ]);
-            $this->audit($correction, $actor, 'create', "generó una corrección retroactiva de alta en obra para {$this->workerName($worker)} en {$work->name}, ".$this->formatDates($dates).'.');
+            $this->audit(
+                $correction,
+                $actor,
+                'create',
+                "Corrección retroactiva de {$this->workerName($worker)} en {$work->name}, ".$this->formatDates($dates)
+                    .': Sin captura → Asistencia (pendiente) · Motivo: Alta en obra',
+            );
 
             return $correction;
         }, 3);
@@ -167,7 +179,7 @@ class AttendanceCorrectionService
                     $correction,
                     $actor,
                     'update',
-                    "rechazó corrección pendiente de {$this->workerName($worker)} por rechazo del alta en obra. Motivo: {$reason}.",
+                    "Corrección de {$this->workerName($worker)}: Pendiente → Rechazada · Motivo: rechazo del alta en obra · Resolución RH: {$reason}",
                 );
                 $resolved[] = $correction->fresh(['worker', 'projectWork', 'requestedBy', 'resolvedBy']);
             }
@@ -205,13 +217,16 @@ class AttendanceCorrectionService
                 'resolved_at' => now(),
                 'resolution' => trim($resolution),
             ]);
-            $detail = $action === 'approved' ? 'aprobó' : 'rechazó';
             $this->audit(
                 $correction,
                 $actor,
                 'update',
-                "{$detail} corrección de {$this->workerName($correction->worker)} en {$correction->projectWork->name}, "
-                    .$this->formatDates($correction->dates ?? []).". Resolución: {$resolution}.",
+                "Corrección de {$this->workerName($correction->worker)} en {$correction->projectWork->name}, "
+                    .$this->formatDates($correction->dates ?? []).': '
+                    .$this->incidentLabel($correction->current_incident).' → '
+                    .$this->incidentLabel($action === 'approved' ? $correction->new_incident : $correction->current_incident)
+                    ." · Estado: Pendiente → ".($action === 'approved' ? 'Aprobada' : 'Rechazada')
+                    ." · Motivo: {$correction->reason} · Resolución RH: {$resolution}",
             );
 
             return $correction->fresh(['worker', 'projectWork', 'requestedBy', 'resolvedBy']);
@@ -298,6 +313,7 @@ class AttendanceCorrectionService
             $attendance = WorkerAttendance::query()->where('worker_id', $worker->id)->whereDate('date', $date)->lockForUpdate()->first();
             $wasWorked = $attendance && ! $attendance->voided_at
                 && (WorkerAttendance::INCIDENTS[$attendance->incident]['counts_as_worked'] ?? false);
+            $beforeIncident = $attendance && ! $attendance->voided_at ? $attendance->incident : null;
             $isChange = $attendance !== null;
             $groupId = WorkerAssignment::query()->where('worker_id', $worker->id)->where('project_work_id', $work->id)
                 ->where('status', '!=', 'voided')->whereDate('start_date', '<=', $date)
@@ -345,8 +361,9 @@ class AttendanceCorrectionService
                 $attendance,
                 $actor,
                 $isChange ? 'update' : 'create',
-                "aplicó corrección de {$this->workerName($worker)} en {$work->name}, {$day->format('d/m/Y')}: "
-                    .(WorkerAttendance::INCIDENTS[$correction->new_incident]['label'] ?? $correction->new_incident).'.',
+                "Incidencia de {$this->workerName($worker)} en {$work->name}, {$day->format('d/m/Y')}: "
+                    .$this->incidentLabel($beforeIncident).' → '.$this->incidentLabel($correction->new_incident)
+                    ." · Motivo: {$correction->reason} · Resolución RH: {$resolution}",
             );
         }
     }
@@ -404,6 +421,13 @@ class AttendanceCorrectionService
     private function workerName(Worker $worker): string
     {
         return trim("{$worker->first_name} {$worker->last_name}");
+    }
+
+    private function incidentLabel(?string $incident): string
+    {
+        return $incident === null
+            ? 'Sin captura'
+            : (WorkerAttendance::INCIDENTS[$incident]['label'] ?? $incident);
     }
 
     private function audit(AttendanceCorrection|WorkerAttendance $model, User $actor, string $action, string $data): void

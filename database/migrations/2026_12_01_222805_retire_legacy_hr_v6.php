@@ -20,6 +20,11 @@ return new class extends Migration
         Schema::dropIfExists('piecework_daily_amounts');
         Schema::dropIfExists('piecework_weekly_entries');
 
+        // Overtime tables from the previous flow; the v6 flow recreates late_overtime_requests with its own schema.
+        Schema::dropIfExists('overtime_closures');
+        Schema::dropIfExists('overtime_entries');
+        Schema::dropIfExists('late_overtime_requests');
+
         Schema::table('worker_attendances', function (Blueprint $table) {
             $table->dropIndex(['date', 'absence_reason']);
             $table->dropColumn([

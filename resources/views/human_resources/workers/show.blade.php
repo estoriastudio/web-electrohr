@@ -72,6 +72,7 @@
         @if($can_propose_rest)
             <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#createRestRequestModal">Proponer descanso…</button>
         @endif
+        <a class="btn btn-outline-primary" href="{{ route('human_resources.workers.file.download-all', $worker) }}"><i class="ri-file-pdf-2-line me-1"></i>Descargar documentación (PDF)</a>
         <a class="btn btn-light" href="{{ route('human_resources.workers.file.show', $worker) }}"><i class="ri-folder-line me-1"></i>Expediente</a>
         @if($canManageWorker)
             <a class="btn btn-primary" href="{{ route('human_resources.workers.edit', $worker) }}"><i class="ri-edit-line me-1"></i>Editar</a>
@@ -94,12 +95,15 @@
                 <div class="row g-4">
                     <div class="col-sm-6 col-lg-3"><span class="text-muted d-block fs-12 mb-1">Puesto</span><span class="text-dark fw-medium">{{ $worker->positionCategory?->name ?: 'Sin asignar' }}</span></div>
                     <div class="col-sm-6 col-lg-3"><span class="text-muted d-block fs-12 mb-1">Obra actual</span><span class="text-dark fw-medium">{{ $worker->currentProjectWork()?->name ?: 'Sin asignar' }}</span></div>
-                    <div class="col-sm-6 col-lg-3"><span class="text-muted d-block fs-12 mb-1">Esquema de pago</span><span class="text-dark fw-medium">{{ $paymentType }}</span></div>
                     @can('hr_amounts.view')
+                        <div class="col-sm-6 col-lg-3"><span class="text-muted d-block fs-12 mb-1">Esquema de pago</span><span class="text-dark fw-medium">{{ $paymentType }}</span></div>
                         <div class="col-sm-6 col-lg-3"><span class="text-muted d-block fs-12 mb-1">Sueldo semanal</span><span class="text-dark fw-medium">${{ number_format((float) $worker->weekly_salary, 2) }}</span></div>
                     @endcan
                     <div class="col-sm-6 col-lg-3"><span class="text-muted d-block fs-12 mb-1">Fecha de alta</span><span class="text-dark fw-medium">{{ $worker->hire_date?->format('d/m/Y') ?: 'Pendiente' }}</span></div>
                     <div class="col-sm-6 col-lg-3"><span class="text-muted d-block fs-12 mb-1">Perfil</span><span class="text-dark fw-medium">{{ $worker->is_dc5 ? 'DC5 - Agente capacitado' : 'Sin DC5' }}</span></div>
+                    @if($vacation_days)
+                        <div class="col-sm-6 col-lg-3"><span class="text-muted d-block fs-12 mb-1">Vacaciones tomadas en {{ today()->year }}</span><span class="text-dark fw-medium">{{ $vacation_days['taken'] }} día(s)</span></div>
+                    @endif
                 </div>
                 <hr class="my-4">
                 <h6 class="text-muted text-uppercase fs-12 mb-3">Datos personales y contacto</h6>
@@ -127,16 +131,27 @@
         </div>
     </div>
     <div class="col-xl-4">
-        @if($canManageWorker)
+        @if($canManageWorker || $canManageTerminations)
         <div class="card">
             <div class="card-header border-bottom"><h4 class="card-title mb-0"><i class="ri-flashlight-line me-2 text-primary"></i>Acciones laborales</h4></div>
             <div class="card-body d-grid gap-2">
-                @if ($worker->status === 'terminated')
+                @if ($worker->status === 'terminated' && $canManageTerminations)
                     <form method="POST" action="{{ route('human_resources.workers.reactivate', $worker) }}">
                         @csrf
-                        <button class="btn btn-success w-100" type="submit"><i class="ri-user-follow-line me-1"></i>Reactivar trabajador</button>
+                        <label class="form-label mb-1" for="rehire-reason">Motivo de recontratación</label>
+                        <input class="form-control mb-2" id="rehire-reason" name="reason" maxlength="1000" required>
+                        <button class="btn btn-success w-100" type="submit"><i class="ri-user-follow-line me-1"></i>Recontratar</button>
                     </form>
+                    @if($canCancelTermination)
+                        <form method="POST" action="{{ route('human_resources.workers.cancel-termination', $worker) }}">
+                            @csrf
+                            <label class="form-label mb-1" for="cancel-termination-reason">Motivo de cancelación</label>
+                            <input class="form-control mb-2" id="cancel-termination-reason" name="reason" maxlength="1000" required>
+                            <button class="btn btn-outline-warning w-100" type="submit"><i class="ri-arrow-go-back-line me-1"></i>Cancelar baja (registrada por error)</button>
+                        </form>
+                    @endif
                 @endif
+                @if($canManageWorker)
                 @if ($worker->status !== 'active' && $worker->status !== 'terminated')
                     @if($worker->field_registered_at)
                         <a class="btn btn-outline-primary" href="{{ route('human_resources.worker-assignments.index', ['tab' => 'altas']) }}"><i class="ri-user-settings-line me-1"></i>Completar alta en obra</a>
@@ -163,13 +178,17 @@
                         <form method="POST" action="{{ route('human_resources.worker-assignments.office.add', $worker) }}" onsubmit="return confirm('¿Agregar a este trabajador a Oficina?')">@csrf<button class="btn btn-outline-primary w-100" type="submit"><i class="ri-building-line me-1"></i>Agregar a Oficina</button></form>
                     @endif
                 @endcan
+                @endif
             </div>
         </div>
         @endif
         <div class="card mt-3">
             <div class="card-header border-bottom d-flex justify-content-between align-items-center">
                 <div><h4 class="card-title mb-0"><i class="ri-folder-line me-2 text-primary"></i>Expediente</h4><span class="text-muted fs-12">{{ $availableDocuments }} de {{ count($documents) }} documentos disponibles</span></div>
-                <a class="btn btn-light btn-sm" href="{{ route('human_resources.workers.file.show', $worker) }}" title="Gestionar expediente"><i class="ri-arrow-right-line align-middle fs-18"></i></a>
+                <div class="d-flex gap-1">
+                    <a class="btn btn-outline-primary btn-sm" href="{{ route('human_resources.workers.file.download-all', $worker) }}" title="Descargar documentación en PDF"><i class="ri-file-pdf-2-line"></i></a>
+                    <a class="btn btn-light btn-sm" href="{{ route('human_resources.workers.file.show', $worker) }}" title="Gestionar expediente"><i class="ri-arrow-right-line align-middle fs-18"></i></a>
+                </div>
             </div>
             <div class="list-group list-group-flush">
                 @foreach($documents as $path => $document)
@@ -193,7 +212,24 @@
             </div>
             <div class="list-group list-group-flush">
                 @forelse($worker->dc3s as $dc3)
-                    <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" href="{{ route('human_resources.workers.file.dc3.download', [$worker, $dc3]) }}"><span class="fw-medium">{{ $dc3->label }}</span><i class="ri-download-2-line text-muted"></i></a>
+                    @php($dc3Expired = $dc3->valid_until?->isBefore(today()) ?? false)
+                    <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-2" href="{{ route('human_resources.workers.file.dc3.download', [$worker, $dc3]) }}">
+                        <span class="flex-grow-1">
+                            <span class="fw-medium">{{ $dc3->course ?: $dc3->label }}</span>
+                            <span class="d-block text-muted fs-12">
+                                @if($dc3->area){{ $dc3->area }} · @endif
+                                @if($dc3->hours){{ $dc3->hours }} h · @endif
+                                @if($dc3->provider){{ $dc3->provider }} · @endif
+                                @if($dc3->issued_at)Emitida {{ $dc3->issued_at->format('d/m/Y') }} · @endif
+                                @if($dc3->valid_until)
+                                    <span class="{{ $dc3Expired ? 'text-danger' : 'text-success' }}">{{ $dc3Expired ? 'Vencida el' : 'Vigente hasta' }} {{ $dc3->valid_until->format('d/m/Y') }}</span>
+                                @else
+                                    Vigencia sin fecha registrada
+                                @endif
+                            </span>
+                        </span>
+                        <i class="ri-download-2-line text-muted"></i>
+                    </a>
                 @empty
                     <div class="list-group-item text-muted fs-13">Sin certificaciones DC3 registradas.</div>
                 @endforelse
@@ -202,7 +238,6 @@
     </div>
 </div>
 
-@if($canManageWorker)
 <div class="card mt-3">
     <div class="card-header border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div><h4 class="card-title mb-0"><i class="ri-team-line me-2 text-primary"></i>Historial de cuadrillas</h4><span class="text-muted fs-12">Asignaciones anteriores y actual del trabajador.</span></div>
@@ -210,6 +245,49 @@
     </div>
     <div class="card-body p-0"><div class="table-responsive"><table class="table align-middle text-nowrap table-hover table-centered mb-0"><thead class="bg-light-subtle"><tr><th>Cuadrilla</th><th>Ingreso</th><th>Salida</th></tr></thead><tbody>@forelse($worker->groups as $group)<tr><td class="fw-medium">{{ $group->name }}</td><td>{{ $group->pivot->joined_at?->format('d/m/Y') }}</td><td>@if($group->pivot->left_at){{ $group->pivot->left_at->format('d/m/Y') }}@else<span class="badge bg-success-subtle text-success py-1 px-2 fs-12">Actual</span>@endif</td></tr>@empty<tr><td colspan="3" class="text-center text-muted py-4"><i class="ri-inbox-line fs-24 d-block mb-1"></i>Sin historial de cuadrillas.</td></tr>@endforelse</tbody></table></div></div>
 </div>
+
+<div class="card mt-3">
+    <div class="card-header border-bottom"><h4 class="card-title mb-0"><i class="ri-map-pin-line me-2 text-primary"></i>Historial de Obras</h4></div>
+    <div class="table-responsive">
+        <table class="table align-middle text-nowrap table-hover table-centered mb-0">
+            <thead class="bg-light-subtle"><tr><th>Obra</th><th>Cuadrilla</th><th>Periodo</th><th>Estado</th></tr></thead>
+            <tbody>
+                @forelse($worker->assignments->sortByDesc('start_date') as $assignment)
+                    <tr>
+                        <td>{{ $assignment->projectWork?->name ?: 'Obra no disponible' }}</td>
+                        <td>{{ $assignment->workerGroup?->name ?: 'Sin cuadrilla' }}</td>
+                        <td>{{ $assignment->start_date?->format('d/m/Y') ?: '—' }} - {{ $assignment->end_date?->format('d/m/Y') ?: 'Actual' }}</td>
+                        <td>
+                            @if($assignment->status === 'active')
+                                <span class="badge bg-success-subtle text-success">Vigente</span>
+                            @elseif($assignment->status === 'void')
+                                <span class="badge bg-secondary-subtle text-secondary">Anulada</span>
+                            @else
+                                <span class="badge bg-light-subtle text-dark">{{ $assignment->end_date ? 'Finalizada' : 'Histórica' }}</span>
+                            @endif
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="4" class="text-center text-muted py-4">Sin historial de asignaciones.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if($last_rest)
+    <div class="card mt-3">
+        <div class="card-header border-bottom"><h4 class="card-title mb-0"><i class="ri-calendar-event-line me-2 text-primary"></i>Descansos</h4></div>
+        <div class="card-body">
+            @if($last_rest['date'])
+                <div class="fw-medium">Último descanso: {{ $last_rest['date']->format('d/m/Y') }}</div>
+                <div class="text-muted fs-13">{{ $last_rest['work'] ?: 'Obra sin registro' }} · hace {{ $last_rest['days_ago'] }} día(s) · {{ $last_rest['days_worked'] }} día(s) trabajados desde entonces.</div>
+            @else
+                <div class="text-muted fs-13">Sin descanso registrado · {{ $last_rest['days_worked'] }} día(s) trabajados desde entonces.</div>
+            @endif
+            @if($last_rest['next'])<div class="text-info fs-13 mt-2">Próximo descanso aprobado: {{ $last_rest['next']->format('d/m/Y') }}</div>@endif
+        </div>
+    </div>
 @endif
 
 <div class="card mt-3">

@@ -1,6 +1,6 @@
 {
     "generator": "estoria/docs:map 0.5.0",
-    "generated_at": "2026-11-27T13:15:22-06:00",
+    "generated_at": "2026-12-02T11:33:21-06:00",
     "project": "ElectroHR",
     "laravel": "13.6.0",
     "packages": {
@@ -2475,7 +2475,7 @@
                     "name": "projects.show",
                     "action": "ProjectController@show",
                     "view": "projects.show",
-                    "fp": "c672a5f30a",
+                    "fp": "3a263b6e22",
                     "livewire": []
                 },
                 {
@@ -2897,7 +2897,7 @@
                     "name": "project_works.show",
                     "action": "ProjectWorkController@show",
                     "view": "project_works.show",
-                    "fp": "2bb363787d",
+                    "fp": "7834c24332",
                     "livewire": []
                 },
                 {
@@ -2919,7 +2919,7 @@
                     "name": "project_works.store",
                     "action": "ProjectWorkController@store",
                     "view": null,
-                    "fp": "d37e7ddebb",
+                    "fp": "acf60c27fb",
                     "livewire": []
                 },
                 {
@@ -2930,7 +2930,7 @@
                     "name": "project_works.edit",
                     "action": "ProjectWorkController@edit",
                     "view": "project_works.edit",
-                    "fp": "bf90707a74",
+                    "fp": "13d7d5648b",
                     "livewire": []
                 },
                 {
@@ -2942,7 +2942,7 @@
                     "name": "project_works.update",
                     "action": "ProjectWorkController@update",
                     "view": null,
-                    "fp": "c24b8f22d7",
+                    "fp": "b62320a74c",
                     "livewire": []
                 },
                 {
@@ -2960,7 +2960,9 @@
             "public": false,
             "notifies": true,
             "disks": [],
-            "specs": [],
+            "specs": [
+                "HR-017"
+            ],
             "depends_on": [
                 {
                     "module": "projects",
@@ -2972,7 +2974,8 @@
                     "module": "usuarios",
                     "via": [
                         "ProjectWork.supervisorUser (BelongsTo)",
-                        "ProjectWork.residentUser (BelongsTo)"
+                        "ProjectWork.residentUser (BelongsTo)",
+                        "ProjectWork.captureSupervisors (BelongsToMany)"
                     ]
                 }
             ]
@@ -2983,40 +2986,539 @@
             "area": "Recursos Humanos",
             "nav_label": "Trabajadores",
             "nav_group": null,
-            "spec_name": null,
+            "spec_name": "Recursos Humanos",
             "controllers": [
+                "AttendanceDayReleaseController",
+                "WorkerOvertimeController",
+                "LateOvertimeRequestController",
+                "RestRequestController",
+                "PayrollSettingController",
+                "WorkerAssignmentController",
+                "AttendanceCorrectionController",
+                "WorkerReleaseRequestController",
+                "StaffRequestController",
                 "WorkerController",
                 "WorkerFileController",
                 "WorkerDc3Controller",
                 "WorkerTerminationController",
                 "WorkerGroupController",
-                "WorkerAttendanceController",
-                "IncentiveController",
                 "WorkerVacationController",
                 "PositionCategoryController",
-                "PayrollPeriodController",
-                "PayrollLineController",
-                "PayrollCostReportController",
-                "PayrollFieldReportController",
-                "PieceworkWeeklyEntryController"
+                "PayrollPeriodController"
             ],
             "models": [
+                "AttendanceDayRelease",
+                "WorkerOvertime",
+                "LateOvertimeRequest",
+                "RestRequest",
+                "PayrollSetting",
+                "WorkerAssignment",
+                "AttendanceCorrection",
+                "WorkerReleaseRequest",
+                "StaffRequest",
                 "Worker",
                 "WorkerFile",
                 "WorkerDc3",
                 "WorkerTermination",
                 "WorkerGroup",
-                "WorkerAttendance",
-                "Incentive",
                 "WorkerVacation",
                 "PositionCategory",
                 "PayrollPeriod",
-                "PayrollLine",
-                "PieceworkWeeklyEntry",
-                "PayrollLineExtraPayment",
-                "PieceworkDailyAmount"
+                "StaffRequestLine",
+                "AttendanceUnlock",
+                "WorkerSupport",
+                "AttendanceBulkCapture",
+                "OvertimeDayRelease",
+                "Incentive"
             ],
             "routes": [
+                {
+                    "methods": [
+                        "GET"
+                    ],
+                    "uri": "/human_resources/daily-attendance",
+                    "name": "human_resources.daily-attendance.index",
+                    "action": "AttendanceDayReleaseController@index",
+                    "view": "human_resources.daily-attendance.index",
+                    "fp": "43fff6f489",
+                    "livewire": [
+                        {
+                            "component": "human-resources.daily-attendance-table",
+                            "class": "HumanResources\\DailyAttendanceTable",
+                            "actions": {
+                                "capture": "3ff7a16e1e",
+                                "captureBulk": "70ffea0ea4",
+                                "captureOvertime": "aed07e498a",
+                                "captureOvertimeBulk": "4d5e03cf26",
+                                "openEditor": "da2fda651b",
+                                "openRestProposal": "24339a308f",
+                                "openVacationRequest": "c2f5747acf",
+                                "proposeRest": "1c17f7ba26",
+                                "releaseDay": "296627a925",
+                                "reportDeparture": "e3e54f79f1",
+                                "requestVacation": "9f51a719db",
+                                "saveRate": "df0fb2799b",
+                                "saveSupport": "8357b8bf16",
+                                "selectRoster": "22fdfa13d7"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "methods": [
+                        "POST"
+                    ],
+                    "uri": "/human_resources/daily-attendance/{projectWork}/unlock",
+                    "name": "human_resources.daily-attendance.unlock",
+                    "action": "AttendanceDayReleaseController@unlock",
+                    "view": null,
+                    "fp": "a08e95244b",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "POST"
+                    ],
+                    "uri": "/human_resources/daily-attendance/unlocks/{attendanceUnlock}/revoke",
+                    "name": "human_resources.daily-attendance.unlock.revoke",
+                    "action": "AttendanceDayReleaseController@revoke",
+                    "view": null,
+                    "fp": "69ccc1bfbf",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "POST"
+                    ],
+                    "uri": "/human_resources/overtime/{projectWork}/release",
+                    "name": "human_resources.overtime.release",
+                    "action": "WorkerOvertimeController@release",
+                    "view": null,
+                    "fp": "21aabfe2cc",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "PATCH"
+                    ],
+                    "uri": "/human_resources/late-overtime-requests/resolve",
+                    "name": "human_resources.late-overtime-requests.resolve",
+                    "action": "LateOvertimeRequestController@resolve",
+                    "view": null,
+                    "fp": "247e35f9ad",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "GET"
+                    ],
+                    "uri": "/human_resources/late-overtime-requests/create",
+                    "name": "human_resources.late-overtime-requests.create",
+                    "action": "LateOvertimeRequestController@create",
+                    "view": null,
+                    "fp": "613c1ba734",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "POST"
+                    ],
+                    "uri": "/human_resources/late-overtime-requests",
+                    "name": "human_resources.late-overtime-requests.store",
+                    "action": "LateOvertimeRequestController@store",
+                    "view": null,
+                    "fp": "4bc807063e",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "GET"
+                    ],
+                    "uri": "/human_resources/late-overtime-requests",
+                    "name": "human_resources.late-overtime-requests.index",
+                    "action": "LateOvertimeRequestController@index",
+                    "view": "human_resources.late-overtime-requests.index",
+                    "fp": "9cf58a9745",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "POST"
+                    ],
+                    "uri": "/human_resources/rest-requests/resolve",
+                    "name": "human_resources.rest-requests.resolve",
+                    "action": "RestRequestController@resolve",
+                    "view": null,
+                    "fp": "5bca6d7f5c",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "GET"
+                    ],
+                    "uri": "/human_resources/rest-requests/create",
+                    "name": "human_resources.rest-requests.create",
+                    "action": "RestRequestController@create",
+                    "view": null,
+                    "fp": "06f076252c",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "POST"
+                    ],
+                    "uri": "/human_resources/rest-requests",
+                    "name": "human_resources.rest-requests.store",
+                    "action": "RestRequestController@store",
+                    "view": null,
+                    "fp": "15d5ca20dc",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "GET"
+                    ],
+                    "uri": "/human_resources/rest-requests",
+                    "name": "human_resources.rest-requests.index",
+                    "action": "RestRequestController@index",
+                    "view": "human_resources.rest-requests.index",
+                    "fp": "218880220c",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "GET"
+                    ],
+                    "uri": "/human_resources/payroll-settings",
+                    "name": "human_resources.payroll-settings.index",
+                    "action": "PayrollSettingController@index",
+                    "view": "human_resources.payroll-settings.index",
+                    "fp": "ff0a112c7f",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "PUT"
+                    ],
+                    "uri": "/human_resources/payroll-settings",
+                    "name": "human_resources.payroll-settings.update",
+                    "action": "PayrollSettingController@update",
+                    "view": null,
+                    "fp": "8e0ccafe76",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "POST"
+                    ],
+                    "uri": "/human_resources/worker-assignments/assign",
+                    "name": "human_resources.worker-assignments.assign",
+                    "action": "WorkerAssignmentController@assign",
+                    "view": null,
+                    "fp": "f40084c500",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "POST"
+                    ],
+                    "uri": "/human_resources/worker-assignments/{workerAssignment}/reassign",
+                    "name": "human_resources.worker-assignments.reassign",
+                    "action": "WorkerAssignmentController@reassign",
+                    "view": null,
+                    "fp": "f71f2721f5",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "POST"
+                    ],
+                    "uri": "/human_resources/worker-assignments/{workerAssignment}/void",
+                    "name": "human_resources.worker-assignments.void",
+                    "action": "WorkerAssignmentController@void",
+                    "view": null,
+                    "fp": "9ebe497cff",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "POST"
+                    ],
+                    "uri": "/human_resources/workers/{worker}/office/add",
+                    "name": "human_resources.worker-assignments.office.add",
+                    "action": "WorkerAssignmentController@addToOffice",
+                    "view": null,
+                    "fp": "659b8032ad",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "POST"
+                    ],
+                    "uri": "/human_resources/workers/{worker}/office/remove",
+                    "name": "human_resources.worker-assignments.office.remove",
+                    "action": "WorkerAssignmentController@removeFromOffice",
+                    "view": null,
+                    "fp": "b377459a8a",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "GET"
+                    ],
+                    "uri": "/human_resources/worker-assignments",
+                    "name": "human_resources.worker-assignments.index",
+                    "action": "WorkerAssignmentController@index",
+                    "view": "human_resources.worker-assignments.index",
+                    "fp": "ccc3ce5b9a",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "POST"
+                    ],
+                    "uri": "/human_resources/attendance-corrections/resolve",
+                    "name": "human_resources.attendance-corrections.resolve",
+                    "action": "AttendanceCorrectionController@resolve",
+                    "view": null,
+                    "fp": "f6908912e9",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "GET"
+                    ],
+                    "uri": "/human_resources/attendance-corrections",
+                    "name": "human_resources.attendance-corrections.index",
+                    "action": "AttendanceCorrectionController@index",
+                    "view": "human_resources.attendance-corrections.index",
+                    "fp": "096544e3b2",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "GET"
+                    ],
+                    "uri": "/human_resources/attendance-corrections/create",
+                    "name": "human_resources.attendance-corrections.create",
+                    "action": "AttendanceCorrectionController@create",
+                    "view": null,
+                    "fp": "cc08b96651",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "POST"
+                    ],
+                    "uri": "/human_resources/attendance-corrections",
+                    "name": "human_resources.attendance-corrections.store",
+                    "action": "AttendanceCorrectionController@store",
+                    "view": null,
+                    "fp": "f873a29e43",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "PATCH"
+                    ],
+                    "uri": "/human_resources/release-requests/resolve",
+                    "name": "human_resources.release-requests.resolve",
+                    "action": "WorkerReleaseRequestController@resolve",
+                    "view": null,
+                    "fp": "bb66d0b9fe",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "GET"
+                    ],
+                    "uri": "/human_resources/release-requests/create",
+                    "name": "human_resources.release-requests.create",
+                    "action": "WorkerReleaseRequestController@create",
+                    "view": null,
+                    "fp": "b0ddcac193",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "POST"
+                    ],
+                    "uri": "/human_resources/release-requests",
+                    "name": "human_resources.release-requests.store",
+                    "action": "WorkerReleaseRequestController@store",
+                    "view": null,
+                    "fp": "f7293e2d25",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "GET"
+                    ],
+                    "uri": "/human_resources/release-requests",
+                    "name": "human_resources.release-requests.index",
+                    "action": "WorkerReleaseRequestController@index",
+                    "view": "human_resources.release-requests.index",
+                    "fp": "bbf22c7098",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "GET"
+                    ],
+                    "uri": "/human_resources/staff-requests/create",
+                    "name": "human_resources.staff-requests.create",
+                    "action": "StaffRequestController@create",
+                    "view": null,
+                    "fp": "cb0c7bf237",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "POST"
+                    ],
+                    "uri": "/human_resources/staff-requests",
+                    "name": "human_resources.staff-requests.store",
+                    "action": "StaffRequestController@store",
+                    "view": null,
+                    "fp": "13a3d18cc4",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "GET"
+                    ],
+                    "uri": "/human_resources/staff-requests",
+                    "name": "human_resources.staff-requests.index",
+                    "action": "StaffRequestController@index",
+                    "view": "human_resources.staff-requests.index",
+                    "fp": "91048a812b",
+                    "livewire": [
+                        {
+                            "component": "human-resources.staff-request-workspace",
+                            "class": "HumanResources\\StaffRequestWorkspace",
+                            "actions": {
+                                "addSelectedGroup": "6fdd648658",
+                                "addSelectedWorkers": "3ccffec9fd",
+                                "discardDraft": "20eeafff04",
+                                "loadMoreWorkers": "b16a96a1d1",
+                                "removeDraftLine": "e3d6cdcb99",
+                                "sendDraft": "d6f92b345d",
+                                "withdrawLine": "8389724fe1"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "methods": [
+                        "GET"
+                    ],
+                    "uri": "/human_resources/staff-requests/{staffRequest}",
+                    "name": "human_resources.staff-requests.show",
+                    "action": "StaffRequestController@show",
+                    "view": "human_resources.staff-requests.show",
+                    "fp": "8cdb85f5d7",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "POST"
+                    ],
+                    "uri": "/human_resources/staff-requests/{staffRequest}/send",
+                    "name": "human_resources.staff-requests.send",
+                    "action": "StaffRequestController@send",
+                    "view": null,
+                    "fp": "e8d638492f",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "POST"
+                    ],
+                    "uri": "/human_resources/staff-requests/lines/{staffRequestLine}/withdraw",
+                    "name": "human_resources.staff-requests.lines.withdraw",
+                    "action": "StaffRequestController@withdraw",
+                    "view": null,
+                    "fp": "db7dd250f3",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "POST"
+                    ],
+                    "uri": "/human_resources/staff-requests/{staffRequest}/approve",
+                    "name": "human_resources.staff-requests.approve",
+                    "action": "StaffRequestController@approve",
+                    "view": null,
+                    "fp": "035bc0beed",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "POST"
+                    ],
+                    "uri": "/human_resources/staff-requests/{staffRequest}/reject",
+                    "name": "human_resources.staff-requests.reject",
+                    "action": "StaffRequestController@rejectRequest",
+                    "view": null,
+                    "fp": "c53f04a569",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "POST"
+                    ],
+                    "uri": "/human_resources/staff-requests/lines/{staffRequestLine}/reject",
+                    "name": "human_resources.staff-requests.lines.reject",
+                    "action": "StaffRequestController@rejectLine",
+                    "view": null,
+                    "fp": "4472906548",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "POST"
+                    ],
+                    "uri": "/human_resources/staff-requests/lines/{staffRequestLine}/resolve-conflict",
+                    "name": "human_resources.staff-requests.lines.resolve-conflict",
+                    "action": "StaffRequestController@resolveConflict",
+                    "view": null,
+                    "fp": "1f8ccd32e4",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "PUT",
+                        "PATCH"
+                    ],
+                    "uri": "/human_resources/staff-requests/{staffRequest}",
+                    "name": "human_resources.staff-requests.update",
+                    "action": "StaffRequestController@update",
+                    "view": null,
+                    "fp": "53b83717d2",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "DELETE"
+                    ],
+                    "uri": "/human_resources/staff-requests/{staffRequest}",
+                    "name": "human_resources.staff-requests.destroy",
+                    "action": "StaffRequestController@destroy",
+                    "view": null,
+                    "fp": "cc4539f9fd",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "POST"
+                    ],
+                    "uri": "/human_resources/workers/field-registration",
+                    "name": "human_resources.workers.field-registration",
+                    "action": "WorkerController@registerInField",
+                    "view": null,
+                    "fp": "4fdc0821fd",
+                    "livewire": []
+                },
                 {
                     "methods": [
                         "GET"
@@ -3025,7 +3527,7 @@
                     "name": "human_resources.workers.export",
                     "action": "WorkerController@export",
                     "view": null,
-                    "fp": "156503c955",
+                    "fp": "8c188128e5",
                     "livewire": []
                 },
                 {
@@ -3080,7 +3582,7 @@
                     "name": "human_resources.workers.index",
                     "action": "WorkerController@index",
                     "view": "human_resources.workers.index",
-                    "fp": "3cd98a4015",
+                    "fp": "449b77a45a",
                     "livewire": []
                 },
                 {
@@ -3091,7 +3593,7 @@
                     "name": "human_resources.workers.show",
                     "action": "WorkerController@show",
                     "view": "human_resources.workers.show",
-                    "fp": "8102cf254a",
+                    "fp": "1438a012ce",
                     "livewire": []
                 },
                 {
@@ -3102,7 +3604,7 @@
                     "name": "human_resources.workers.edit",
                     "action": "WorkerController@edit",
                     "view": "human_resources.workers.edit",
-                    "fp": "ce35259696",
+                    "fp": "3c04ee1c3d",
                     "livewire": []
                 },
                 {
@@ -3114,7 +3616,7 @@
                     "name": "human_resources.workers.update",
                     "action": "WorkerController@update",
                     "view": null,
-                    "fp": "ab67d0d587",
+                    "fp": "f262fe1712",
                     "livewire": []
                 },
                 {
@@ -3125,7 +3627,7 @@
                     "name": "human_resources.workers.destroy",
                     "action": "WorkerController@destroy",
                     "view": null,
-                    "fp": "795318d5a9",
+                    "fp": "3dad9b22c5",
                     "livewire": []
                 },
                 {
@@ -3158,7 +3660,7 @@
                     "name": "human_resources.workers.activate",
                     "action": "WorkerController@activate",
                     "view": null,
-                    "fp": "cedf1866fe",
+                    "fp": "b643853e09",
                     "livewire": []
                 },
                 {
@@ -3174,13 +3676,35 @@
                 },
                 {
                     "methods": [
-                        "GET"
+                        "POST"
                     ],
-                    "uri": "/human_resources/workers/{worker}/payroll-lines/{payrollLine}/receipt",
-                    "name": "human_resources.workers.payroll-receipt.download",
-                    "action": "WorkerController@downloadPayrollReceipt",
+                    "uri": "/human_resources/workers/{worker}/complete-field-registration",
+                    "name": "human_resources.workers.complete-field-registration",
+                    "action": "WorkerController@completeFieldRegistration",
                     "view": null,
-                    "fp": "d09aaf77b7",
+                    "fp": "262ba1f4db",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "POST"
+                    ],
+                    "uri": "/human_resources/workers/{worker}/reject-field-registration",
+                    "name": "human_resources.workers.reject-field-registration",
+                    "action": "WorkerController@rejectFieldRegistration",
+                    "view": null,
+                    "fp": "7707c57362",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "POST"
+                    ],
+                    "uri": "/human_resources/workers/{worker}/merge-field-registration",
+                    "name": "human_resources.workers.merge-field-registration",
+                    "action": "WorkerController@mergeFieldRegistration",
+                    "view": null,
+                    "fp": "d963520ed6",
                     "livewire": []
                 },
                 {
@@ -3191,7 +3715,7 @@
                     "name": "human_resources.workers.file.show",
                     "action": "WorkerFileController@show",
                     "view": "human_resources.workers.file",
-                    "fp": "5d985f3858",
+                    "fp": "8552946ae1",
                     "livewire": []
                 },
                 {
@@ -3279,7 +3803,7 @@
                     "name": "human_resources.worker-terminations.index",
                     "action": "WorkerTerminationController@index",
                     "view": "human_resources.terminations.index",
-                    "fp": "9c161db01b",
+                    "fp": "f51a629fc4",
                     "livewire": []
                 },
                 {
@@ -3290,7 +3814,7 @@
                     "name": "human_resources.worker-terminations.show",
                     "action": "WorkerTerminationController@show",
                     "view": "human_resources.terminations.show",
-                    "fp": "580b60e8d8",
+                    "fp": "721002a2d3",
                     "livewire": []
                 },
                 {
@@ -3312,7 +3836,7 @@
                     "name": "human_resources.worker-groups.store",
                     "action": "WorkerGroupController@store",
                     "view": null,
-                    "fp": "d07c9b05aa",
+                    "fp": "e7b574d6b6",
                     "livewire": []
                 },
                 {
@@ -3323,7 +3847,7 @@
                     "name": "human_resources.worker-groups.index",
                     "action": "WorkerGroupController@index",
                     "view": "human_resources.worker-groups.index",
-                    "fp": "c88379a4b7",
+                    "fp": "39496b80f1",
                     "livewire": []
                 },
                 {
@@ -3334,7 +3858,7 @@
                     "name": "human_resources.worker-groups.show",
                     "action": "WorkerGroupController@show",
                     "view": "human_resources.worker-groups.show",
-                    "fp": "a8892a0516",
+                    "fp": "0cce30973f",
                     "livewire": []
                 },
                 {
@@ -3345,7 +3869,7 @@
                     "name": "human_resources.worker-groups.edit",
                     "action": "WorkerGroupController@edit",
                     "view": "human_resources.worker-groups.edit",
-                    "fp": "24cc667d24",
+                    "fp": "efd0bd011c",
                     "livewire": []
                 },
                 {
@@ -3357,7 +3881,7 @@
                     "name": "human_resources.worker-groups.update",
                     "action": "WorkerGroupController@update",
                     "view": null,
-                    "fp": "fab7230a59",
+                    "fp": "ac7ba5f530",
                     "livewire": []
                 },
                 {
@@ -3368,18 +3892,7 @@
                     "name": "human_resources.worker-groups.destroy",
                     "action": "WorkerGroupController@destroy",
                     "view": null,
-                    "fp": "e9b75e0e71",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "POST"
-                    ],
-                    "uri": "/human_resources/worker-groups/{workerGroup}/relocate",
-                    "name": "human_resources.worker-groups.relocate",
-                    "action": "WorkerGroupController@relocate",
-                    "view": null,
-                    "fp": "5011015f36",
+                    "fp": "99a62d44d8",
                     "livewire": []
                 },
                 {
@@ -3390,7 +3903,7 @@
                     "name": "human_resources.worker-groups.members.search",
                     "action": "WorkerGroupController@searchEligibleMembers",
                     "view": null,
-                    "fp": "5aaf9113e7",
+                    "fp": "dd9a1ba68b",
                     "livewire": []
                 },
                 {
@@ -3401,7 +3914,7 @@
                     "name": "human_resources.worker-groups.members.add",
                     "action": "WorkerGroupController@addMember",
                     "view": null,
-                    "fp": "326ab875ac",
+                    "fp": "a07cb12994",
                     "livewire": []
                 },
                 {
@@ -3417,213 +3930,13 @@
                 },
                 {
                     "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/worker-attendances/export",
-                    "name": "human_resources.worker-attendances.export",
-                    "action": "WorkerAttendanceController@export",
-                    "view": null,
-                    "fp": "cbe12e03f4",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/worker-groups/{workerGroup}/attendance",
-                    "name": "human_resources.worker-groups.attendance",
-                    "action": "WorkerAttendanceController@groupAttendance",
-                    "view": "human_resources.worker-groups.attendance",
-                    "fp": "bc3c84ac66",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/worker-attendances/{workerAttendance}/absence-document",
-                    "name": "human_resources.worker-attendances.absence-document",
-                    "action": "WorkerAttendanceController@downloadAbsenceDocument",
-                    "view": null,
-                    "fp": "19380852f3",
-                    "livewire": []
-                },
-                {
-                    "methods": [
                         "POST"
                     ],
-                    "uri": "/human_resources/worker-groups/{workerGroup}/attendance/{worker}",
-                    "name": "human_resources.worker-groups.attendance.mark",
-                    "action": "WorkerAttendanceController@markGroupAttendance",
+                    "uri": "/human_resources/worker-vacations/resolve",
+                    "name": "human_resources.worker-vacations.resolve",
+                    "action": "WorkerVacationController@resolve",
                     "view": null,
-                    "fp": "800b0f75cc",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/worker-attendances/create",
-                    "name": "human_resources.worker-attendances.create",
-                    "action": "WorkerAttendanceController@create",
-                    "view": null,
-                    "fp": "f5fb71ed3a",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "POST"
-                    ],
-                    "uri": "/human_resources/worker-attendances",
-                    "name": "human_resources.worker-attendances.store",
-                    "action": "WorkerAttendanceController@store",
-                    "view": null,
-                    "fp": "bd906ec1ec",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/worker-attendances",
-                    "name": "human_resources.worker-attendances.index",
-                    "action": "WorkerAttendanceController@index",
-                    "view": "human_resources.attendances.index",
-                    "fp": "0416f7bc4c",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/worker-attendances/{worker_attendance}",
-                    "name": "human_resources.worker-attendances.show",
-                    "action": "WorkerAttendanceController@show",
-                    "view": "human_resources.attendances.show",
-                    "fp": "ace45faecc",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/worker-attendances/{worker_attendance}/edit",
-                    "name": "human_resources.worker-attendances.edit",
-                    "action": "WorkerAttendanceController@edit",
-                    "view": "human_resources.attendances.edit",
-                    "fp": "389d0733cb",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "PUT",
-                        "PATCH"
-                    ],
-                    "uri": "/human_resources/worker-attendances/{worker_attendance}",
-                    "name": "human_resources.worker-attendances.update",
-                    "action": "WorkerAttendanceController@update",
-                    "view": null,
-                    "fp": "8b63e7ec5a",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "DELETE"
-                    ],
-                    "uri": "/human_resources/worker-attendances/{worker_attendance}",
-                    "name": "human_resources.worker-attendances.destroy",
-                    "action": "WorkerAttendanceController@destroy",
-                    "view": null,
-                    "fp": "c6ee0c1e6a",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "POST"
-                    ],
-                    "uri": "/human_resources/worker-groups/{workerGroup}/attendance/{worker}/incentives",
-                    "name": "human_resources.worker-groups.attendance.incentives.store",
-                    "action": "WorkerAttendanceController@storeGroupIncentive",
-                    "view": null,
-                    "fp": "9dcfec1220",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/incentives/create",
-                    "name": "human_resources.incentives.create",
-                    "action": "IncentiveController@create",
-                    "view": null,
-                    "fp": "cde784d36b",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "POST"
-                    ],
-                    "uri": "/human_resources/incentives",
-                    "name": "human_resources.incentives.store",
-                    "action": "IncentiveController@store",
-                    "view": null,
-                    "fp": "e4858ef6d1",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/incentives",
-                    "name": "human_resources.incentives.index",
-                    "action": "IncentiveController@index",
-                    "view": "human_resources.incentives.index",
-                    "fp": "80594cdfc3",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/incentives/{incentive}",
-                    "name": "human_resources.incentives.show",
-                    "action": "IncentiveController@show",
-                    "view": null,
-                    "fp": "0684239f9c",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/incentives/{incentive}/edit",
-                    "name": "human_resources.incentives.edit",
-                    "action": "IncentiveController@edit",
-                    "view": null,
-                    "fp": "a8820b3dbf",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "PUT",
-                        "PATCH"
-                    ],
-                    "uri": "/human_resources/incentives/{incentive}",
-                    "name": "human_resources.incentives.update",
-                    "action": "IncentiveController@update",
-                    "view": null,
-                    "fp": "bfbcbeaa4b",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "DELETE"
-                    ],
-                    "uri": "/human_resources/incentives/{incentive}",
-                    "name": "human_resources.incentives.destroy",
-                    "action": "IncentiveController@destroy",
-                    "view": null,
-                    "fp": "461e8a03ec",
+                    "fp": "65be1d98dd",
                     "livewire": []
                 },
                 {
@@ -3645,7 +3958,7 @@
                     "name": "human_resources.worker-vacations.store",
                     "action": "WorkerVacationController@store",
                     "view": null,
-                    "fp": "de137a1acf",
+                    "fp": "5228229219",
                     "livewire": []
                 },
                 {
@@ -3656,7 +3969,7 @@
                     "name": "human_resources.worker-vacations.index",
                     "action": "WorkerVacationController@index",
                     "view": "human_resources.vacations.index",
-                    "fp": "5e42658fc8",
+                    "fp": "1335480396",
                     "livewire": []
                 },
                 {
@@ -3667,7 +3980,7 @@
                     "name": "human_resources.worker-vacations.show",
                     "action": "WorkerVacationController@show",
                     "view": "human_resources.vacations.show",
-                    "fp": "d0ca47b8d3",
+                    "fp": "496ff335f1",
                     "livewire": []
                 },
                 {
@@ -3678,7 +3991,7 @@
                     "name": "human_resources.worker-vacations.edit",
                     "action": "WorkerVacationController@edit",
                     "view": "human_resources.vacations.edit",
-                    "fp": "b5aca744c8",
+                    "fp": "9d737ae8c7",
                     "livewire": []
                 },
                 {
@@ -3690,7 +4003,7 @@
                     "name": "human_resources.worker-vacations.update",
                     "action": "WorkerVacationController@update",
                     "view": null,
-                    "fp": "98a3b9b759",
+                    "fp": "47f64a0b12",
                     "livewire": []
                 },
                 {
@@ -3701,7 +4014,7 @@
                     "name": "human_resources.worker-vacations.destroy",
                     "action": "WorkerVacationController@destroy",
                     "view": null,
-                    "fp": "460900d09a",
+                    "fp": "0407c705df",
                     "livewire": []
                 },
                 {
@@ -3712,7 +4025,7 @@
                     "name": "human_resources.worker-vacations.approve",
                     "action": "WorkerVacationController@approve",
                     "view": null,
-                    "fp": "a53ed6d710",
+                    "fp": "0133b96a24",
                     "livewire": []
                 },
                 {
@@ -3723,7 +4036,7 @@
                     "name": "human_resources.worker-vacations.cancel",
                     "action": "WorkerVacationController@cancel",
                     "view": null,
-                    "fp": "e01792b973",
+                    "fp": "1bca5f9268",
                     "livewire": []
                 },
                 {
@@ -3756,7 +4069,7 @@
                     "name": "human_resources.position-categories.index",
                     "action": "PositionCategoryController@index",
                     "view": "human_resources.position-categories.index",
-                    "fp": "40c17a3e38",
+                    "fp": "a2e9d39208",
                     "livewire": []
                 },
                 {
@@ -3812,52 +4125,7 @@
                     "name": "human_resources.payroll-periods.index",
                     "action": "PayrollPeriodController@index",
                     "view": "human_resources.payroll-periods.index",
-                    "fp": "146dc335f7",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "POST"
-                    ],
-                    "uri": "/human_resources/payroll-periods",
-                    "name": "human_resources.payroll-periods.store",
-                    "action": "PayrollPeriodController@store",
-                    "view": null,
-                    "fp": "c71552cea5",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "PUT",
-                        "PATCH"
-                    ],
-                    "uri": "/human_resources/payroll-periods/{payroll_period}",
-                    "name": "human_resources.payroll-periods.update",
-                    "action": "PayrollPeriodController@update",
-                    "view": null,
-                    "fp": "58241fe9d8",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "DELETE"
-                    ],
-                    "uri": "/human_resources/payroll-periods/{payroll_period}",
-                    "name": "human_resources.payroll-periods.destroy",
-                    "action": "PayrollPeriodController@destroy",
-                    "view": null,
-                    "fp": "b2ef02a44d",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "POST"
-                    ],
-                    "uri": "/human_resources/payroll-periods/{payrollPeriod}/close",
-                    "name": "human_resources.payroll-periods.close",
-                    "action": "PayrollPeriodController@close",
-                    "view": null,
-                    "fp": "86041f1bfa",
+                    "fp": "6c9423d795",
                     "livewire": []
                 },
                 {
@@ -3881,151 +4149,6 @@
                     "view": null,
                     "fp": "31011ae5dd",
                     "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/payroll-lines",
-                    "name": "human_resources.payroll-lines.index",
-                    "action": "PayrollLineController@index",
-                    "view": "human_resources.payroll-lines.index",
-                    "fp": "c89f1c934d",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/payroll-lines/{payroll_line}",
-                    "name": "human_resources.payroll-lines.show",
-                    "action": "PayrollLineController@show",
-                    "view": "human_resources.payroll-lines.show",
-                    "fp": "4030e40e6a",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "POST"
-                    ],
-                    "uri": "/human_resources/payroll-periods/{payrollPeriod}/generate-lines",
-                    "name": "human_resources.payroll-periods.generate-lines",
-                    "action": "PayrollLineController@generate",
-                    "view": null,
-                    "fp": "ee24946f93",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "PUT",
-                        "PATCH"
-                    ],
-                    "uri": "/human_resources/payroll-lines/{payroll_line}",
-                    "name": "human_resources.payroll-lines.update",
-                    "action": "PayrollLineController@update",
-                    "view": null,
-                    "fp": "ddad4345ea",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "POST"
-                    ],
-                    "uri": "/human_resources/payroll-lines/{payrollLine}/rebuild",
-                    "name": "human_resources.payroll-lines.rebuild",
-                    "action": "PayrollLineController@rebuild",
-                    "view": null,
-                    "fp": "7145c39e4d",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/payroll/cost-by-project",
-                    "name": "human_resources.payroll.cost-by-project",
-                    "action": "PayrollCostReportController@byProjectWork",
-                    "view": "human_resources.payroll-reports.by-project-work",
-                    "fp": "bef0ce78a5",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/payroll/cost-by-worker-group",
-                    "name": "human_resources.payroll.cost-by-worker-group",
-                    "action": "PayrollCostReportController@byWorkerGroup",
-                    "view": "human_resources.payroll-reports.by-worker-group",
-                    "fp": "7e2c6f3420",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/payroll/field-report",
-                    "name": "human_resources.payroll.field-report",
-                    "action": "PayrollFieldReportController@index",
-                    "view": "human_resources.payroll-reports.field",
-                    "fp": "f68ad1c815",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "POST"
-                    ],
-                    "uri": "/human_resources/piecework-entries",
-                    "name": "human_resources.piecework-entries.store",
-                    "action": "PieceworkWeeklyEntryController@store",
-                    "view": null,
-                    "fp": "6602061e25",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/piecework-entries",
-                    "name": "human_resources.piecework-entries.index",
-                    "action": "PieceworkWeeklyEntryController@index",
-                    "view": "human_resources.piecework.index",
-                    "fp": "4ad449b57a",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/piecework-entries/{piecework_entry}",
-                    "name": "human_resources.piecework-entries.show",
-                    "action": "PieceworkWeeklyEntryController@show",
-                    "view": "human_resources.piecework.show",
-                    "fp": "536da79df7",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "PUT",
-                        "PATCH"
-                    ],
-                    "uri": "/human_resources/piecework-entries/{piecework_entry}",
-                    "name": "human_resources.piecework-entries.update",
-                    "action": "PieceworkWeeklyEntryController@update",
-                    "view": null,
-                    "fp": "59133ec489",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "DELETE"
-                    ],
-                    "uri": "/human_resources/piecework-entries/{piecework_entry}",
-                    "name": "human_resources.piecework-entries.destroy",
-                    "action": "PieceworkWeeklyEntryController@destroy",
-                    "view": null,
-                    "fp": "a78cd74181",
-                    "livewire": []
                 }
             ],
             "public": false,
@@ -4033,22 +4156,91 @@
             "disks": [
                 "s3"
             ],
-            "specs": [],
+            "specs": [
+                "HR-016",
+                "HR-018",
+                "HR-019",
+                "HR-020",
+                "HR-021",
+                "HR-022",
+                "HR-023",
+                "HR-024",
+                "HR-025",
+                "HR-026",
+                "HR-027",
+                "HR-028",
+                "HR-029",
+                "HR-030",
+                "HR-031",
+                "HR-032",
+                "HR-033",
+                "HR-034",
+                "HR-035",
+                "HR-036",
+                "HR-037",
+                "HR-038",
+                "HR-039",
+                "HR-040",
+                "HR-041",
+                "HR-042",
+                "HR-043",
+                "HR-044",
+                "HR-045",
+                "HR-046",
+                "HR-047",
+                "HR-048",
+                "HR-049"
+            ],
             "depends_on": [
                 {
                     "module": "project_works",
                     "via": [
+                        "AttendanceDayRelease.projectWork (BelongsTo)",
+                        "WorkerOvertime.projectWork (BelongsTo)",
+                        "WorkerOvertime.chargeProjectWork (BelongsTo)",
+                        "LateOvertimeRequest.projectWork (BelongsTo)",
+                        "RestRequest.projectWork (BelongsTo)",
+                        "WorkerAssignment.projectWork (BelongsTo)",
+                        "AttendanceCorrection.projectWork (BelongsTo)",
+                        "WorkerReleaseRequest.projectWork (BelongsTo)",
+                        "StaffRequest.projectWork (BelongsTo)",
                         "Worker.projectWork (BelongsTo)",
+                        "Worker.fieldProjectWork (BelongsTo)",
                         "WorkerTermination.projectWork (BelongsTo)",
                         "WorkerGroup.projectWork (BelongsTo)",
-                        "PayrollLine.projectWork (BelongsTo)",
-                        "PieceworkWeeklyEntry.projectWork (BelongsTo)"
+                        "AttendanceUnlock.projectWork (BelongsTo)",
+                        "WorkerSupport.fromProjectWork (BelongsTo)",
+                        "WorkerSupport.toProjectWork (BelongsTo)",
+                        "AttendanceBulkCapture.projectWork (BelongsTo)",
+                        "OvertimeDayRelease.projectWork (BelongsTo)"
                     ]
                 },
                 {
                     "module": "usuarios",
                     "via": [
-                        "PayrollPeriod.authorizedBy (BelongsTo)"
+                        "AttendanceDayRelease.releasedBy (BelongsTo)",
+                        "WorkerOvertime.capturedBy (BelongsTo)",
+                        "LateOvertimeRequest.requestedBy (BelongsTo)",
+                        "LateOvertimeRequest.resolvedBy (BelongsTo)",
+                        "RestRequest.proposedBy (BelongsTo)",
+                        "RestRequest.resolvedBy (BelongsTo)",
+                        "PayrollSetting.updatedBy (BelongsTo)",
+                        "WorkerAssignment.approvedBy (BelongsTo)",
+                        "AttendanceCorrection.requestedBy (BelongsTo)",
+                        "AttendanceCorrection.resolvedBy (BelongsTo)",
+                        "WorkerReleaseRequest.requestedBy (BelongsTo)",
+                        "WorkerReleaseRequest.resolvedBy (BelongsTo)",
+                        "StaffRequest.requestedBy (BelongsTo)",
+                        "Worker.fieldRegisteredBy (BelongsTo)",
+                        "WorkerVacation.requestedBy (BelongsTo)",
+                        "WorkerVacation.resolvedBy (BelongsTo)",
+                        "PayrollPeriod.authorizedBy (BelongsTo)",
+                        "StaffRequestLine.resolvedBy (BelongsTo)",
+                        "AttendanceUnlock.grantedBy (BelongsTo)",
+                        "AttendanceUnlock.revokedBy (BelongsTo)",
+                        "WorkerSupport.setBy (BelongsTo)",
+                        "AttendanceBulkCapture.user (BelongsTo)",
+                        "OvertimeDayRelease.releasedBy (BelongsTo)"
                     ]
                 }
             ]
@@ -5369,9 +5561,9 @@
                 "s3"
             ],
             "specs": [
-                "HR-008",
                 "HR-015",
                 "HR-007",
+                "HR-008",
                 "HR-012"
             ],
             "depends_on": [
@@ -6075,6 +6267,282 @@
     ],
     "models": [
         {
+            "class": "App\\Models\\AttendanceBulkCapture",
+            "name": "AttendanceBulkCapture",
+            "file": "app/Models/AttendanceBulkCapture.php",
+            "table": "attendance_bulk_captures",
+            "soft_deletes": false,
+            "traits": [
+                "HasAttributes",
+                "HasEvents",
+                "HasGlobalScopes",
+                "HasRelationships",
+                "HasTimestamps",
+                "HasUniqueIds",
+                "HidesAttributes",
+                "GuardsAttributes",
+                "PreventsCircularRecursion",
+                "TransformsToResource",
+                "ForwardsCalls",
+                "HasCollection"
+            ],
+            "fillable": [
+                "project_work_id",
+                "date",
+                "incident",
+                "applied_count",
+                "roster_count",
+                "user_id"
+            ],
+            "casts": {
+                "id": "int",
+                "date": "date",
+                "applied_count": "integer",
+                "roster_count": "integer"
+            },
+            "columns": [],
+            "foreign_keys": [],
+            "relations": [
+                {
+                    "name": "projectWork",
+                    "type": "BelongsTo",
+                    "related": "ProjectWork",
+                    "related_class": "App\\Models\\ProjectWork",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "project_work_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "user",
+                    "type": "BelongsTo",
+                    "related": "User",
+                    "related_class": "App\\Models\\User",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "user_id",
+                    "owner_key": "id"
+                }
+            ],
+            "module": "human_resources"
+        },
+        {
+            "class": "App\\Models\\AttendanceCorrection",
+            "name": "AttendanceCorrection",
+            "file": "app/Models/AttendanceCorrection.php",
+            "table": "attendance_corrections",
+            "soft_deletes": false,
+            "traits": [
+                "HasAttributes",
+                "HasEvents",
+                "HasGlobalScopes",
+                "HasRelationships",
+                "HasTimestamps",
+                "HasUniqueIds",
+                "HidesAttributes",
+                "GuardsAttributes",
+                "PreventsCircularRecursion",
+                "TransformsToResource",
+                "ForwardsCalls",
+                "HasCollection",
+                "HasAccessScope"
+            ],
+            "fillable": [
+                "type",
+                "worker_id",
+                "project_work_id",
+                "dates",
+                "current_incident",
+                "new_incident",
+                "reason",
+                "requested_by_user_id",
+                "status",
+                "resolved_by_user_id",
+                "resolved_at",
+                "resolution"
+            ],
+            "casts": {
+                "id": "int",
+                "dates": "array",
+                "resolved_at": "datetime"
+            },
+            "columns": [],
+            "foreign_keys": [],
+            "relations": [
+                {
+                    "name": "worker",
+                    "type": "BelongsTo",
+                    "related": "Worker",
+                    "related_class": "App\\Models\\Worker",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "worker_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "projectWork",
+                    "type": "BelongsTo",
+                    "related": "ProjectWork",
+                    "related_class": "App\\Models\\ProjectWork",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "project_work_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "requestedBy",
+                    "type": "BelongsTo",
+                    "related": "User",
+                    "related_class": "App\\Models\\User",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "requested_by_user_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "resolvedBy",
+                    "type": "BelongsTo",
+                    "related": "User",
+                    "related_class": "App\\Models\\User",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "resolved_by_user_id",
+                    "owner_key": "id"
+                }
+            ],
+            "module": "human_resources"
+        },
+        {
+            "class": "App\\Models\\AttendanceDayRelease",
+            "name": "AttendanceDayRelease",
+            "file": "app/Models/AttendanceDayRelease.php",
+            "table": "attendance_day_releases",
+            "soft_deletes": false,
+            "traits": [
+                "HasAttributes",
+                "HasEvents",
+                "HasGlobalScopes",
+                "HasRelationships",
+                "HasTimestamps",
+                "HasUniqueIds",
+                "HidesAttributes",
+                "GuardsAttributes",
+                "PreventsCircularRecursion",
+                "TransformsToResource",
+                "ForwardsCalls",
+                "HasCollection"
+            ],
+            "fillable": [
+                "project_work_id",
+                "date",
+                "released_by_user_id",
+                "released_at"
+            ],
+            "casts": {
+                "id": "int",
+                "date": "date",
+                "released_at": "datetime"
+            },
+            "columns": [],
+            "foreign_keys": [],
+            "relations": [
+                {
+                    "name": "projectWork",
+                    "type": "BelongsTo",
+                    "related": "ProjectWork",
+                    "related_class": "App\\Models\\ProjectWork",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "project_work_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "releasedBy",
+                    "type": "BelongsTo",
+                    "related": "User",
+                    "related_class": "App\\Models\\User",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "released_by_user_id",
+                    "owner_key": "id"
+                }
+            ],
+            "module": "human_resources"
+        },
+        {
+            "class": "App\\Models\\AttendanceUnlock",
+            "name": "AttendanceUnlock",
+            "file": "app/Models/AttendanceUnlock.php",
+            "table": "attendance_unlocks",
+            "soft_deletes": false,
+            "traits": [
+                "HasAttributes",
+                "HasEvents",
+                "HasGlobalScopes",
+                "HasRelationships",
+                "HasTimestamps",
+                "HasUniqueIds",
+                "HidesAttributes",
+                "GuardsAttributes",
+                "PreventsCircularRecursion",
+                "TransformsToResource",
+                "ForwardsCalls",
+                "HasCollection"
+            ],
+            "fillable": [
+                "project_work_id",
+                "date",
+                "reason",
+                "granted_by_user_id",
+                "granted_at",
+                "expires_at",
+                "revoked_at",
+                "revoked_by_user_id"
+            ],
+            "casts": {
+                "id": "int",
+                "date": "date",
+                "granted_at": "datetime",
+                "expires_at": "datetime",
+                "revoked_at": "datetime"
+            },
+            "columns": [],
+            "foreign_keys": [],
+            "relations": [
+                {
+                    "name": "projectWork",
+                    "type": "BelongsTo",
+                    "related": "ProjectWork",
+                    "related_class": "App\\Models\\ProjectWork",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "project_work_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "grantedBy",
+                    "type": "BelongsTo",
+                    "related": "User",
+                    "related_class": "App\\Models\\User",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "granted_by_user_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "revokedBy",
+                    "type": "BelongsTo",
+                    "related": "User",
+                    "related_class": "App\\Models\\User",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "revoked_by_user_id",
+                    "owner_key": "id"
+                }
+            ],
+            "module": "human_resources"
+        },
+        {
             "class": "App\\Models\\Concept",
             "name": "Concept",
             "file": "app/Models/Concept.php",
@@ -6642,16 +7110,12 @@
                 "worker_id",
                 "category",
                 "rate_type",
-                "overtime_hours",
-                "overtime_hourly_rate",
                 "incentive_date",
                 "status",
                 "notes"
             ],
             "casts": {
                 "id": "int",
-                "overtime_hours": "decimal:2",
-                "overtime_hourly_rate": "decimal:2",
                 "incentive_date": "date"
             },
             "columns": [],
@@ -6666,16 +7130,240 @@
                     "detected_by": "return_type",
                     "foreign_key": "worker_id",
                     "owner_key": "id"
+                }
+            ],
+            "module": "human_resources"
+        },
+        {
+            "class": "App\\Models\\LateOvertimeRequest",
+            "name": "LateOvertimeRequest",
+            "file": "app/Models/LateOvertimeRequest.php",
+            "table": "late_overtime_requests",
+            "soft_deletes": false,
+            "traits": [
+                "HasAttributes",
+                "HasEvents",
+                "HasGlobalScopes",
+                "HasRelationships",
+                "HasTimestamps",
+                "HasUniqueIds",
+                "HidesAttributes",
+                "GuardsAttributes",
+                "PreventsCircularRecursion",
+                "TransformsToResource",
+                "ForwardsCalls",
+                "HasCollection",
+                "HasAccessScope"
+            ],
+            "fillable": [
+                "worker_id",
+                "project_work_id",
+                "date",
+                "hours",
+                "reason",
+                "requested_by_user_id",
+                "status",
+                "resolved_by_user_id",
+                "resolved_at",
+                "resolution"
+            ],
+            "casts": {
+                "id": "int",
+                "worker_id": "integer",
+                "project_work_id": "integer",
+                "requested_by_user_id": "integer",
+                "date": "date",
+                "hours": "decimal:2",
+                "resolved_at": "datetime"
+            },
+            "columns": [
+                {
+                    "name": "id",
+                    "type": "bigint",
+                    "full_type": "bigint(20) unsigned",
+                    "nullable": false,
+                    "default": null,
+                    "auto": true
                 },
                 {
-                    "name": "extraPayments",
-                    "type": "HasMany",
-                    "related": "PayrollLineExtraPayment",
-                    "related_class": "App\\Models\\PayrollLineExtraPayment",
+                    "name": "worker_id",
+                    "type": "bigint",
+                    "full_type": "bigint(20) unsigned",
+                    "nullable": false,
+                    "default": null,
+                    "auto": false
+                },
+                {
+                    "name": "project_work_id",
+                    "type": "bigint",
+                    "full_type": "bigint(20) unsigned",
+                    "nullable": false,
+                    "default": null,
+                    "auto": false
+                },
+                {
+                    "name": "date",
+                    "type": "date",
+                    "full_type": "date",
+                    "nullable": false,
+                    "default": null,
+                    "auto": false
+                },
+                {
+                    "name": "hours",
+                    "type": "int",
+                    "full_type": "int(10) unsigned",
+                    "nullable": false,
+                    "default": null,
+                    "auto": false
+                },
+                {
+                    "name": "reason",
+                    "type": "text",
+                    "full_type": "text",
+                    "nullable": false,
+                    "default": null,
+                    "auto": false
+                },
+                {
+                    "name": "status",
+                    "type": "varchar",
+                    "full_type": "varchar(255)",
+                    "nullable": false,
+                    "default": "pending",
+                    "auto": false
+                },
+                {
+                    "name": "requested_by",
+                    "type": "bigint",
+                    "full_type": "bigint(20) unsigned",
+                    "nullable": false,
+                    "default": null,
+                    "auto": false
+                },
+                {
+                    "name": "resolved_by",
+                    "type": "bigint",
+                    "full_type": "bigint(20) unsigned",
+                    "nullable": true,
+                    "default": null,
+                    "auto": false
+                },
+                {
+                    "name": "resolved_at",
+                    "type": "timestamp",
+                    "full_type": "timestamp",
+                    "nullable": true,
+                    "default": null,
+                    "auto": false
+                },
+                {
+                    "name": "note",
+                    "type": "text",
+                    "full_type": "text",
+                    "nullable": true,
+                    "default": null,
+                    "auto": false
+                },
+                {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "full_type": "timestamp",
+                    "nullable": true,
+                    "default": null,
+                    "auto": true
+                },
+                {
+                    "name": "updated_at",
+                    "type": "timestamp",
+                    "full_type": "timestamp",
+                    "nullable": true,
+                    "default": null,
+                    "auto": true
+                }
+            ],
+            "foreign_keys": [
+                {
+                    "columns": [
+                        "project_work_id"
+                    ],
+                    "foreign_table": "project_works",
+                    "foreign_columns": [
+                        "id"
+                    ],
+                    "on_delete": "restrict"
+                },
+                {
+                    "columns": [
+                        "requested_by"
+                    ],
+                    "foreign_table": "users",
+                    "foreign_columns": [
+                        "id"
+                    ],
+                    "on_delete": "restrict"
+                },
+                {
+                    "columns": [
+                        "resolved_by"
+                    ],
+                    "foreign_table": "users",
+                    "foreign_columns": [
+                        "id"
+                    ],
+                    "on_delete": "set null"
+                },
+                {
+                    "columns": [
+                        "worker_id"
+                    ],
+                    "foreign_table": "workers",
+                    "foreign_columns": [
+                        "id"
+                    ],
+                    "on_delete": "cascade"
+                }
+            ],
+            "relations": [
+                {
+                    "name": "worker",
+                    "type": "BelongsTo",
+                    "related": "Worker",
+                    "related_class": "App\\Models\\Worker",
                     "external": false,
                     "detected_by": "return_type",
-                    "foreign_key": "incentive_id",
-                    "local_key": "id"
+                    "foreign_key": "worker_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "projectWork",
+                    "type": "BelongsTo",
+                    "related": "ProjectWork",
+                    "related_class": "App\\Models\\ProjectWork",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "project_work_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "requestedBy",
+                    "type": "BelongsTo",
+                    "related": "User",
+                    "related_class": "App\\Models\\User",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "requested_by_user_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "resolvedBy",
+                    "type": "BelongsTo",
+                    "related": "User",
+                    "related_class": "App\\Models\\User",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "resolved_by_user_id",
+                    "owner_key": "id"
                 }
             ],
             "module": "human_resources"
@@ -8774,6 +9462,63 @@
             "module": null
         },
         {
+            "class": "App\\Models\\OvertimeDayRelease",
+            "name": "OvertimeDayRelease",
+            "file": "app/Models/OvertimeDayRelease.php",
+            "table": "overtime_day_releases",
+            "soft_deletes": false,
+            "traits": [
+                "HasAttributes",
+                "HasEvents",
+                "HasGlobalScopes",
+                "HasRelationships",
+                "HasTimestamps",
+                "HasUniqueIds",
+                "HidesAttributes",
+                "GuardsAttributes",
+                "PreventsCircularRecursion",
+                "TransformsToResource",
+                "ForwardsCalls",
+                "HasCollection"
+            ],
+            "fillable": [
+                "project_work_id",
+                "date",
+                "released_by_user_id",
+                "released_at"
+            ],
+            "casts": {
+                "id": "int",
+                "date": "date",
+                "released_at": "datetime"
+            },
+            "columns": [],
+            "foreign_keys": [],
+            "relations": [
+                {
+                    "name": "projectWork",
+                    "type": "BelongsTo",
+                    "related": "ProjectWork",
+                    "related_class": "App\\Models\\ProjectWork",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "project_work_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "releasedBy",
+                    "type": "BelongsTo",
+                    "related": "User",
+                    "related_class": "App\\Models\\User",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "released_by_user_id",
+                    "owner_key": "id"
+                }
+            ],
+            "module": "human_resources"
+        },
+        {
             "class": "App\\Models\\Payment",
             "name": "Payment",
             "file": "app/Models/Payment.php",
@@ -9092,201 +9837,6 @@
             "module": "payments"
         },
         {
-            "class": "App\\Models\\PayrollLine",
-            "name": "PayrollLine",
-            "file": "app/Models/PayrollLine.php",
-            "table": "payroll_lines",
-            "soft_deletes": false,
-            "traits": [
-                "HasAttributes",
-                "HasEvents",
-                "HasGlobalScopes",
-                "HasRelationships",
-                "HasTimestamps",
-                "HasUniqueIds",
-                "HidesAttributes",
-                "GuardsAttributes",
-                "PreventsCircularRecursion",
-                "TransformsToResource",
-                "ForwardsCalls",
-                "HasCollection"
-            ],
-            "fillable": [
-                "payroll_period_id",
-                "worker_id",
-                "project_work_id",
-                "worker_group_id",
-                "position_category_id",
-                "base_salary",
-                "meal_days",
-                "meal_amount_per_day",
-                "meal_total_amount",
-                "sunday_worked",
-                "sunday_amount",
-                "lost_material_amount",
-                "loan_amount",
-                "infonavit_amount",
-                "savings_fund_amount",
-                "absence_days",
-                "absence_amount",
-                "extras_amount",
-                "incentive_amount",
-                "subtotal_amount",
-                "fiscal_amount",
-                "complement_amount",
-                "total_amount"
-            ],
-            "casts": {
-                "id": "int",
-                "sunday_worked": "boolean",
-                "base_salary": "decimal:2",
-                "meal_amount_per_day": "decimal:2",
-                "meal_total_amount": "decimal:2",
-                "sunday_amount": "decimal:2",
-                "lost_material_amount": "decimal:2",
-                "loan_amount": "decimal:2",
-                "infonavit_amount": "decimal:2",
-                "savings_fund_amount": "decimal:2",
-                "absence_amount": "decimal:2",
-                "extras_amount": "decimal:2",
-                "incentive_amount": "decimal:2",
-                "subtotal_amount": "decimal:2",
-                "fiscal_amount": "decimal:2",
-                "complement_amount": "decimal:2",
-                "total_amount": "decimal:2"
-            },
-            "columns": [],
-            "foreign_keys": [],
-            "relations": [
-                {
-                    "name": "payrollPeriod",
-                    "type": "BelongsTo",
-                    "related": "PayrollPeriod",
-                    "related_class": "App\\Models\\PayrollPeriod",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "payroll_period_id",
-                    "owner_key": "id"
-                },
-                {
-                    "name": "worker",
-                    "type": "BelongsTo",
-                    "related": "Worker",
-                    "related_class": "App\\Models\\Worker",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "worker_id",
-                    "owner_key": "id"
-                },
-                {
-                    "name": "projectWork",
-                    "type": "BelongsTo",
-                    "related": "ProjectWork",
-                    "related_class": "App\\Models\\ProjectWork",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "project_work_id",
-                    "owner_key": "id"
-                },
-                {
-                    "name": "workerGroup",
-                    "type": "BelongsTo",
-                    "related": "WorkerGroup",
-                    "related_class": "App\\Models\\WorkerGroup",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "worker_group_id",
-                    "owner_key": "id"
-                },
-                {
-                    "name": "positionCategory",
-                    "type": "BelongsTo",
-                    "related": "PositionCategory",
-                    "related_class": "App\\Models\\PositionCategory",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "position_category_id",
-                    "owner_key": "id"
-                },
-                {
-                    "name": "extraPayments",
-                    "type": "HasMany",
-                    "related": "PayrollLineExtraPayment",
-                    "related_class": "App\\Models\\PayrollLineExtraPayment",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "payroll_line_id",
-                    "local_key": "id"
-                },
-                {
-                    "name": "attendances",
-                    "type": "HasMany",
-                    "related": "WorkerAttendance",
-                    "related_class": "App\\Models\\WorkerAttendance",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "payroll_line_id",
-                    "local_key": "id"
-                }
-            ],
-            "module": "human_resources"
-        },
-        {
-            "class": "App\\Models\\PayrollLineExtraPayment",
-            "name": "PayrollLineExtraPayment",
-            "file": "app/Models/PayrollLineExtraPayment.php",
-            "table": "payroll_line_extra_payments",
-            "soft_deletes": false,
-            "traits": [
-                "HasAttributes",
-                "HasEvents",
-                "HasGlobalScopes",
-                "HasRelationships",
-                "HasTimestamps",
-                "HasUniqueIds",
-                "HidesAttributes",
-                "GuardsAttributes",
-                "PreventsCircularRecursion",
-                "TransformsToResource",
-                "ForwardsCalls",
-                "HasCollection"
-            ],
-            "fillable": [
-                "payroll_line_id",
-                "incentive_id",
-                "amount"
-            ],
-            "casts": {
-                "id": "int",
-                "amount": "decimal:2"
-            },
-            "columns": [],
-            "foreign_keys": [],
-            "relations": [
-                {
-                    "name": "payrollLine",
-                    "type": "BelongsTo",
-                    "related": "PayrollLine",
-                    "related_class": "App\\Models\\PayrollLine",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "payroll_line_id",
-                    "owner_key": "id"
-                },
-                {
-                    "name": "incentive",
-                    "type": "BelongsTo",
-                    "related": "Incentive",
-                    "related_class": "App\\Models\\Incentive",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "incentive_id",
-                    "owner_key": "id"
-                }
-            ],
-            "module": "human_resources"
-        },
-        {
             "class": "App\\Models\\PayrollPeriod",
             "name": "PayrollPeriod",
             "file": "app/Models/PayrollPeriod.php",
@@ -9336,25 +9886,15 @@
                     "detected_by": "return_type",
                     "foreign_key": "authorized_by",
                     "owner_key": "id"
-                },
-                {
-                    "name": "lines",
-                    "type": "HasMany",
-                    "related": "PayrollLine",
-                    "related_class": "App\\Models\\PayrollLine",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "payroll_period_id",
-                    "local_key": "id"
                 }
             ],
             "module": "human_resources"
         },
         {
-            "class": "App\\Models\\PieceworkDailyAmount",
-            "name": "PieceworkDailyAmount",
-            "file": "app/Models/PieceworkDailyAmount.php",
-            "table": "piecework_daily_amounts",
+            "class": "App\\Models\\PayrollSetting",
+            "name": "PayrollSetting",
+            "file": "app/Models/PayrollSetting.php",
+            "table": "payroll_settings",
             "soft_deletes": false,
             "traits": [
                 "HasAttributes",
@@ -9371,131 +9911,38 @@
                 "HasCollection"
             ],
             "fillable": [
-                "piecework_weekly_entry_id",
-                "date",
-                "day_of_week",
-                "amount"
+                "overtime_deadline_hour",
+                "sunday_divisor",
+                "sunday_bonus",
+                "day_off_a_pct",
+                "day_off_b_pct",
+                "day_off_c_pct",
+                "savings_payout_day",
+                "updated_by_user_id",
+                "change_reason"
             ],
             "casts": {
                 "id": "int",
-                "date": "date",
-                "amount": "decimal:2"
+                "overtime_deadline_hour": "integer",
+                "sunday_divisor": "decimal:2",
+                "sunday_bonus": "decimal:2",
+                "day_off_a_pct": "decimal:2",
+                "day_off_b_pct": "decimal:2",
+                "day_off_c_pct": "decimal:2",
+                "updated_by_user_id": "integer"
             },
             "columns": [],
             "foreign_keys": [],
             "relations": [
                 {
-                    "name": "pieceworkWeeklyEntry",
+                    "name": "updatedBy",
                     "type": "BelongsTo",
-                    "related": "PieceworkWeeklyEntry",
-                    "related_class": "App\\Models\\PieceworkWeeklyEntry",
+                    "related": "User",
+                    "related_class": "App\\Models\\User",
                     "external": false,
                     "detected_by": "return_type",
-                    "foreign_key": "piecework_weekly_entry_id",
+                    "foreign_key": "updated_by_user_id",
                     "owner_key": "id"
-                }
-            ],
-            "module": "human_resources"
-        },
-        {
-            "class": "App\\Models\\PieceworkWeeklyEntry",
-            "name": "PieceworkWeeklyEntry",
-            "file": "app/Models/PieceworkWeeklyEntry.php",
-            "table": "piecework_weekly_entries",
-            "soft_deletes": false,
-            "traits": [
-                "HasAttributes",
-                "HasEvents",
-                "HasGlobalScopes",
-                "HasRelationships",
-                "HasTimestamps",
-                "HasUniqueIds",
-                "HidesAttributes",
-                "GuardsAttributes",
-                "PreventsCircularRecursion",
-                "TransformsToResource",
-                "ForwardsCalls",
-                "HasCollection"
-            ],
-            "fillable": [
-                "worker_id",
-                "project_work_id",
-                "worker_group_id",
-                "foreman_worker_id",
-                "position_category_id",
-                "week_number",
-                "year",
-                "meals_amount",
-                "total_amount",
-                "notes"
-            ],
-            "casts": {
-                "id": "int",
-                "meals_amount": "decimal:2",
-                "total_amount": "decimal:2"
-            },
-            "columns": [],
-            "foreign_keys": [],
-            "relations": [
-                {
-                    "name": "worker",
-                    "type": "BelongsTo",
-                    "related": "Worker",
-                    "related_class": "App\\Models\\Worker",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "worker_id",
-                    "owner_key": "id"
-                },
-                {
-                    "name": "projectWork",
-                    "type": "BelongsTo",
-                    "related": "ProjectWork",
-                    "related_class": "App\\Models\\ProjectWork",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "project_work_id",
-                    "owner_key": "id"
-                },
-                {
-                    "name": "workerGroup",
-                    "type": "BelongsTo",
-                    "related": "WorkerGroup",
-                    "related_class": "App\\Models\\WorkerGroup",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "worker_group_id",
-                    "owner_key": "id"
-                },
-                {
-                    "name": "foreman",
-                    "type": "BelongsTo",
-                    "related": "Worker",
-                    "related_class": "App\\Models\\Worker",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "foreman_worker_id",
-                    "owner_key": "id"
-                },
-                {
-                    "name": "positionCategory",
-                    "type": "BelongsTo",
-                    "related": "PositionCategory",
-                    "related_class": "App\\Models\\PositionCategory",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "position_category_id",
-                    "owner_key": "id"
-                },
-                {
-                    "name": "dailyAmounts",
-                    "type": "HasMany",
-                    "related": "PieceworkDailyAmount",
-                    "related_class": "App\\Models\\PieceworkDailyAmount",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "piecework_weekly_entry_id",
-                    "local_key": "id"
                 }
             ],
             "module": "human_resources"
@@ -9596,26 +10043,6 @@
                     "type": "HasMany",
                     "related": "WorkerTermination",
                     "related_class": "App\\Models\\WorkerTermination",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "position_category_id",
-                    "local_key": "id"
-                },
-                {
-                    "name": "payrollLines",
-                    "type": "HasMany",
-                    "related": "PayrollLine",
-                    "related_class": "App\\Models\\PayrollLine",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "position_category_id",
-                    "local_key": "id"
-                },
-                {
-                    "name": "pieceworkWeeklyEntries",
-                    "type": "HasMany",
-                    "related": "PieceworkWeeklyEntry",
-                    "related_class": "App\\Models\\PieceworkWeeklyEntry",
                     "external": false,
                     "detected_by": "return_type",
                     "foreign_key": "position_category_id",
@@ -10835,6 +11262,7 @@
                 "project_id",
                 "name",
                 "status",
+                "is_office",
                 "supervisor_user_id",
                 "resident_user_id",
                 "contract_number",
@@ -10844,7 +11272,8 @@
                 "currency"
             ],
             "casts": {
-                "id": "int"
+                "id": "int",
+                "is_office": "boolean"
             },
             "columns": [
                 {
@@ -11032,6 +11461,15 @@
                     "owner_key": "id"
                 },
                 {
+                    "name": "captureSupervisors",
+                    "type": "BelongsToMany",
+                    "related": "User",
+                    "related_class": "App\\Models\\User",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "pivot_table": "project_work_supervisors"
+                },
+                {
                     "name": "purchaseOrders",
                     "type": "HasMany",
                     "related": "PurchaseOrder",
@@ -11049,26 +11487,6 @@
                     "external": false,
                     "detected_by": "return_type",
                     "pivot_table": "project_agreement_project_work"
-                },
-                {
-                    "name": "payrollLines",
-                    "type": "HasMany",
-                    "related": "PayrollLine",
-                    "related_class": "App\\Models\\PayrollLine",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "project_work_id",
-                    "local_key": "id"
-                },
-                {
-                    "name": "pieceworkWeeklyEntries",
-                    "type": "HasMany",
-                    "related": "PieceworkWeeklyEntry",
-                    "related_class": "App\\Models\\PieceworkWeeklyEntry",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "project_work_id",
-                    "local_key": "id"
                 }
             ],
             "module": "project_works"
@@ -14805,6 +15223,93 @@
             "module": null
         },
         {
+            "class": "App\\Models\\RestRequest",
+            "name": "RestRequest",
+            "file": "app/Models/RestRequest.php",
+            "table": "rest_requests",
+            "soft_deletes": false,
+            "traits": [
+                "HasAttributes",
+                "HasEvents",
+                "HasGlobalScopes",
+                "HasRelationships",
+                "HasTimestamps",
+                "HasUniqueIds",
+                "HidesAttributes",
+                "GuardsAttributes",
+                "PreventsCircularRecursion",
+                "TransformsToResource",
+                "ForwardsCalls",
+                "HasCollection",
+                "HasAccessScope"
+            ],
+            "fillable": [
+                "worker_id",
+                "project_work_id",
+                "dates",
+                "approved_dates",
+                "rejected_dates",
+                "reason",
+                "proposed_by_user_id",
+                "status",
+                "resolved_by_user_id",
+                "resolved_at",
+                "resolution"
+            ],
+            "casts": {
+                "id": "int",
+                "dates": "array",
+                "approved_dates": "array",
+                "rejected_dates": "array",
+                "resolved_at": "datetime"
+            },
+            "columns": [],
+            "foreign_keys": [],
+            "relations": [
+                {
+                    "name": "worker",
+                    "type": "BelongsTo",
+                    "related": "Worker",
+                    "related_class": "App\\Models\\Worker",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "worker_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "projectWork",
+                    "type": "BelongsTo",
+                    "related": "ProjectWork",
+                    "related_class": "App\\Models\\ProjectWork",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "project_work_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "proposedBy",
+                    "type": "BelongsTo",
+                    "related": "User",
+                    "related_class": "App\\Models\\User",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "proposed_by_user_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "resolvedBy",
+                    "type": "BelongsTo",
+                    "related": "User",
+                    "related_class": "App\\Models\\User",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "resolved_by_user_id",
+                    "owner_key": "id"
+                }
+            ],
+            "module": "human_resources"
+        },
+        {
             "class": "App\\Models\\SiteDeliveryConfirmation",
             "name": "SiteDeliveryConfirmation",
             "file": "app/Models/SiteDeliveryConfirmation.php",
@@ -15100,6 +15605,167 @@
                 }
             ],
             "module": "concepts"
+        },
+        {
+            "class": "App\\Models\\StaffRequest",
+            "name": "StaffRequest",
+            "file": "app/Models/StaffRequest.php",
+            "table": "staff_requests",
+            "soft_deletes": false,
+            "traits": [
+                "HasAttributes",
+                "HasEvents",
+                "HasGlobalScopes",
+                "HasRelationships",
+                "HasTimestamps",
+                "HasUniqueIds",
+                "HidesAttributes",
+                "GuardsAttributes",
+                "PreventsCircularRecursion",
+                "TransformsToResource",
+                "ForwardsCalls",
+                "HasCollection",
+                "HasAccessScope"
+            ],
+            "fillable": [
+                "project_work_id",
+                "requested_by_user_id",
+                "start_date",
+                "status",
+                "sent_at"
+            ],
+            "casts": {
+                "id": "int",
+                "start_date": "date",
+                "sent_at": "datetime"
+            },
+            "columns": [],
+            "foreign_keys": [],
+            "relations": [
+                {
+                    "name": "projectWork",
+                    "type": "BelongsTo",
+                    "related": "ProjectWork",
+                    "related_class": "App\\Models\\ProjectWork",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "project_work_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "requestedBy",
+                    "type": "BelongsTo",
+                    "related": "User",
+                    "related_class": "App\\Models\\User",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "requested_by_user_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "lines",
+                    "type": "HasMany",
+                    "related": "StaffRequestLine",
+                    "related_class": "App\\Models\\StaffRequestLine",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "staff_request_id",
+                    "local_key": "id"
+                }
+            ],
+            "module": "human_resources"
+        },
+        {
+            "class": "App\\Models\\StaffRequestLine",
+            "name": "StaffRequestLine",
+            "file": "app/Models/StaffRequestLine.php",
+            "table": "staff_request_lines",
+            "soft_deletes": false,
+            "traits": [
+                "HasAttributes",
+                "HasEvents",
+                "HasGlobalScopes",
+                "HasRelationships",
+                "HasTimestamps",
+                "HasUniqueIds",
+                "HidesAttributes",
+                "GuardsAttributes",
+                "PreventsCircularRecursion",
+                "TransformsToResource",
+                "ForwardsCalls",
+                "HasCollection"
+            ],
+            "fillable": [
+                "staff_request_id",
+                "worker_id",
+                "worker_group_id",
+                "status",
+                "effective_date",
+                "worker_assignment_id",
+                "resolved_by_user_id",
+                "resolved_at",
+                "resolution"
+            ],
+            "casts": {
+                "id": "int",
+                "effective_date": "date",
+                "resolved_at": "datetime"
+            },
+            "columns": [],
+            "foreign_keys": [],
+            "relations": [
+                {
+                    "name": "staffRequest",
+                    "type": "BelongsTo",
+                    "related": "StaffRequest",
+                    "related_class": "App\\Models\\StaffRequest",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "staff_request_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "worker",
+                    "type": "BelongsTo",
+                    "related": "Worker",
+                    "related_class": "App\\Models\\Worker",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "worker_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "workerGroup",
+                    "type": "BelongsTo",
+                    "related": "WorkerGroup",
+                    "related_class": "App\\Models\\WorkerGroup",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "worker_group_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "workerAssignment",
+                    "type": "BelongsTo",
+                    "related": "WorkerAssignment",
+                    "related_class": "App\\Models\\WorkerAssignment",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "worker_assignment_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "resolvedBy",
+                    "type": "BelongsTo",
+                    "related": "User",
+                    "related_class": "App\\Models\\User",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "resolved_by_user_id",
+                    "owner_key": "id"
+                }
+            ],
+            "module": "human_resources"
         },
         {
             "class": "App\\Models\\StockCertificate",
@@ -17648,6 +18314,15 @@
                     "detected_by": "return_type",
                     "foreign_key": "buyer_id",
                     "local_key": "id"
+                },
+                {
+                    "name": "captureProjectWorks",
+                    "type": "BelongsToMany",
+                    "related": "ProjectWork",
+                    "related_class": "App\\Models\\ProjectWork",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "pivot_table": "project_work_supervisors"
                 }
             ],
             "module": "usuarios"
@@ -17805,7 +18480,14 @@
                 "emergency_contact_name",
                 "emergency_contact_phone",
                 "nss",
-                "notes"
+                "notes",
+                "field_registered_by_user_id",
+                "field_registered_at",
+                "field_project_work_id",
+                "field_start_date",
+                "agreed_weekly_salary",
+                "file_incomplete",
+                "merged_into_worker_id"
             ],
             "casts": {
                 "id": "int",
@@ -17815,6 +18497,10 @@
                 "is_dc5": "boolean",
                 "ine_expiration_date": "date",
                 "medical_certificate_expiration_date": "date",
+                "field_registered_at": "datetime",
+                "field_start_date": "date",
+                "agreed_weekly_salary": "decimal:2",
+                "file_incomplete": "boolean",
                 "deleted_at": "datetime"
             },
             "columns": [
@@ -18181,10 +18867,80 @@
                     "local_key": "id"
                 },
                 {
-                    "name": "payrollLines",
+                    "name": "restRequests",
                     "type": "HasMany",
-                    "related": "PayrollLine",
-                    "related_class": "App\\Models\\PayrollLine",
+                    "related": "RestRequest",
+                    "related_class": "App\\Models\\RestRequest",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "worker_id",
+                    "local_key": "id"
+                },
+                {
+                    "name": "attendanceCorrections",
+                    "type": "HasMany",
+                    "related": "AttendanceCorrection",
+                    "related_class": "App\\Models\\AttendanceCorrection",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "worker_id",
+                    "local_key": "id"
+                },
+                {
+                    "name": "fieldRegisteredBy",
+                    "type": "BelongsTo",
+                    "related": "User",
+                    "related_class": "App\\Models\\User",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "field_registered_by_user_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "fieldProjectWork",
+                    "type": "BelongsTo",
+                    "related": "ProjectWork",
+                    "related_class": "App\\Models\\ProjectWork",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "field_project_work_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "mergedIntoWorker",
+                    "type": "BelongsTo",
+                    "related": "Worker",
+                    "related_class": "App\\Models\\Worker",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "merged_into_worker_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "assignments",
+                    "type": "HasMany",
+                    "related": "WorkerAssignment",
+                    "related_class": "App\\Models\\WorkerAssignment",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "worker_id",
+                    "local_key": "id"
+                },
+                {
+                    "name": "staffRequestLines",
+                    "type": "HasMany",
+                    "related": "StaffRequestLine",
+                    "related_class": "App\\Models\\StaffRequestLine",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "worker_id",
+                    "local_key": "id"
+                },
+                {
+                    "name": "currentAssignment",
+                    "type": "HasOne",
+                    "related": "WorkerAssignment",
+                    "related_class": "App\\Models\\WorkerAssignment",
                     "external": false,
                     "detected_by": "return_type",
                     "foreign_key": "worker_id",
@@ -18201,26 +18957,6 @@
                     "local_key": "id"
                 },
                 {
-                    "name": "pieceworkWeeklyEntries",
-                    "type": "HasMany",
-                    "related": "PieceworkWeeklyEntry",
-                    "related_class": "App\\Models\\PieceworkWeeklyEntry",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "worker_id",
-                    "local_key": "id"
-                },
-                {
-                    "name": "foremanPieceworkWeeklyEntries",
-                    "type": "HasMany",
-                    "related": "PieceworkWeeklyEntry",
-                    "related_class": "App\\Models\\PieceworkWeeklyEntry",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "foreman_worker_id",
-                    "local_key": "id"
-                },
-                {
                     "name": "groups",
                     "type": "BelongsToMany",
                     "related": "WorkerGroup",
@@ -18228,6 +18964,118 @@
                     "external": false,
                     "detected_by": "return_type",
                     "pivot_table": "worker_group_members"
+                }
+            ],
+            "module": "human_resources"
+        },
+        {
+            "class": "App\\Models\\WorkerAssignment",
+            "name": "WorkerAssignment",
+            "file": "app/Models/WorkerAssignment.php",
+            "table": "worker_assignments",
+            "soft_deletes": false,
+            "traits": [
+                "HasAttributes",
+                "HasEvents",
+                "HasGlobalScopes",
+                "HasRelationships",
+                "HasTimestamps",
+                "HasUniqueIds",
+                "HidesAttributes",
+                "GuardsAttributes",
+                "PreventsCircularRecursion",
+                "TransformsToResource",
+                "ForwardsCalls",
+                "HasCollection",
+                "HasAccessScope"
+            ],
+            "fillable": [
+                "worker_id",
+                "project_work_id",
+                "worker_group_id",
+                "start_date",
+                "end_date",
+                "status",
+                "is_provisional",
+                "source",
+                "replaced_assignment_id",
+                "closed_reason",
+                "approved_by_user_id",
+                "approved_at",
+                "voided_by_user_id",
+                "voided_at",
+                "void_reason"
+            ],
+            "casts": {
+                "id": "int",
+                "start_date": "date",
+                "end_date": "date",
+                "is_provisional": "boolean",
+                "approved_at": "datetime",
+                "voided_at": "datetime"
+            },
+            "columns": [],
+            "foreign_keys": [],
+            "relations": [
+                {
+                    "name": "worker",
+                    "type": "BelongsTo",
+                    "related": "Worker",
+                    "related_class": "App\\Models\\Worker",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "worker_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "pendingReleaseRequest",
+                    "type": "HasOne",
+                    "related": "WorkerReleaseRequest",
+                    "related_class": "App\\Models\\WorkerReleaseRequest",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "worker_assignment_id",
+                    "local_key": "id"
+                },
+                {
+                    "name": "projectWork",
+                    "type": "BelongsTo",
+                    "related": "ProjectWork",
+                    "related_class": "App\\Models\\ProjectWork",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "project_work_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "workerGroup",
+                    "type": "BelongsTo",
+                    "related": "WorkerGroup",
+                    "related_class": "App\\Models\\WorkerGroup",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "worker_group_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "approvedBy",
+                    "type": "BelongsTo",
+                    "related": "User",
+                    "related_class": "App\\Models\\User",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "approved_by_user_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "replacedAssignment",
+                    "type": "BelongsTo",
+                    "related": "WorkerAssignment",
+                    "related_class": "App\\Models\\WorkerAssignment",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "replaced_assignment_id",
+                    "owner_key": "id"
                 }
             ],
             "module": "human_resources"
@@ -18256,22 +19104,29 @@
             "fillable": [
                 "worker_id",
                 "worker_group_id",
-                "payroll_line_id",
+                "incident",
+                "project_work_id",
                 "date",
                 "week_number",
                 "year",
                 "role",
-                "attended",
-                "absence_reason",
-                "absence_document_path",
-                "overtime_hours",
-                "notes"
+                "notes",
+                "captured_by_user_id",
+                "captured_at",
+                "source",
+                "changed_by_user_id",
+                "changed_at",
+                "change_reason",
+                "voided_at",
+                "voided_by_user_id",
+                "void_reason"
             ],
             "casts": {
                 "id": "int",
                 "date": "date",
-                "attended": "boolean",
-                "overtime_hours": "decimal:2"
+                "captured_at": "datetime",
+                "changed_at": "datetime",
+                "voided_at": "datetime"
             },
             "columns": [
                 {
@@ -18419,17 +19274,47 @@
                     "owner_key": "id"
                 },
                 {
-                    "name": "payrollLine",
+                    "name": "projectWork",
                     "type": "BelongsTo",
-                    "related": "PayrollLine",
-                    "related_class": "App\\Models\\PayrollLine",
+                    "related": "ProjectWork",
+                    "related_class": "App\\Models\\ProjectWork",
                     "external": false,
                     "detected_by": "return_type",
-                    "foreign_key": "payroll_line_id",
+                    "foreign_key": "project_work_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "capturedBy",
+                    "type": "BelongsTo",
+                    "related": "User",
+                    "related_class": "App\\Models\\User",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "captured_by_user_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "changedBy",
+                    "type": "BelongsTo",
+                    "related": "User",
+                    "related_class": "App\\Models\\User",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "changed_by_user_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "voidedBy",
+                    "type": "BelongsTo",
+                    "related": "User",
+                    "related_class": "App\\Models\\User",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "voided_by_user_id",
                     "owner_key": "id"
                 }
             ],
-            "module": "human_resources"
+            "module": null
         },
         {
             "class": "App\\Models\\WorkerDc3",
@@ -18918,26 +19803,6 @@
                     "detected_by": "return_type",
                     "foreign_key": "worker_group_id",
                     "local_key": "id"
-                },
-                {
-                    "name": "payrollLines",
-                    "type": "HasMany",
-                    "related": "PayrollLine",
-                    "related_class": "App\\Models\\PayrollLine",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "worker_group_id",
-                    "local_key": "id"
-                },
-                {
-                    "name": "pieceworkWeeklyEntries",
-                    "type": "HasMany",
-                    "related": "PieceworkWeeklyEntry",
-                    "related_class": "App\\Models\\PieceworkWeeklyEntry",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "worker_group_id",
-                    "local_key": "id"
                 }
             ],
             "module": "human_resources"
@@ -18973,6 +19838,268 @@
             "foreign_keys": [],
             "relations": [],
             "module": null
+        },
+        {
+            "class": "App\\Models\\WorkerOvertime",
+            "name": "WorkerOvertime",
+            "file": "app/Models/WorkerOvertime.php",
+            "table": "worker_overtimes",
+            "soft_deletes": false,
+            "traits": [
+                "HasAttributes",
+                "HasEvents",
+                "HasGlobalScopes",
+                "HasRelationships",
+                "HasTimestamps",
+                "HasUniqueIds",
+                "HidesAttributes",
+                "GuardsAttributes",
+                "PreventsCircularRecursion",
+                "TransformsToResource",
+                "ForwardsCalls",
+                "HasCollection"
+            ],
+            "fillable": [
+                "worker_id",
+                "date",
+                "project_work_id",
+                "charge_project_work_id",
+                "hours",
+                "source",
+                "captured_by_user_id",
+                "captured_at",
+                "change_reason",
+                "voided_at",
+                "voided_by_user_id"
+            ],
+            "casts": {
+                "id": "int",
+                "worker_id": "integer",
+                "project_work_id": "integer",
+                "charge_project_work_id": "integer",
+                "date": "date",
+                "hours": "decimal:2",
+                "captured_at": "datetime",
+                "voided_at": "datetime"
+            },
+            "columns": [],
+            "foreign_keys": [],
+            "relations": [
+                {
+                    "name": "worker",
+                    "type": "BelongsTo",
+                    "related": "Worker",
+                    "related_class": "App\\Models\\Worker",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "worker_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "projectWork",
+                    "type": "BelongsTo",
+                    "related": "ProjectWork",
+                    "related_class": "App\\Models\\ProjectWork",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "project_work_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "chargeProjectWork",
+                    "type": "BelongsTo",
+                    "related": "ProjectWork",
+                    "related_class": "App\\Models\\ProjectWork",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "charge_project_work_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "capturedBy",
+                    "type": "BelongsTo",
+                    "related": "User",
+                    "related_class": "App\\Models\\User",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "captured_by_user_id",
+                    "owner_key": "id"
+                }
+            ],
+            "module": "human_resources"
+        },
+        {
+            "class": "App\\Models\\WorkerReleaseRequest",
+            "name": "WorkerReleaseRequest",
+            "file": "app/Models/WorkerReleaseRequest.php",
+            "table": "worker_release_requests",
+            "soft_deletes": false,
+            "traits": [
+                "HasAttributes",
+                "HasEvents",
+                "HasGlobalScopes",
+                "HasRelationships",
+                "HasTimestamps",
+                "HasUniqueIds",
+                "HidesAttributes",
+                "GuardsAttributes",
+                "PreventsCircularRecursion",
+                "TransformsToResource",
+                "ForwardsCalls",
+                "HasCollection",
+                "HasAccessScope"
+            ],
+            "fillable": [
+                "worker_id",
+                "worker_assignment_id",
+                "project_work_id",
+                "last_day",
+                "reason",
+                "note",
+                "requested_by_user_id",
+                "status",
+                "resolved_by_user_id",
+                "resolved_at",
+                "resolution"
+            ],
+            "casts": {
+                "id": "int",
+                "last_day": "date",
+                "resolved_at": "datetime"
+            },
+            "columns": [],
+            "foreign_keys": [],
+            "relations": [
+                {
+                    "name": "worker",
+                    "type": "BelongsTo",
+                    "related": "Worker",
+                    "related_class": "App\\Models\\Worker",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "worker_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "workerAssignment",
+                    "type": "BelongsTo",
+                    "related": "WorkerAssignment",
+                    "related_class": "App\\Models\\WorkerAssignment",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "worker_assignment_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "projectWork",
+                    "type": "BelongsTo",
+                    "related": "ProjectWork",
+                    "related_class": "App\\Models\\ProjectWork",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "project_work_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "requestedBy",
+                    "type": "BelongsTo",
+                    "related": "User",
+                    "related_class": "App\\Models\\User",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "requested_by_user_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "resolvedBy",
+                    "type": "BelongsTo",
+                    "related": "User",
+                    "related_class": "App\\Models\\User",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "resolved_by_user_id",
+                    "owner_key": "id"
+                }
+            ],
+            "module": "human_resources"
+        },
+        {
+            "class": "App\\Models\\WorkerSupport",
+            "name": "WorkerSupport",
+            "file": "app/Models/WorkerSupport.php",
+            "table": "worker_supports",
+            "soft_deletes": false,
+            "traits": [
+                "HasAttributes",
+                "HasEvents",
+                "HasGlobalScopes",
+                "HasRelationships",
+                "HasTimestamps",
+                "HasUniqueIds",
+                "HidesAttributes",
+                "GuardsAttributes",
+                "PreventsCircularRecursion",
+                "TransformsToResource",
+                "ForwardsCalls",
+                "HasCollection"
+            ],
+            "fillable": [
+                "worker_id",
+                "date",
+                "from_project_work_id",
+                "to_project_work_id",
+                "fraction",
+                "set_by_user_id"
+            ],
+            "casts": {
+                "id": "int",
+                "date": "date"
+            },
+            "columns": [],
+            "foreign_keys": [],
+            "relations": [
+                {
+                    "name": "worker",
+                    "type": "BelongsTo",
+                    "related": "Worker",
+                    "related_class": "App\\Models\\Worker",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "worker_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "fromProjectWork",
+                    "type": "BelongsTo",
+                    "related": "ProjectWork",
+                    "related_class": "App\\Models\\ProjectWork",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "from_project_work_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "toProjectWork",
+                    "type": "BelongsTo",
+                    "related": "ProjectWork",
+                    "related_class": "App\\Models\\ProjectWork",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "to_project_work_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "setBy",
+                    "type": "BelongsTo",
+                    "related": "User",
+                    "related_class": "App\\Models\\User",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "set_by_user_id",
+                    "owner_key": "id"
+                }
+            ],
+            "module": "human_resources"
         },
         {
             "class": "App\\Models\\WorkerTermination",
@@ -19193,13 +20320,18 @@
                 "total_days",
                 "request_date",
                 "status",
-                "notes"
+                "notes",
+                "requested_by_user_id",
+                "resolved_by_user_id",
+                "resolved_at",
+                "resolution"
             ],
             "casts": {
                 "id": "int",
                 "start_date": "date",
                 "end_date": "date",
-                "request_date": "date"
+                "request_date": "date",
+                "resolved_at": "datetime"
             },
             "columns": [],
             "foreign_keys": [],
@@ -19212,6 +20344,26 @@
                     "external": false,
                     "detected_by": "return_type",
                     "foreign_key": "worker_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "requestedBy",
+                    "type": "BelongsTo",
+                    "related": "User",
+                    "related_class": "App\\Models\\User",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "requested_by_user_id",
+                    "owner_key": "id"
+                },
+                {
+                    "name": "resolvedBy",
+                    "type": "BelongsTo",
+                    "related": "User",
+                    "related_class": "App\\Models\\User",
+                    "external": false,
+                    "detected_by": "return_type",
+                    "foreign_key": "resolved_by_user_id",
                     "owner_key": "id"
                 }
             ],
@@ -19395,18 +20547,28 @@
                     "human_resources"
                 ],
                 "models": [
+                    "AttendanceBulkCapture",
+                    "AttendanceCorrection",
+                    "AttendanceDayRelease",
+                    "AttendanceUnlock",
                     "Incentive",
-                    "PayrollLine",
-                    "PayrollLineExtraPayment",
+                    "LateOvertimeRequest",
+                    "OvertimeDayRelease",
                     "PayrollPeriod",
-                    "PieceworkDailyAmount",
-                    "PieceworkWeeklyEntry",
+                    "PayrollSetting",
                     "PositionCategory",
+                    "RestRequest",
+                    "StaffRequest",
+                    "StaffRequestLine",
                     "Worker",
+                    "WorkerAssignment",
                     "WorkerAttendance",
                     "WorkerDc3",
                     "WorkerFile",
                     "WorkerGroup",
+                    "WorkerOvertime",
+                    "WorkerReleaseRequest",
+                    "WorkerSupport",
                     "WorkerTermination",
                     "WorkerVacation"
                 ],
@@ -19414,17 +20576,56 @@
                     {
                         "module": "project_works",
                         "via": [
-                            "PayrollLine.projectWork (BelongsTo)",
-                            "PieceworkWeeklyEntry.projectWork (BelongsTo)",
+                            "AttendanceBulkCapture.projectWork (BelongsTo)",
+                            "AttendanceCorrection.projectWork (BelongsTo)",
+                            "AttendanceDayRelease.projectWork (BelongsTo)",
+                            "AttendanceUnlock.projectWork (BelongsTo)",
+                            "LateOvertimeRequest.projectWork (BelongsTo)",
+                            "OvertimeDayRelease.projectWork (BelongsTo)",
+                            "RestRequest.projectWork (BelongsTo)",
+                            "StaffRequest.projectWork (BelongsTo)",
                             "Worker.projectWork (BelongsTo)",
+                            "Worker.fieldProjectWork (BelongsTo)",
+                            "WorkerAssignment.projectWork (BelongsTo)",
+                            "WorkerAttendance.projectWork (BelongsTo)",
                             "WorkerGroup.projectWork (BelongsTo)",
+                            "WorkerOvertime.projectWork (BelongsTo)",
+                            "WorkerOvertime.chargeProjectWork (BelongsTo)",
+                            "WorkerReleaseRequest.projectWork (BelongsTo)",
+                            "WorkerSupport.fromProjectWork (BelongsTo)",
+                            "WorkerSupport.toProjectWork (BelongsTo)",
                             "WorkerTermination.projectWork (BelongsTo)"
                         ]
                     },
                     {
                         "module": "usuarios",
                         "via": [
-                            "PayrollPeriod.authorizedBy (BelongsTo)"
+                            "AttendanceBulkCapture.user (BelongsTo)",
+                            "AttendanceCorrection.requestedBy (BelongsTo)",
+                            "AttendanceCorrection.resolvedBy (BelongsTo)",
+                            "AttendanceDayRelease.releasedBy (BelongsTo)",
+                            "AttendanceUnlock.grantedBy (BelongsTo)",
+                            "AttendanceUnlock.revokedBy (BelongsTo)",
+                            "LateOvertimeRequest.requestedBy (BelongsTo)",
+                            "LateOvertimeRequest.resolvedBy (BelongsTo)",
+                            "OvertimeDayRelease.releasedBy (BelongsTo)",
+                            "PayrollPeriod.authorizedBy (BelongsTo)",
+                            "PayrollSetting.updatedBy (BelongsTo)",
+                            "RestRequest.proposedBy (BelongsTo)",
+                            "RestRequest.resolvedBy (BelongsTo)",
+                            "StaffRequest.requestedBy (BelongsTo)",
+                            "StaffRequestLine.resolvedBy (BelongsTo)",
+                            "Worker.fieldRegisteredBy (BelongsTo)",
+                            "WorkerAssignment.approvedBy (BelongsTo)",
+                            "WorkerAttendance.capturedBy (BelongsTo)",
+                            "WorkerAttendance.changedBy (BelongsTo)",
+                            "WorkerAttendance.voidedBy (BelongsTo)",
+                            "WorkerOvertime.capturedBy (BelongsTo)",
+                            "WorkerReleaseRequest.requestedBy (BelongsTo)",
+                            "WorkerReleaseRequest.resolvedBy (BelongsTo)",
+                            "WorkerSupport.setBy (BelongsTo)",
+                            "WorkerVacation.requestedBy (BelongsTo)",
+                            "WorkerVacation.resolvedBy (BelongsTo)"
                         ]
                     }
                 ]
@@ -19679,7 +20880,8 @@
                         "module": "usuarios",
                         "via": [
                             "ProjectWork.supervisorUser (BelongsTo)",
-                            "ProjectWork.residentUser (BelongsTo)"
+                            "ProjectWork.residentUser (BelongsTo)",
+                            "ProjectWork.captureSupervisors (BelongsToMany)"
                         ]
                     }
                 ]
@@ -20135,6 +21337,26 @@
             }
         ],
         "models": {
+            "AttendanceBulkCapture": {
+                "class": "App\\Models\\AttendanceBulkCapture",
+                "module": "human_resources",
+                "source": "technical"
+            },
+            "AttendanceCorrection": {
+                "class": "App\\Models\\AttendanceCorrection",
+                "module": "human_resources",
+                "source": "technical"
+            },
+            "AttendanceDayRelease": {
+                "class": "App\\Models\\AttendanceDayRelease",
+                "module": "human_resources",
+                "source": "technical"
+            },
+            "AttendanceUnlock": {
+                "class": "App\\Models\\AttendanceUnlock",
+                "module": "human_resources",
+                "source": "technical"
+            },
             "Concept": {
                 "class": "App\\Models\\Concept",
                 "module": "concepts",
@@ -20153,6 +21375,12 @@
             },
             "Incentive": {
                 "class": "App\\Models\\Incentive",
+                "module": "human_resources",
+                "source": "inherited",
+                "via": "Worker"
+            },
+            "LateOvertimeRequest": {
+                "class": "App\\Models\\LateOvertimeRequest",
                 "module": "human_resources",
                 "source": "technical"
             },
@@ -20217,35 +21445,23 @@
                 "source": "prefix",
                 "via": "Notification"
             },
+            "OvertimeDayRelease": {
+                "class": "App\\Models\\OvertimeDayRelease",
+                "module": "human_resources",
+                "source": "technical"
+            },
             "Payment": {
                 "class": "App\\Models\\Payment",
                 "module": "payments",
                 "source": "technical"
-            },
-            "PayrollLine": {
-                "class": "App\\Models\\PayrollLine",
-                "module": "human_resources",
-                "source": "technical"
-            },
-            "PayrollLineExtraPayment": {
-                "class": "App\\Models\\PayrollLineExtraPayment",
-                "module": "human_resources",
-                "source": "prefix",
-                "via": "PayrollLine"
             },
             "PayrollPeriod": {
                 "class": "App\\Models\\PayrollPeriod",
                 "module": "human_resources",
                 "source": "technical"
             },
-            "PieceworkDailyAmount": {
-                "class": "App\\Models\\PieceworkDailyAmount",
-                "module": "human_resources",
-                "source": "inherited",
-                "via": "PieceworkWeeklyEntry"
-            },
-            "PieceworkWeeklyEntry": {
-                "class": "App\\Models\\PieceworkWeeklyEntry",
+            "PayrollSetting": {
+                "class": "App\\Models\\PayrollSetting",
                 "module": "human_resources",
                 "source": "technical"
             },
@@ -20366,6 +21582,11 @@
                 "source": "prefix",
                 "via": "PurchaseRequest"
             },
+            "RestRequest": {
+                "class": "App\\Models\\RestRequest",
+                "module": "human_resources",
+                "source": "technical"
+            },
             "SiteDeliveryConfirmation": {
                 "class": "App\\Models\\SiteDeliveryConfirmation",
                 "module": "site_deliveries",
@@ -20377,6 +21598,16 @@
                 "module": "concepts",
                 "source": "inherited",
                 "via": "Concept"
+            },
+            "StaffRequest": {
+                "class": "App\\Models\\StaffRequest",
+                "module": "human_resources",
+                "source": "technical"
+            },
+            "StaffRequestLine": {
+                "class": "App\\Models\\StaffRequestLine",
+                "module": "human_resources",
+                "source": "technical"
             },
             "StockCertificate": {
                 "class": "App\\Models\\StockCertificate",
@@ -20455,10 +21686,16 @@
                 "module": "human_resources",
                 "source": "technical"
             },
+            "WorkerAssignment": {
+                "class": "App\\Models\\WorkerAssignment",
+                "module": "human_resources",
+                "source": "technical"
+            },
             "WorkerAttendance": {
                 "class": "App\\Models\\WorkerAttendance",
                 "module": "human_resources",
-                "source": "technical"
+                "source": "prefix",
+                "via": "Worker"
             },
             "WorkerDc3": {
                 "class": "App\\Models\\WorkerDc3",
@@ -20479,6 +21716,21 @@
                 "class": "App\\Models\\WorkerGroupMember",
                 "module": null,
                 "source": "unresolved"
+            },
+            "WorkerOvertime": {
+                "class": "App\\Models\\WorkerOvertime",
+                "module": "human_resources",
+                "source": "technical"
+            },
+            "WorkerReleaseRequest": {
+                "class": "App\\Models\\WorkerReleaseRequest",
+                "module": "human_resources",
+                "source": "technical"
+            },
+            "WorkerSupport": {
+                "class": "App\\Models\\WorkerSupport",
+                "module": "human_resources",
+                "source": "technical"
             },
             "WorkerTermination": {
                 "class": "App\\Models\\WorkerTermination",
@@ -20507,18 +21759,15 @@
                 "ProjectAgreementController",
                 "ProjectEstimateInvoiceController",
                 "ProjectEstimateFileController",
+                "PayrollSettingController",
                 "WorkerController",
                 "WorkerFileController",
                 "WorkerDc3Controller",
                 "WorkerTerminationController",
                 "WorkerGroupController",
-                "WorkerAttendanceController",
-                "IncentiveController",
                 "WorkerVacationController",
                 "PositionCategoryController",
                 "PayrollPeriodController",
-                "PayrollLineController",
-                "PieceworkWeeklyEntryController",
                 "ToolControlController",
                 "ToolController",
                 "SiteDeliveryController",
@@ -20552,13 +21801,9 @@
                 "WorkerFile",
                 "WorkerDc3",
                 "WorkerGroup",
-                "Incentive",
-                "WorkerAttendance",
                 "WorkerVacation",
                 "PositionCategory",
                 "PayrollPeriod",
-                "PayrollLine",
-                "PieceworkWeeklyEntry",
                 "ToolControl",
                 "Tool",
                 "StockExit",
@@ -20587,7 +21832,6 @@
                     "WorkerController",
                     "WorkerFileController",
                     "WorkerDc3Controller",
-                    "WorkerAttendanceController",
                     "ToolController",
                     "ToolCalibrationController",
                     "PurchaseOrderMilestoneController",
@@ -20649,17 +21893,6 @@
             "file": "docs/specs/HR-005-concepts-descripcion-de-hasta-2500-caracteres-en-solmat.spec.json"
         },
         {
-            "id": "HR-008",
-            "type": "ext-rule",
-            "title": "Bloqueo de funciones internas para proveedores",
-            "module": "Pagos",
-            "module_key": "payments",
-            "extends": "HR-007",
-            "status": "implementado",
-            "archived": false,
-            "file": "docs/specs/HR-008-payments-bloqueo-de-funciones-internas-para-proveedores.spec.json"
-        },
-        {
             "id": "HR-009",
             "type": "ext-rule",
             "title": "Editar y eliminar movimientos por Almacén",
@@ -20710,9 +21943,383 @@
             "module": "Pagos",
             "module_key": "payments",
             "extends": "HR-008",
-            "status": "aprobado",
+            "status": "implementado",
             "archived": false,
             "file": "docs/specs/HR-015-payments-exportar-pagos-pendientes-de-autorizacion-a.spec.json"
+        },
+        {
+            "id": "HR-016",
+            "type": "ext-rule",
+            "title": "Roles de RH v6: RH ayudante, Revisor de nómina y quién ve montos",
+            "module": "Recursos Humanos",
+            "module_key": "human_resources",
+            "extends": null,
+            "status": "implementado",
+            "archived": false,
+            "file": "docs/specs/HR-016-human-resources-roles-de-rh-v6-rh-ayudante-revisor-de-nomina-y.spec.json"
+        },
+        {
+            "id": "HR-017",
+            "type": "ext-fields",
+            "title": "Obras para RH: Oficina y supervisores de captura",
+            "module": "Obras",
+            "module_key": "project_works",
+            "extends": null,
+            "status": "implementado",
+            "archived": false,
+            "file": "docs/specs/HR-017-project-works-obras-para-rh-oficina-y-supervisores-de-captura.spec.json"
+        },
+        {
+            "id": "HR-018",
+            "type": "new",
+            "title": "Configuración de nómina",
+            "module": "Recursos Humanos",
+            "module_key": "human_resources",
+            "extends": null,
+            "status": "implementado",
+            "archived": false,
+            "file": "docs/specs/HR-018-human-resources-configuracion-de-nomina.spec.json"
+        },
+        {
+            "id": "HR-019",
+            "type": "new",
+            "title": "Asignaciones de personal a Obra y Bandeja de personal",
+            "module": "Recursos Humanos",
+            "module_key": "human_resources",
+            "extends": null,
+            "status": "implementado",
+            "archived": false,
+            "file": "docs/specs/HR-019-human-resources-asignaciones-de-personal-a-obra-y-bandeja-de.spec.json"
+        },
+        {
+            "id": "HR-020",
+            "type": "ext-fields",
+            "title": "Cuadrillas globales con historial",
+            "module": "Recursos Humanos",
+            "module_key": "human_resources",
+            "extends": null,
+            "status": "aprobado",
+            "archived": false,
+            "file": "docs/specs/HR-020-human-resources-cuadrillas-globales-con-historial.spec.json"
+        },
+        {
+            "id": "HR-021",
+            "type": "new",
+            "title": "Solicitud de personal y visto bueno de RH",
+            "module": "Recursos Humanos",
+            "module_key": "human_resources",
+            "extends": null,
+            "status": "implementado",
+            "archived": false,
+            "file": "docs/specs/HR-021-human-resources-solicitud-de-personal-y-visto-bueno-de-rh.spec.json"
+        },
+        {
+            "id": "HR-022",
+            "type": "new",
+            "title": "Salidas de Obra: \"Ya no está en mi Obra\"",
+            "module": "Recursos Humanos",
+            "module_key": "human_resources",
+            "extends": null,
+            "status": "implementado",
+            "archived": false,
+            "file": "docs/specs/HR-022-human-resources-salidas-de-obra-ya-no-esta-en-mi-obra.spec.json"
+        },
+        {
+            "id": "HR-023",
+            "type": "ext-fields",
+            "title": "Incidencias diarias en asistencias",
+            "module": "Recursos Humanos",
+            "module_key": "human_resources",
+            "extends": null,
+            "status": "implementado",
+            "archived": false,
+            "file": "docs/specs/HR-023-human-resources-incidencias-diarias-en-asistencias.spec.json"
+        },
+        {
+            "id": "HR-024",
+            "type": "new",
+            "title": "Captura diaria por Obra, liberación del día, habilitación 24 h y apoyos",
+            "module": "Recursos Humanos",
+            "module_key": "human_resources",
+            "extends": null,
+            "status": "implementado",
+            "archived": false,
+            "file": "docs/specs/HR-024-human-resources-captura-diaria-por-obra-liberacion-del-dia.spec.json"
+        },
+        {
+            "id": "HR-025",
+            "type": "new",
+            "title": "Horas extra: captura del día anterior hasta las 10:00",
+            "module": "Recursos Humanos",
+            "module_key": "human_resources",
+            "extends": null,
+            "status": "implementado",
+            "archived": false,
+            "file": "docs/specs/HR-025-human-resources-horas-extra-captura-del-dia-anterior-hasta-las.spec.json"
+        },
+        {
+            "id": "HR-026",
+            "type": "new",
+            "title": "HE fuera de plazo: solicitud por persona y aprobación de RH",
+            "module": "Recursos Humanos",
+            "module_key": "human_resources",
+            "extends": null,
+            "status": "implementado",
+            "archived": false,
+            "file": "docs/specs/HR-026-human-resources-he-fuera-de-plazo-solicitud-por-persona-y.spec.json"
+        },
+        {
+            "id": "HR-027",
+            "type": "new",
+            "title": "Descansos propuestos por Obra y aprobados por RH",
+            "module": "Recursos Humanos",
+            "module_key": "human_resources",
+            "extends": null,
+            "status": "implementado",
+            "archived": false,
+            "file": "docs/specs/HR-027-human-resources-descansos-propuestos-por-obra-y-aprobados-por-rh.spec.json"
+        },
+        {
+            "id": "HR-028",
+            "type": "ext-fields",
+            "title": "Vacaciones solicitadas desde Obra y aprobación en bloque",
+            "module": "Recursos Humanos",
+            "module_key": "human_resources",
+            "extends": null,
+            "status": "implementado",
+            "archived": false,
+            "file": "docs/specs/HR-028-human-resources-vacaciones-solicitadas-desde-obra-y-aprobacion.spec.json"
+        },
+        {
+            "id": "HR-029",
+            "type": "new",
+            "title": "Correcciones de días cerrados y capturas retroactivas",
+            "module": "Recursos Humanos",
+            "module_key": "human_resources",
+            "extends": null,
+            "status": "implementado",
+            "archived": false,
+            "file": "docs/specs/HR-029-human-resources-correcciones-de-dias-cerrados-y-capturas.spec.json"
+        },
+        {
+            "id": "HR-030",
+            "type": "ext-fields",
+            "title": "Alta en obra con NSS y CURP, activación por RH y fusión de duplicados",
+            "module": "Recursos Humanos",
+            "module_key": "human_resources",
+            "extends": null,
+            "status": "implementado",
+            "archived": false,
+            "file": "docs/specs/HR-030-human-resources-alta-en-obra-con-nss-y-curp-activacion-por-rh-y.spec.json"
+        },
+        {
+            "id": "HR-031",
+            "type": "ext-fields",
+            "title": "DC3 con vigencia y Mis trabajadores para Obra",
+            "module": "Recursos Humanos",
+            "module_key": "human_resources",
+            "extends": null,
+            "status": "aprobado",
+            "archived": false,
+            "file": "docs/specs/HR-031-human-resources-dc3-con-vigencia-y-mis-trabajadores-para-obra.spec.json"
+        },
+        {
+            "id": "HR-032",
+            "type": "ext-rule",
+            "title": "Baja: cierra la asignación y cancela descansos y vacaciones posteriores",
+            "module": "Recursos Humanos",
+            "module_key": "human_resources",
+            "extends": null,
+            "status": "aprobado",
+            "archived": false,
+            "file": "docs/specs/HR-032-human-resources-baja-cierra-la-asignacion-y-cancela-descansos-y.spec.json"
+        },
+        {
+            "id": "HR-033",
+            "type": "ext-action",
+            "title": "Captura general de RH y consulta por Obra",
+            "module": "Recursos Humanos",
+            "module_key": "human_resources",
+            "extends": null,
+            "status": "aprobado",
+            "archived": false,
+            "file": "docs/specs/HR-033-human-resources-captura-general-de-rh-y-consulta-por-obra.spec.json"
+        },
+        {
+            "id": "HR-034",
+            "type": "new",
+            "title": "Incongruencias diarias y controles semanales",
+            "module": "Recursos Humanos",
+            "module_key": "human_resources",
+            "extends": null,
+            "status": "aprobado",
+            "archived": false,
+            "file": "docs/specs/HR-034-human-resources-incongruencias-diarias-y-controles-semanales.spec.json"
+        },
+        {
+            "id": "HR-035",
+            "type": "new",
+            "title": "Captura sin conexión desde el celular",
+            "module": "Recursos Humanos",
+            "module_key": "human_resources",
+            "extends": null,
+            "status": "borrador",
+            "archived": false,
+            "file": "docs/specs/HR-035-human-resources-captura-sin-conexion-desde-el-celular.spec.json"
+        },
+        {
+            "id": "HR-036",
+            "type": "new",
+            "title": "Forma de pago y beneficiarios",
+            "module": "Recursos Humanos",
+            "module_key": "human_resources",
+            "extends": null,
+            "status": "borrador",
+            "archived": false,
+            "file": "docs/specs/HR-036-human-resources-forma-de-pago-y-beneficiarios.spec.json"
+        },
+        {
+            "id": "HR-037",
+            "type": "new",
+            "title": "Préstamos a trabajadores con abonos automáticos",
+            "module": "Recursos Humanos",
+            "module_key": "human_resources",
+            "extends": null,
+            "status": "borrador",
+            "archived": false,
+            "file": "docs/specs/HR-037-human-resources-prestamos-a-trabajadores-con-abonos-automaticos.spec.json"
+        },
+        {
+            "id": "HR-038",
+            "type": "new",
+            "title": "Descuentos fijos (pensión, Infonavit) y caja de ahorro",
+            "module": "Recursos Humanos",
+            "module_key": "human_resources",
+            "extends": null,
+            "status": "borrador",
+            "archived": false,
+            "file": "docs/specs/HR-038-human-resources-descuentos-fijos-pension-infonavit-y-caja-de.spec.json"
+        },
+        {
+            "id": "HR-039",
+            "type": "new",
+            "title": "Nómina por Proyecto: cálculo y revisión de incidencias del Revisor",
+            "module": "Recursos Humanos",
+            "module_key": "human_resources",
+            "extends": null,
+            "status": "borrador",
+            "archived": false,
+            "file": "docs/specs/HR-039-human-resources-nomina-por-proyecto-calculo-y-revision-de.spec.json"
+        },
+        {
+            "id": "HR-040",
+            "type": "ext-action",
+            "title": "Nómina de RH jefe: montos, descuentos, salario final y cierre del Proyecto",
+            "module": "Recursos Humanos",
+            "module_key": "human_resources",
+            "extends": null,
+            "status": "borrador",
+            "archived": false,
+            "file": "docs/specs/HR-040-human-resources-nomina-de-rh-jefe-montos-descuentos-salario.spec.json"
+        },
+        {
+            "id": "HR-041",
+            "type": "ext-fields",
+            "title": "Pago anticipado: pagar hasta un día del periodo",
+            "module": "Recursos Humanos",
+            "module_key": "human_resources",
+            "extends": null,
+            "status": "borrador",
+            "archived": false,
+            "file": "docs/specs/HR-041-human-resources-pago-anticipado-pagar-hasta-un-dia-del-periodo.spec.json"
+        },
+        {
+            "id": "HR-042",
+            "type": "ext-sub",
+            "title": "Ajustes de nómina por cambios en periodos cerrados",
+            "module": "Recursos Humanos",
+            "module_key": "human_resources",
+            "extends": null,
+            "status": "borrador",
+            "archived": false,
+            "file": "docs/specs/HR-042-human-resources-ajustes-de-nomina-por-cambios-en-periodos.spec.json"
+        },
+        {
+            "id": "HR-043",
+            "type": "ext-fields",
+            "title": "Autorización de dispersión por Dirección y Excel para el banco",
+            "module": "Recursos Humanos",
+            "module_key": "human_resources",
+            "extends": null,
+            "status": "borrador",
+            "archived": false,
+            "file": "docs/specs/HR-043-human-resources-autorizacion-de-dispersion-por-direccion-y.spec.json"
+        },
+        {
+            "id": "HR-044",
+            "type": "public",
+            "title": "Por persona: nómina de un periodo persona por persona",
+            "module": "Recursos Humanos",
+            "module_key": "human_resources",
+            "extends": null,
+            "status": "borrador",
+            "archived": false,
+            "file": "docs/specs/HR-044-human-resources-por-persona-nomina-de-un-periodo-persona-por.spec.json"
+        },
+        {
+            "id": "HR-045",
+            "type": "public",
+            "title": "Costos de mano de obra por Gerente, Proyecto y Obra",
+            "module": "Recursos Humanos",
+            "module_key": "human_resources",
+            "extends": null,
+            "status": "borrador",
+            "archived": false,
+            "file": "docs/specs/HR-045-human-resources-costos-de-mano-de-obra-por-gerente-proyecto-y.spec.json"
+        },
+        {
+            "id": "HR-046",
+            "type": "public",
+            "title": "Reporte dinámico de altas y bajas",
+            "module": "Recursos Humanos",
+            "module_key": "human_resources",
+            "extends": null,
+            "status": "aprobado",
+            "archived": false,
+            "file": "docs/specs/HR-046-human-resources-reporte-dinamico-de-altas-y-bajas.spec.json"
+        },
+        {
+            "id": "HR-047",
+            "type": "public",
+            "title": "Bitácora de RH por rol",
+            "module": "Recursos Humanos",
+            "module_key": "human_resources",
+            "extends": null,
+            "status": "aprobado",
+            "archived": false,
+            "file": "docs/specs/HR-047-human-resources-bitacora-de-rh-por-rol.spec.json"
+        },
+        {
+            "id": "HR-048",
+            "type": "public",
+            "title": "Verificación de integridad de nómina",
+            "module": "Recursos Humanos",
+            "module_key": "human_resources",
+            "extends": null,
+            "status": "borrador",
+            "archived": false,
+            "file": "docs/specs/HR-048-human-resources-verificacion-de-integridad-de-nomina.spec.json"
+        },
+        {
+            "id": "HR-049",
+            "type": "ext-rule",
+            "title": "Retiro del RH anterior que no aplica en RH v6",
+            "module": "Recursos Humanos",
+            "module_key": "human_resources",
+            "extends": null,
+            "status": "implementado",
+            "archived": false,
+            "file": "docs/specs/HR-049-human-resources-retiro-del-rh-anterior-que-no-aplica-en-rh-v6.spec.json"
         },
         {
             "id": "HR-002",
@@ -20746,6 +22353,17 @@
             "status": "implementado",
             "archived": true,
             "file": "docs/specs/_archive/HR-007-payments-enlaces-de-pagos-pagados-segun-permisos.spec.json"
+        },
+        {
+            "id": "HR-008",
+            "type": "ext-rule",
+            "title": "Bloqueo de funciones internas para proveedores",
+            "module": "Pagos",
+            "module_key": "payments",
+            "extends": "HR-007",
+            "status": "implementado",
+            "archived": true,
+            "file": "docs/specs/_archive/HR-008-payments-bloqueo-de-funciones-internas-para-proveedores.spec.json"
         },
         {
             "id": "HR-012",
@@ -20835,10 +22453,37 @@
                 ]
             },
             {
+                "module": "human_resources",
+                "name": "Trabajadores",
+                "specs": [
+                    "HR-016",
+                    "HR-018",
+                    "HR-019",
+                    "HR-021",
+                    "HR-022",
+                    "HR-023",
+                    "HR-024",
+                    "HR-025",
+                    "HR-026",
+                    "HR-027",
+                    "HR-028",
+                    "HR-029",
+                    "HR-030",
+                    "HR-049"
+                ]
+            },
+            {
                 "module": "payments",
                 "name": "Alta de facturas",
                 "specs": [
-                    "HR-008"
+                    "HR-015"
+                ]
+            },
+            {
+                "module": "project_works",
+                "name": "Project Works",
+                "specs": [
+                    "HR-017"
                 ]
             },
             {
@@ -20867,6 +22512,26 @@
     "warnings": [
         {
             "code": "table_missing",
+            "subject": "AttendanceBulkCapture",
+            "message": "La tabla `attendance_bulk_captures` no existe. ¿Faltan migraciones por correr?"
+        },
+        {
+            "code": "table_missing",
+            "subject": "AttendanceCorrection",
+            "message": "La tabla `attendance_corrections` no existe. ¿Faltan migraciones por correr?"
+        },
+        {
+            "code": "table_missing",
+            "subject": "AttendanceDayRelease",
+            "message": "La tabla `attendance_day_releases` no existe. ¿Faltan migraciones por correr?"
+        },
+        {
+            "code": "table_missing",
+            "subject": "AttendanceUnlock",
+            "message": "La tabla `attendance_unlocks` no existe. ¿Faltan migraciones por correr?"
+        },
+        {
+            "code": "table_missing",
             "subject": "Incentive",
             "message": "La tabla `incentives` no existe. ¿Faltan migraciones por correr?"
         },
@@ -20877,13 +22542,8 @@
         },
         {
             "code": "table_missing",
-            "subject": "PayrollLine",
-            "message": "La tabla `payroll_lines` no existe. ¿Faltan migraciones por correr?"
-        },
-        {
-            "code": "table_missing",
-            "subject": "PayrollLineExtraPayment",
-            "message": "La tabla `payroll_line_extra_payments` no existe. ¿Faltan migraciones por correr?"
+            "subject": "OvertimeDayRelease",
+            "message": "La tabla `overtime_day_releases` no existe. ¿Faltan migraciones por correr?"
         },
         {
             "code": "table_missing",
@@ -20892,13 +22552,23 @@
         },
         {
             "code": "table_missing",
-            "subject": "PieceworkDailyAmount",
-            "message": "La tabla `piecework_daily_amounts` no existe. ¿Faltan migraciones por correr?"
+            "subject": "PayrollSetting",
+            "message": "La tabla `payroll_settings` no existe. ¿Faltan migraciones por correr?"
         },
         {
             "code": "table_missing",
-            "subject": "PieceworkWeeklyEntry",
-            "message": "La tabla `piecework_weekly_entries` no existe. ¿Faltan migraciones por correr?"
+            "subject": "RestRequest",
+            "message": "La tabla `rest_requests` no existe. ¿Faltan migraciones por correr?"
+        },
+        {
+            "code": "table_missing",
+            "subject": "StaffRequest",
+            "message": "La tabla `staff_requests` no existe. ¿Faltan migraciones por correr?"
+        },
+        {
+            "code": "table_missing",
+            "subject": "StaffRequestLine",
+            "message": "La tabla `staff_request_lines` no existe. ¿Faltan migraciones por correr?"
         },
         {
             "code": "relation_without_return_type",
@@ -20937,8 +22607,28 @@
         },
         {
             "code": "table_missing",
+            "subject": "WorkerAssignment",
+            "message": "La tabla `worker_assignments` no existe. ¿Faltan migraciones por correr?"
+        },
+        {
+            "code": "table_missing",
             "subject": "WorkerGroupMember",
             "message": "La tabla `worker_group_members` no existe. ¿Faltan migraciones por correr?"
+        },
+        {
+            "code": "table_missing",
+            "subject": "WorkerOvertime",
+            "message": "La tabla `worker_overtimes` no existe. ¿Faltan migraciones por correr?"
+        },
+        {
+            "code": "table_missing",
+            "subject": "WorkerReleaseRequest",
+            "message": "La tabla `worker_release_requests` no existe. ¿Faltan migraciones por correr?"
+        },
+        {
+            "code": "table_missing",
+            "subject": "WorkerSupport",
+            "message": "La tabla `worker_supports` no existe. ¿Faltan migraciones por correr?"
         },
         {
             "code": "table_missing",
