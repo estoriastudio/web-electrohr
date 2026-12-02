@@ -1,0 +1,309 @@
+{
+  "version": 3,
+  "type": "ext-rule",
+  "variant": "crud",
+  "meta": {
+    "id": "HR-032",
+    "title": "Baja: cierra la asignación y cancela descansos y vacaciones posteriores",
+    "module": "Recursos Humanos",
+    "module_key": "human_resources",
+    "extends": "",
+    "author": "Jorge Peña",
+    "reviewers": "",
+    "status": "aprobado",
+    "branch": "",
+    "created": "2026-12-01",
+    "implemented": ""
+  },
+  "v": {
+    "goal": "Que registrar una baja deje todo en orden: la asignación se cierra en la fecha de baja, los descansos y vacaciones posteriores se cancelan o recortan, y la caja de ahorro se devuelve en la nómina de ese periodo. Si la baja fue un error, cancelarla restaura la asignación.",
+    "flow": "",
+    "prefix": "",
+    "middleware": "",
+    "search": "",
+    "uploads": false,
+    "disk": "public",
+    "uploads_notes": "",
+    "uploads_on_replace": "delete",
+    "uploads_on_delete": "keep",
+    "uploads_existing": "none",
+    "uploads_move": "",
+    "import_cfg": "",
+    "uri": "",
+    "route_name": "",
+    "interactive": false,
+    "cache": false,
+    "cache_ttl": "",
+    "seo": true,
+    "seo_notes": "",
+    "access": "public",
+    "location": "page",
+    "roles": "",
+    "host_view": "index",
+    "position": "",
+    "follow_filters": true,
+    "export_excel": false,
+    "export_pdf": false,
+    "target_ref": {
+      "key": "human_resources",
+      "name": "Trabajadores",
+      "controllers": [
+        "WorkerController",
+        "WorkerFileController",
+        "WorkerDc3Controller",
+        "WorkerTerminationController",
+        "WorkerGroupController",
+        "WorkerAttendanceController",
+        "IncentiveController",
+        "WorkerVacationController",
+        "PositionCategoryController",
+        "PayrollPeriodController",
+        "PayrollLineController",
+        "PayrollCostReportController",
+        "PayrollFieldReportController",
+        "PieceworkWeeklyEntryController"
+      ],
+      "models": [
+        {
+          "name": "Worker",
+          "table": "workers",
+          "file": "app/Models/Worker.php"
+        },
+        {
+          "name": "WorkerFile",
+          "table": "worker_files",
+          "file": "app/Models/WorkerFile.php"
+        },
+        {
+          "name": "WorkerDc3",
+          "table": "worker_dc3s",
+          "file": "app/Models/WorkerDc3.php"
+        },
+        {
+          "name": "WorkerTermination",
+          "table": "worker_terminations",
+          "file": "app/Models/WorkerTermination.php"
+        },
+        {
+          "name": "WorkerGroup",
+          "table": "worker_groups",
+          "file": "app/Models/WorkerGroup.php"
+        },
+        {
+          "name": "WorkerAttendance",
+          "table": "worker_attendances",
+          "file": "app/Models/WorkerAttendance.php"
+        },
+        {
+          "name": "Incentive",
+          "table": "incentives",
+          "file": "app/Models/Incentive.php"
+        },
+        {
+          "name": "WorkerVacation",
+          "table": "worker_vacations",
+          "file": "app/Models/WorkerVacation.php"
+        },
+        {
+          "name": "PositionCategory",
+          "table": "position_categories",
+          "file": "app/Models/PositionCategory.php"
+        },
+        {
+          "name": "PayrollPeriod",
+          "table": "payroll_periods",
+          "file": "app/Models/PayrollPeriod.php"
+        },
+        {
+          "name": "PayrollLine",
+          "table": "payroll_lines",
+          "file": "app/Models/PayrollLine.php"
+        },
+        {
+          "name": "PieceworkWeeklyEntry",
+          "table": "piecework_weekly_entries",
+          "file": "app/Models/PieceworkWeeklyEntry.php"
+        },
+        {
+          "name": "PayrollLineExtraPayment",
+          "table": "payroll_line_extra_payments",
+          "file": "app/Models/PayrollLineExtraPayment.php"
+        },
+        {
+          "name": "PieceworkDailyAmount",
+          "table": "piecework_daily_amounts",
+          "file": "app/Models/PieceworkDailyAmount.php"
+        }
+      ]
+    },
+    "current": "`WorkerTerminationService::terminate()` crea la baja (tipo, motivo, fecha, Obra, cargo, sueldo) y pone status terminated. No toca cuadrilla, asignación, descansos ni vacaciones. \"Reactivar\" regresa a active.",
+    "uses_livewire": false,
+    "table": "",
+    "strategy": "nullable",
+    "backfill": "",
+    "impact": {
+      "validation": true,
+      "forms": true,
+      "index": true,
+      "filters": false,
+      "show": true,
+      "import_export": false
+    },
+    "controller": "",
+    "method": "",
+    "verb": "POST",
+    "action_uri": "",
+    "action_route": "",
+    "who": "",
+    "input": "",
+    "response": "redirect",
+    "trigger": "",
+    "notify": true,
+    "notify_data": "",
+    "rule_current": "La baja solo cambia el estatus del trabajador.",
+    "rule_new": "La baja (alta manual, importación o desde una Salida de Obra) cierra la asignación vigente, cancela o recorta lo posterior a la fecha y marca la devolución de la caja de ahorro. \"Reactivar\" se separa en dos acciones: Cancelar baja (registrada por error), que restaura la asignación, y Recontratar, que no la restaura.",
+    "historic": "Las bajas existentes no se recalculan.",
+    "enforce": "service",
+    "parent": "",
+    "nesting": "shallow",
+    "placement": "tab",
+    "child_render": "blade",
+    "child_ops": {
+      "create": true,
+      "edit": true,
+      "delete": true,
+      "show": false
+    }
+  },
+  "models": [
+    {
+      "name": "",
+      "table": "",
+      "auditable": true,
+      "soft_deletes": false,
+      "fields": [
+        {
+          "name": "",
+          "type": "",
+          "nullable": false,
+          "extra": ""
+        }
+      ],
+      "relations": [
+        {
+          "kind": "belongsTo",
+          "model": "",
+          "key": ""
+        }
+      ]
+    }
+  ],
+  "newFields": [
+    {
+      "action": "add",
+      "name": "",
+      "type": "",
+      "nullable": false,
+      "where": "",
+      "extra": ""
+    }
+  ],
+  "views": [
+    {
+      "name": "index",
+      "render": "blade",
+      "behavior": "Listado con búsqueda. Crear vía modal."
+    },
+    {
+      "name": "show",
+      "render": "blade",
+      "behavior": "Detalle del registro."
+    },
+    {
+      "name": "edit",
+      "render": "blade",
+      "behavior": "Formulario de edición."
+    }
+  ],
+  "statuses": [
+    {
+      "value": "",
+      "label": "",
+      "to": ""
+    }
+  ],
+  "sources": [
+    {
+      "model": "",
+      "filter": "",
+      "fields": ""
+    }
+  ],
+  "indicators": [
+    {
+      "name": "",
+      "calc": "",
+      "group": "",
+      "period": "",
+      "show": ""
+    }
+  ],
+  "filters": [
+    {
+      "filter": "",
+      "default": ""
+    }
+  ],
+  "files": [
+    "app/Services/WorkerTerminationService.php",
+    "app/Http/Controllers/WorkerTerminationController.php",
+    "controller de Salidas de Obra de HR-022 (llamada a terminate())",
+    "app/Http/Controllers/WorkerController.php (reactivate, importTerminations)"
+  ],
+  "keep": [
+    "Campos y pantallas de bajas.",
+    "Importación de bajas."
+  ],
+  "risks": [
+    "Una baja con fecha anterior a días capturados dejaría captura fuera de asignación: se bloquea."
+  ],
+  "cases": [
+    "Baja de un trabajador con descanso aprobado el 20/09, vacaciones del 01 al 02/10 y caja de ahorro, con fecha 17/09: el descanso queda \"Cancelado por baja\", las vacaciones \"Cancelada\" y su caja aparece como \"Devolución por baja\" en la nómina 11–17/09 (D6-25).",
+    "Vacaciones del 15 al 19 y baja el 17: se recortan al 17.",
+    "Baja con fecha 14/09 de alguien con captura hasta el 15/09: \"Tiene días capturados hasta el 15/09; la baja no puede ser anterior.\""
+  ],
+  "rules": [
+    "Contexto adicional obligatorio: leer docs/rh-v6-plan-de-specs.md (glosario prototipo → ERP y orden de los specs RH v6), docs/roles-permissions-matrix.md y database/data/access_matrix.php, y los specs HR-019, HR-027, HR-028 y HR-038. La referencia funcional es el prototipo RH v6 (js/rules.js); cada regla cita la función que la describe.",
+    "Un solo método: `WorkerTerminationService::terminate()` hace todo lo de este spec (cerrar la asignación, cancelar o recortar descansos y vacaciones, marcar la devolución de caja). El método `terminateAndCloseAssignment()` que agregó HR-022 se elimina y \"Registrar baja…\" de Salidas de Obra, la baja manual y la importación de bajas llaman a `terminate()`.",
+    "La fecha de baja no puede ser anterior al último día capturado de la persona (prototipo: `registerTermination`).",
+    "La asignación vigente se cierra con end_date = fecha de baja (o su inicio si la baja es anterior) y closed_reason \"Baja ({motivo})\". status terminated (prototipo: `processTermination`).",
+    "Descansos pendientes o aprobados con días después de la baja: si quedan días ≤ baja en uno aprobado, se recortan approved_dates; si no, status cancelled con resolution \"Cancelado por baja al dd/mm\" (prototipo: `cancelAfterBaja`).",
+    "Vacaciones solicitadas o aprobadas que terminan después de la baja: si empiezan después, cancelled; si no, end_date = fecha de baja y total_days recalculado.",
+    "Dos acciones en el perfil de un trabajador dado de baja, en lugar de \"Reactivar\" (decisión del equipo 2026-12-01; el prototipo solo tiene la baja registrada por error y no tiene recontratación): \"Cancelar baja (registrada por error)\" y \"Recontratar\". Ambas piden motivo y `hr_terminations.create`.",
+    "Cancelar baja (registrada por error): solo si la fecha de baja cae en el periodo de nómina en curso o en el anterior. Pasa a active y, si la última asignación se cerró por esa baja y no hay otra posterior, se restaura (end_date null). Lo cancelado no regresa: se vuelve a solicitar. Aviso a RH: \"Baja cancelada: {nombre}. Revisa sus días sin captura.\" (prototipo: `processTerminationCancel`, rules.js:465-481). Fuera de ese plazo el botón no aparece y queda solo Recontratar.",
+    "Recontratar: pasa a active sin asignación (aparece en \"Sin asignación\" e Incongruencias) y se asigna por Solicitud de personal o por \"Asignar…\" (HR-019, HR-021). No restaura la asignación anterior ni lo cancelado. La ruta actual `workers.reactivate` pasa a ser Recontratar; Cancelar baja es una ruta POST nueva `workers.cancel-termination`.",
+    "Las salidas de Obra pendientes de la persona quedan \"Ya se movió por otra vía\" (HR-022)."
+  ],
+  "validations": [
+    {
+      "field": "",
+      "rule": ""
+    }
+  ],
+  "questions": [
+    {
+      "q": "¿\"Reactivar\" siempre significa que la baja fue un error (restaura la asignación), o también se usa para recontratar a alguien meses después? En ese caso debería ir por Solicitud de personal.",
+      "a": "Se separa en dos acciones (decisión del equipo 2026-12-01): Cancelar baja, que restaura como el prototipo solo si la baja es del periodo en curso o el anterior, y Recontratar, que deja a la persona sin asignación para asignarla por Solicitud de personal."
+    }
+  ],
+  "exceptions": [
+    ""
+  ],
+  "oosOff": [],
+  "oosCustom": [],
+  "docsOff": [
+    "docs/purchase-order-payment-health-flow.md",
+    "docs/supplier-account-statement.md",
+    "docs/checklist-de-hitos-autorizacion-de-pagos.md"
+  ]
+}

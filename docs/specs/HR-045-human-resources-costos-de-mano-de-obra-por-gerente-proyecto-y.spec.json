@@ -1,0 +1,272 @@
+{
+  "version": 3,
+  "type": "public",
+  "variant": "crud",
+  "meta": {
+    "id": "HR-045",
+    "title": "Costos de mano de obra por Gerente, Proyecto y Obra",
+    "module": "Recursos Humanos",
+    "module_key": "human_resources",
+    "extends": "",
+    "author": "Jorge Peña",
+    "reviewers": "",
+    "status": "borrador",
+    "branch": "",
+    "created": "2026-12-01",
+    "implemented": ""
+  },
+  "v": {
+    "goal": "Cuánto cuesta la mano de obra de cada Obra en un rango de periodos, agrupado por Gerente, Proyecto u Obra. El costo de un día va a la Obra donde se registró, salvo la parte que se prestó como apoyo a otra Obra; las HE van a donde se trabajaron; el incentivo se reparte como los días; ajustes y diferencias van a la Obra de la persona. Los descuentos no son costo.",
+    "flow": "1. Rango de periodos (desde, hasta), agrupar por Gerente, Proyecto u Obra; filtros Gerente, Proyecto y Obra.\n2. Tabla ordenable: personal, días pagados, costo propio, apoyos recibidos y enviados, HE, incentivo, ajustes, diferencia y total.\n3. Exporta CSV.",
+    "prefix": "",
+    "middleware": "auth + permission:hr_reports.view",
+    "search": "",
+    "uploads": false,
+    "disk": "public",
+    "uploads_notes": "",
+    "uploads_on_replace": "delete",
+    "uploads_on_delete": "keep",
+    "uploads_existing": "none",
+    "uploads_move": "",
+    "import_cfg": "",
+    "uri": "/human_resources/payroll/costs",
+    "route_name": "human_resources.payroll.costs",
+    "interactive": true,
+    "cache": false,
+    "cache_ttl": "",
+    "seo": true,
+    "seo_notes": "",
+    "access": "admin",
+    "location": "page",
+    "roles": "RH jefe, Dirección y admin (`hr_reports.view` y `hr_amounts.view`)",
+    "host_view": "index",
+    "position": "",
+    "follow_filters": true,
+    "export_excel": false,
+    "export_pdf": false,
+    "target_ref": null,
+    "current": "",
+    "uses_livewire": false,
+    "table": "",
+    "strategy": "nullable",
+    "backfill": "",
+    "impact": {
+      "validation": true,
+      "forms": true,
+      "index": true,
+      "filters": false,
+      "show": true,
+      "import_export": false
+    },
+    "controller": "",
+    "method": "",
+    "verb": "POST",
+    "action_uri": "",
+    "action_route": "",
+    "who": "",
+    "input": "",
+    "response": "redirect",
+    "trigger": "",
+    "notify": true,
+    "notify_data": "",
+    "rule_current": "",
+    "rule_new": "",
+    "historic": "",
+    "enforce": "controller",
+    "parent": "",
+    "nesting": "shallow",
+    "placement": "tab",
+    "child_render": "blade",
+    "child_ops": {
+      "create": true,
+      "edit": true,
+      "delete": true,
+      "show": false
+    }
+  },
+  "models": [
+    {
+      "name": "",
+      "table": "",
+      "auditable": true,
+      "soft_deletes": false,
+      "fields": [
+        {
+          "name": "",
+          "type": "",
+          "nullable": false,
+          "extra": ""
+        }
+      ],
+      "relations": [
+        {
+          "kind": "belongsTo",
+          "model": "",
+          "key": ""
+        }
+      ]
+    }
+  ],
+  "newFields": [
+    {
+      "action": "add",
+      "name": "",
+      "type": "",
+      "nullable": false,
+      "where": "",
+      "extra": ""
+    }
+  ],
+  "views": [
+    {
+      "name": "index",
+      "render": "blade",
+      "behavior": "Listado con búsqueda. Crear vía modal."
+    },
+    {
+      "name": "show",
+      "render": "blade",
+      "behavior": "Detalle del registro."
+    },
+    {
+      "name": "edit",
+      "render": "blade",
+      "behavior": "Formulario de edición."
+    }
+  ],
+  "statuses": [
+    {
+      "value": "",
+      "label": "",
+      "to": ""
+    }
+  ],
+  "sources": [
+    {
+      "model": "PayrollProject / PayrollEntry",
+      "filter": "Periodos del rango; filas congeladas o en vivo (HR-039)",
+      "fields": "Días con su Obra e importe, HE por Obra de cargo, incentivo, ajustes, diferencia"
+    },
+    {
+      "model": "WorkerSupport",
+      "filter": "Días del rango",
+      "fields": "Obra origen, Obra destino, fracción"
+    },
+    {
+      "model": "Project / ProjectWork",
+      "filter": "Todas, incluida la Oficina, que se marca \"Indirecto\" (prototipo costs.js:64 y 133)",
+      "fields": "Nombre, Gerente"
+    }
+  ],
+  "indicators": [
+    {
+      "name": "Costo propio",
+      "calc": "Suma del importe de los días registrados en la Obra menos la parte movida por apoyos (medio día 50 %, día completo 100 %)",
+      "group": "Obra / Proyecto / Gerente",
+      "period": "Rango de periodos",
+      "show": "Columna"
+    },
+    {
+      "name": "Apoyos recibidos / enviados",
+      "calc": "Parte del importe del día que un apoyo mueve de la Obra origen a la destino",
+      "group": "Obra",
+      "period": "Rango",
+      "show": "Columnas"
+    },
+    {
+      "name": "HE",
+      "calc": "Importe de HE de la fila repartido por las horas cargadas a cada Obra (charge_project_work_id)",
+      "group": "Obra",
+      "period": "Rango",
+      "show": "Columna"
+    },
+    {
+      "name": "Incentivo",
+      "calc": "Importe del incentivo repartido en proporción al costo de días de cada Obra",
+      "group": "Obra",
+      "period": "Rango",
+      "show": "Columna"
+    },
+    {
+      "name": "Ajustes y diferencia",
+      "calc": "Ajustes del periodo y salario final − propuesto, a la Obra de la fila",
+      "group": "Obra",
+      "period": "Rango",
+      "show": "Columnas"
+    },
+    {
+      "name": "Personal",
+      "calc": "Personas distintas con algún día pagado en la Obra",
+      "group": "Obra / Proyecto / Gerente",
+      "period": "Rango",
+      "show": "Columna"
+    },
+    {
+      "name": "Total",
+      "calc": "Costo propio + apoyos recibidos + HE + incentivo + ajustes + diferencia",
+      "group": "Obra / Proyecto / Gerente",
+      "period": "Rango",
+      "show": "Columna"
+    }
+  ],
+  "filters": [
+    {
+      "filter": "Desde (periodo)",
+      "default": "El último periodo terminado (prototipo costs.js:78)"
+    },
+    {
+      "filter": "Hasta (periodo)",
+      "default": "El mismo periodo"
+    },
+    {
+      "filter": "Agrupar por",
+      "default": "Proyecto"
+    },
+    {
+      "filter": "Gerente / Proyecto / Obra",
+      "default": "Todos"
+    }
+  ],
+  "files": [
+    ""
+  ],
+  "keep": [
+    ""
+  ],
+  "risks": [
+    ""
+  ],
+  "cases": [
+    "El apoyo de medio día del 15/09 de un operador de Línea de transmisión a Subestación pasa la mitad del costo de ese día de Línea de transmisión a Subestación (D6-31).",
+    "Agrupado por Gerente, el personal de cada Gerente cuadra con la gente asignada a las Obras de sus Proyectos (D6-31).",
+    "Los descuentos (préstamo, pensión, Infonavit, caja) no cambian el costo."
+  ],
+  "rules": [
+    "Contexto adicional obligatorio: leer docs/rh-v6-plan-de-specs.md (glosario prototipo → ERP y orden de los specs RH v6), docs/roles-permissions-matrix.md y database/data/access_matrix.php, y los specs HR-016, HR-024 y HR-039. La referencia funcional es el prototipo RH v6 (js/rules.js); cada regla cita la función que la describe.",
+    "Reparto según el prototipo (`siteCosts`).",
+    "Es el único reporte de costos: los anteriores (\"Costo por obra\" y \"Costo por cuadrilla\") los retiró HR-049 (decisión del equipo 2026-12-01).",
+    "Con 7 semanas de captura y 300 personas la vista responde en menos de medio segundo (D6-37): las filas se calculan una vez por periodo y se agregan."
+  ],
+  "validations": [
+    {
+      "field": "",
+      "rule": ""
+    }
+  ],
+  "questions": [
+    {
+      "q": "¿Este reporte sustituye a \"Costo por obra\" y \"Costo por cuadrilla\" actuales (PayrollCostReportController) o conviven?",
+      "a": "Los sustituye: los retira HR-049 y solo aplica la lógica nueva (decisión del equipo 2026-12-01). El prototipo tiene una sola ventana de Costos."
+    }
+  ],
+  "exceptions": [
+    ""
+  ],
+  "oosOff": [],
+  "oosCustom": [],
+  "docsOff": [
+    "docs/purchase-order-payment-health-flow.md",
+    "docs/supplier-account-statement.md",
+    "docs/checklist-de-hitos-autorizacion-de-pagos.md"
+  ]
+}

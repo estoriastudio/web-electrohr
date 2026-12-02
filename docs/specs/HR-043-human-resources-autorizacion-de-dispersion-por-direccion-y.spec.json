@@ -1,0 +1,339 @@
+{
+  "version": 3,
+  "type": "ext-fields",
+  "variant": "crud",
+  "meta": {
+    "id": "HR-043",
+    "title": "Autorización de dispersión por Dirección y Excel para el banco",
+    "module": "Recursos Humanos",
+    "module_key": "human_resources",
+    "extends": "",
+    "author": "Jorge Peña",
+    "reviewers": "",
+    "status": "borrador",
+    "branch": "",
+    "created": "2026-12-01",
+    "implemented": ""
+  },
+  "v": {
+    "goal": "Que Dirección autorice la dispersión de la semana viendo lo que importa (totales por Proyecto y por Gerente, comparación con las 4 semanas anteriores, cambios de RH después de la revisión y préstamos que se dispersan), devuelva un Proyecto a RH jefe con comentario si algo no cuadra, y al autorizar descargue el Excel para el banco con Nombre, Importe y Cuenta (y una hoja aparte para efectivo). Lo autorizado queda congelado: el Excel se puede volver a descargar igual aunque después cambie la forma de pago de alguien.",
+    "flow": "",
+    "prefix": "",
+    "middleware": "",
+    "search": "",
+    "uploads": false,
+    "disk": "public",
+    "uploads_notes": "",
+    "uploads_on_replace": "delete",
+    "uploads_on_delete": "keep",
+    "uploads_existing": "none",
+    "uploads_move": "",
+    "import_cfg": "",
+    "uri": "",
+    "route_name": "",
+    "interactive": false,
+    "cache": false,
+    "cache_ttl": "",
+    "seo": true,
+    "seo_notes": "",
+    "access": "public",
+    "location": "page",
+    "roles": "",
+    "host_view": "index",
+    "position": "",
+    "follow_filters": true,
+    "export_excel": false,
+    "export_pdf": false,
+    "target_ref": {
+      "key": "human_resources",
+      "name": "Trabajadores",
+      "controllers": [
+        "WorkerController",
+        "WorkerFileController",
+        "WorkerDc3Controller",
+        "WorkerTerminationController",
+        "WorkerGroupController",
+        "WorkerAttendanceController",
+        "IncentiveController",
+        "WorkerVacationController",
+        "PositionCategoryController",
+        "PayrollPeriodController",
+        "PayrollLineController",
+        "PayrollCostReportController",
+        "PayrollFieldReportController",
+        "PieceworkWeeklyEntryController"
+      ],
+      "models": [
+        {
+          "name": "Worker",
+          "table": "workers",
+          "file": "app/Models/Worker.php"
+        },
+        {
+          "name": "WorkerFile",
+          "table": "worker_files",
+          "file": "app/Models/WorkerFile.php"
+        },
+        {
+          "name": "WorkerDc3",
+          "table": "worker_dc3s",
+          "file": "app/Models/WorkerDc3.php"
+        },
+        {
+          "name": "WorkerTermination",
+          "table": "worker_terminations",
+          "file": "app/Models/WorkerTermination.php"
+        },
+        {
+          "name": "WorkerGroup",
+          "table": "worker_groups",
+          "file": "app/Models/WorkerGroup.php"
+        },
+        {
+          "name": "WorkerAttendance",
+          "table": "worker_attendances",
+          "file": "app/Models/WorkerAttendance.php"
+        },
+        {
+          "name": "Incentive",
+          "table": "incentives",
+          "file": "app/Models/Incentive.php"
+        },
+        {
+          "name": "WorkerVacation",
+          "table": "worker_vacations",
+          "file": "app/Models/WorkerVacation.php"
+        },
+        {
+          "name": "PositionCategory",
+          "table": "position_categories",
+          "file": "app/Models/PositionCategory.php"
+        },
+        {
+          "name": "PayrollPeriod",
+          "table": "payroll_periods",
+          "file": "app/Models/PayrollPeriod.php"
+        },
+        {
+          "name": "PayrollLine",
+          "table": "payroll_lines",
+          "file": "app/Models/PayrollLine.php"
+        },
+        {
+          "name": "PieceworkWeeklyEntry",
+          "table": "piecework_weekly_entries",
+          "file": "app/Models/PieceworkWeeklyEntry.php"
+        },
+        {
+          "name": "PayrollLineExtraPayment",
+          "table": "payroll_line_extra_payments",
+          "file": "app/Models/PayrollLineExtraPayment.php"
+        },
+        {
+          "name": "PieceworkDailyAmount",
+          "table": "piecework_daily_amounts",
+          "file": "app/Models/PieceworkDailyAmount.php"
+        }
+      ]
+    },
+    "current": "payroll_periods tiene status open, closed, authorized y paid; Dirección autoriza con `hr_payroll.authorize` (Fase 4, guarda authorized_by y authorized_at) y RH marca pagada. Después de HR-049 ya no hay botón \"Cerrar periodo\" y, con HR-039 y HR-040, los periodos se crean solos y se cierran por Proyecto. La Bandeja de Dirección lista nóminas cerradas por autorizar. No hay Excel de dispersión ni detalle de cambios.",
+    "uses_livewire": false,
+    "table": "payroll_periods",
+    "strategy": "nullable",
+    "backfill": "",
+    "impact": {
+      "validation": false,
+      "forms": false,
+      "index": true,
+      "filters": false,
+      "show": true,
+      "import_export": true
+    },
+    "controller": "",
+    "method": "",
+    "verb": "POST",
+    "action_uri": "",
+    "action_route": "",
+    "who": "",
+    "input": "",
+    "response": "redirect",
+    "trigger": "",
+    "notify": true,
+    "notify_data": "",
+    "rule_current": "",
+    "rule_new": "",
+    "historic": "",
+    "enforce": "controller",
+    "parent": "",
+    "nesting": "shallow",
+    "placement": "tab",
+    "child_render": "blade",
+    "child_ops": {
+      "create": true,
+      "edit": true,
+      "delete": true,
+      "show": false
+    }
+  },
+  "models": [
+    {
+      "name": "",
+      "table": "",
+      "auditable": true,
+      "soft_deletes": false,
+      "fields": [
+        {
+          "name": "",
+          "type": "",
+          "nullable": false,
+          "extra": ""
+        }
+      ],
+      "relations": [
+        {
+          "kind": "belongsTo",
+          "model": "",
+          "key": ""
+        }
+      ]
+    }
+  ],
+  "newFields": [
+    {
+      "action": "add",
+      "name": "authorized_amount",
+      "type": "decimal(10,2)",
+      "nullable": true,
+      "where": "",
+      "extra": "Suma de los Proyectos cerrados al autorizar."
+    },
+    {
+      "action": "add",
+      "name": "loans_amount",
+      "type": "decimal(10,2)",
+      "nullable": true,
+      "where": "",
+      "extra": "Préstamos que se dispersan en el periodo."
+    },
+    {
+      "action": "add",
+      "name": "dispersion",
+      "type": "json",
+      "nullable": true,
+      "where": "",
+      "extra": "Líneas congeladas al autorizar: bank [{worker_id, name, account, amount, concept}], cash [...], problems [... con motivo]."
+    },
+    {
+      "action": "add",
+      "name": "dispersion_checksum",
+      "type": "string",
+      "nullable": true,
+      "where": "",
+      "extra": "Suma de verificación de las líneas (cantidad + importes + cuentas)."
+    }
+  ],
+  "views": [
+    {
+      "name": "index",
+      "render": "blade",
+      "behavior": "Listado con búsqueda. Crear vía modal."
+    },
+    {
+      "name": "show",
+      "render": "blade",
+      "behavior": "Detalle del registro."
+    },
+    {
+      "name": "edit",
+      "render": "blade",
+      "behavior": "Formulario de edición."
+    }
+  ],
+  "statuses": [
+    {
+      "value": "",
+      "label": "",
+      "to": ""
+    }
+  ],
+  "sources": [
+    {
+      "model": "",
+      "filter": "",
+      "fields": ""
+    }
+  ],
+  "indicators": [
+    {
+      "name": "",
+      "calc": "",
+      "group": "",
+      "period": "",
+      "show": ""
+    }
+  ],
+  "filters": [
+    {
+      "filter": "",
+      "default": ""
+    }
+  ],
+  "files": [
+    "database/migrations/xxxx_add_dispersion_to_payroll_periods.php",
+    "app/Models/PayrollPeriod.php",
+    "app/Http/Controllers/PayrollPeriodController.php (authorizePayroll, vista de autorización, exportaciones)",
+    "app/Exports/PayrollDispersionExport.php (nuevo, maatwebsite/excel)",
+    "resources/views/human_resources/payroll-periods/authorization.blade.php",
+    "app/Http/Controllers/DirectionInboxController.php (enlace)",
+    "app/Http/Controllers/WorkerController.php (recibos)"
+  ],
+  "keep": [
+    "Los estatus del periodo y \"Marcar como pagada\" (RH) después de autorizar.",
+    "Dirección y admin autorizan con `hr_payroll.authorize`.",
+    "La Bandeja de Dirección sigue listando las nóminas por autorizar."
+  ],
+  "risks": [
+    "Autorizar con una persona sin forma de pago: su línea va a \"problemas\", no se pierde; el resumen lo muestra antes de confirmar."
+  ],
+  "cases": [
+    ""
+  ],
+  "rules": [
+    "Contexto adicional obligatorio: leer docs/rh-v6-plan-de-specs.md (glosario prototipo → ERP y orden de los specs RH v6), docs/roles-permissions-matrix.md y database/data/access_matrix.php, y los specs HR-016, HR-036, HR-037, HR-039, HR-040, HR-041 y HR-042. La referencia funcional es el prototipo RH v6 (js/rules.js); cada regla cita la función que la describe.",
+    "Pantalla \"Autorización de dispersión\" (Dirección y admin; RH jefe en solo lectura): abre en el periodo más antiguo sin autorizar (D6-33). Muestra por Proyecto estatus (\"En revisión del Revisor\", \"Revisado: con RH jefe\", \"Cerrado por RH\" con quién y cuándo, \"Devuelto a RH jefe\" con el comentario), personas, Obras revisadas, propuesto, diferencia y total; totales por Gerente; comparación con las 4 semanas anteriores (variación en % y en rojo si es 10 % o más; solo con periodos de este flujo: un periodo sin datos se muestra \"—\", como el prototipo cuando no hay histórico, approval.js:18-31); \"Cambios después de la revisión\" (HR-039); \"Préstamos que se dispersan este periodo\" (persona, a quién, cuenta, importe); aviso de pago anticipado (HR-041).",
+    "Devolver Proyecto (Dirección, comentario obligatorio): reabre el Proyecto como en HR-040 (reversas incluidas) y guarda returned_*. RH jefe lo cierra de nuevo.",
+    "Estatus del periodo con el flujo nuevo (prototipo `periodSummary`: se autoriza cuando todos los Proyectos con gente están cerrados por RH): `payroll_periods.status` pasa solo a closed cuando todos sus Proyectos con gente quedan cerrados (HR-040) y regresa a open si uno se reabre o Dirección lo devuelve. El botón manual \"Cerrar periodo\" ya no existe (lo retiró HR-049). Así la Bandeja de Dirección sigue listando las nóminas cerradas por autorizar.",
+    "\"Autorizar dispersión\" se habilita solo si todos los Proyectos con gente están cerrados por RH y todas sus Obras revisadas; si no, el botón está deshabilitado con su razón (ej. \"Proyecto Microsoft devuelto a RH jefe\") (prototipo: `periodSummary`).",
+    "Al autorizar (prototipo: `authorizePeriod`, `dispersionRows`, V6.12): por persona con salario final positivo (sumado entre Proyectos) una línea según su forma de pago (HR-036): efectivo → hoja Efectivo; sin forma de pago o sin cuenta → problemas con su motivo; las demás → banco. Un salario final negativo va a problemas. Por cada préstamo del periodo, una línea \"Préstamo {id}\" con el mismo criterio. Se guardan dispersion, dispersion_checksum, authorized_amount, loans_amount, status authorized y authorized_*.",
+    "Excel de dispersión (maatwebsite/excel): hoja \"Dispersión\" con Nombre (titular de la cuenta), Importe y Cuenta completa; hoja \"Efectivo\" con Nombre, Importe y Concepto si hay efectivo. Se genera siempre desde dispersion congelada. Banco + efectivo + problemas = autorizado + préstamos (D6-33).",
+    "Exportaciones CSV: \"Resumen de autorización\" (Periodo, Proyecto, Gerente, Estatus, Trabajadores, Obras revisadas, Salario propuesto, Diferencia, Total; totales y quién autorizó) y \"Prenómina fiscal\" (una línea por persona: periodo, NSS, CURP, nombre, cargo, sueldo base, percepción días, HE, incentivo, reembolsos, devolución de caja, ajustes y su concepto, deducción préstamo, material, pensión, Infonavit, caja de ahorro, otras y su concepto, propuesto, diferencia, final, Proyectos).",
+    "Recibos de nómina: en el perfil (con `hr_amounts.view`), un recibo PDF por periodo autorizado con lo que la persona cobró en todos sus Proyectos (D6-23). (El recibo anterior de payroll_lines lo retiró HR-049.)",
+    "Aviso a Dirección: \"El periodo {periodo} está listo para autorizar la dispersión.\" Un punto de verificación de integridad (HR-048) se puede correr antes de autorizar."
+  ],
+  "validations": [
+    {
+      "field": "returned_comment",
+      "rule": "required al devolver|string|max:1000"
+    }
+  ],
+  "questions": [
+    {
+      "q": "¿El banco necesita un layout específico (columnas, orden, formato de CLABE) además de Nombre, Importe y Cuenta?",
+      "a": "No: el layout es el del prototipo, hoja \"Dispersión\" con Nombre, Importe y Cuenta y hoja \"Efectivo\" con Nombre, Importe y Concepto (V6.12, approval.js:67-74; demo D6-33)."
+    },
+    {
+      "q": "¿La prenómina fiscal se entrega a un sistema (NOI, CONTPAQi)? El prototipo deja un layout neutro.",
+      "a": "Se entrega el layout neutro del prototipo, documentado columna por columna (approval.js `exportFiscal`: \"pending confirmation with the fiscal payroll system\"). Adaptarlo a NOI o CONTPAQi sería un spec aparte."
+    }
+  ],
+  "exceptions": [
+    ""
+  ],
+  "oosOff": [],
+  "oosCustom": [],
+  "docsOff": [
+    "docs/purchase-order-payment-health-flow.md",
+    "docs/supplier-account-statement.md",
+    "docs/checklist-de-hitos-autorizacion-de-pagos.md"
+  ]
+}

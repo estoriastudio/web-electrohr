@@ -1,0 +1,354 @@
+{
+  "version": 3,
+  "type": "ext-fields",
+  "variant": "crud",
+  "meta": {
+    "id": "HR-031",
+    "title": "DC3 con vigencia y Mis trabajadores para Obra",
+    "module": "Recursos Humanos",
+    "module_key": "human_resources",
+    "extends": "",
+    "author": "Jorge Peña",
+    "reviewers": "",
+    "status": "aprobado",
+    "branch": "",
+    "created": "2026-12-01",
+    "implemented": ""
+  },
+  "v": {
+    "goal": "Que el Supervisor y el Gerente tengan a la mano lo que les piden en obra: la lista de su gente con NSS y CURP, un perfil reducido (sin sueldo, cuenta, forma de pago, préstamos, descuentos ni recibos), la documentación del expediente y las constancias DC3 con su vigencia, y un PDF con las DC3 de todo su personal. Hoy una DC3 solo tiene etiqueta y archivo.",
+    "flow": "",
+    "prefix": "",
+    "middleware": "",
+    "search": "",
+    "uploads": false,
+    "disk": "public",
+    "uploads_notes": "",
+    "uploads_on_replace": "delete",
+    "uploads_on_delete": "keep",
+    "uploads_existing": "none",
+    "uploads_move": "",
+    "import_cfg": "",
+    "uri": "",
+    "route_name": "",
+    "interactive": false,
+    "cache": false,
+    "cache_ttl": "",
+    "seo": true,
+    "seo_notes": "",
+    "access": "public",
+    "location": "page",
+    "roles": "",
+    "host_view": "index",
+    "position": "",
+    "follow_filters": true,
+    "export_excel": false,
+    "export_pdf": false,
+    "target_ref": {
+      "key": "human_resources",
+      "name": "Trabajadores",
+      "controllers": [
+        "WorkerController",
+        "WorkerFileController",
+        "WorkerDc3Controller",
+        "WorkerTerminationController",
+        "WorkerGroupController",
+        "WorkerAttendanceController",
+        "IncentiveController",
+        "WorkerVacationController",
+        "PositionCategoryController",
+        "PayrollPeriodController",
+        "PayrollLineController",
+        "PayrollCostReportController",
+        "PayrollFieldReportController",
+        "PieceworkWeeklyEntryController"
+      ],
+      "models": [
+        {
+          "name": "Worker",
+          "table": "workers",
+          "file": "app/Models/Worker.php"
+        },
+        {
+          "name": "WorkerFile",
+          "table": "worker_files",
+          "file": "app/Models/WorkerFile.php"
+        },
+        {
+          "name": "WorkerDc3",
+          "table": "worker_dc3s",
+          "file": "app/Models/WorkerDc3.php"
+        },
+        {
+          "name": "WorkerTermination",
+          "table": "worker_terminations",
+          "file": "app/Models/WorkerTermination.php"
+        },
+        {
+          "name": "WorkerGroup",
+          "table": "worker_groups",
+          "file": "app/Models/WorkerGroup.php"
+        },
+        {
+          "name": "WorkerAttendance",
+          "table": "worker_attendances",
+          "file": "app/Models/WorkerAttendance.php"
+        },
+        {
+          "name": "Incentive",
+          "table": "incentives",
+          "file": "app/Models/Incentive.php"
+        },
+        {
+          "name": "WorkerVacation",
+          "table": "worker_vacations",
+          "file": "app/Models/WorkerVacation.php"
+        },
+        {
+          "name": "PositionCategory",
+          "table": "position_categories",
+          "file": "app/Models/PositionCategory.php"
+        },
+        {
+          "name": "PayrollPeriod",
+          "table": "payroll_periods",
+          "file": "app/Models/PayrollPeriod.php"
+        },
+        {
+          "name": "PayrollLine",
+          "table": "payroll_lines",
+          "file": "app/Models/PayrollLine.php"
+        },
+        {
+          "name": "PieceworkWeeklyEntry",
+          "table": "piecework_weekly_entries",
+          "file": "app/Models/PieceworkWeeklyEntry.php"
+        },
+        {
+          "name": "PayrollLineExtraPayment",
+          "table": "payroll_line_extra_payments",
+          "file": "app/Models/PayrollLineExtraPayment.php"
+        },
+        {
+          "name": "PieceworkDailyAmount",
+          "table": "piecework_daily_amounts",
+          "file": "app/Models/PieceworkDailyAmount.php"
+        }
+      ]
+    },
+    "current": "`worker_dc3s`: worker_id, label, file_path. Gerente y Supervisor ven trabajadores de sus obras en el listado de Trabajadores y descargan expediente y DC3; no ven sueldo ni recibos (Fase 2).",
+    "uses_livewire": false,
+    "table": "worker_dc3s",
+    "strategy": "nullable",
+    "backfill": "",
+    "impact": {
+      "validation": true,
+      "forms": true,
+      "index": true,
+      "filters": false,
+      "show": true,
+      "import_export": false
+    },
+    "controller": "",
+    "method": "",
+    "verb": "POST",
+    "action_uri": "",
+    "action_route": "",
+    "who": "",
+    "input": "",
+    "response": "redirect",
+    "trigger": "",
+    "notify": true,
+    "notify_data": "",
+    "rule_current": "",
+    "rule_new": "",
+    "historic": "",
+    "enforce": "controller",
+    "parent": "",
+    "nesting": "shallow",
+    "placement": "tab",
+    "child_render": "blade",
+    "child_ops": {
+      "create": true,
+      "edit": true,
+      "delete": true,
+      "show": false
+    }
+  },
+  "models": [
+    {
+      "name": "",
+      "table": "",
+      "auditable": true,
+      "soft_deletes": false,
+      "fields": [
+        {
+          "name": "",
+          "type": "",
+          "nullable": false,
+          "extra": ""
+        }
+      ],
+      "relations": [
+        {
+          "kind": "belongsTo",
+          "model": "",
+          "key": ""
+        }
+      ]
+    }
+  ],
+  "newFields": [
+    {
+      "action": "add",
+      "name": "course",
+      "type": "string",
+      "nullable": true,
+      "where": "",
+      "extra": "Nombre del curso (ej. \"Trabajos en altura\")."
+    },
+    {
+      "action": "add",
+      "name": "area",
+      "type": "string",
+      "nullable": true,
+      "where": "",
+      "extra": "Norma o área (ej. NOM-009-STPS)."
+    },
+    {
+      "action": "add",
+      "name": "issued_at",
+      "type": "date",
+      "nullable": true,
+      "where": "",
+      "extra": ""
+    },
+    {
+      "action": "add",
+      "name": "valid_until",
+      "type": "date",
+      "nullable": true,
+      "where": "",
+      "extra": "Vencida si es anterior a hoy."
+    },
+    {
+      "action": "add",
+      "name": "hours",
+      "type": "unsignedInteger",
+      "nullable": true,
+      "where": "",
+      "extra": ""
+    },
+    {
+      "action": "add",
+      "name": "provider",
+      "type": "string",
+      "nullable": true,
+      "where": "",
+      "extra": "Agente capacitador."
+    }
+  ],
+  "views": [
+    {
+      "name": "index",
+      "render": "blade",
+      "behavior": "Listado con búsqueda. Crear vía modal."
+    },
+    {
+      "name": "show",
+      "render": "blade",
+      "behavior": "Detalle del registro."
+    },
+    {
+      "name": "edit",
+      "render": "blade",
+      "behavior": "Formulario de edición."
+    }
+  ],
+  "statuses": [
+    {
+      "value": "",
+      "label": "",
+      "to": ""
+    }
+  ],
+  "sources": [
+    {
+      "model": "",
+      "filter": "",
+      "fields": ""
+    }
+  ],
+  "indicators": [
+    {
+      "name": "",
+      "calc": "",
+      "group": "",
+      "period": "",
+      "show": ""
+    }
+  ],
+  "filters": [
+    {
+      "filter": "",
+      "default": ""
+    }
+  ],
+  "files": [
+    "database/migrations/xxxx_add_validity_to_worker_dc3s.php",
+    "app/Models/WorkerDc3.php",
+    "app/Http/Controllers/WorkerDc3Controller.php",
+    "app/Http/Controllers/WorkerController.php (Mis trabajadores y PDF de DC3)",
+    "resources/views/human_resources/workers/"
+  ],
+  "keep": [
+    "Subir, descargar y borrar DC3 como hoy.",
+    "Gerente y Supervisor siguen sin ver montos (HR-016)."
+  ],
+  "risks": [
+    ""
+  ],
+  "cases": [
+    ""
+  ],
+  "rules": [
+    "Contexto adicional obligatorio: leer docs/rh-v6-plan-de-specs.md (glosario prototipo → ERP y orden de los specs RH v6), docs/roles-permissions-matrix.md y database/data/access_matrix.php, y los specs HR-016, HR-019, HR-022, HR-027 y HR-028. La referencia funcional es el prototipo RH v6 (js/rules.js); cada regla cita la función que la describe.",
+    "\"Mis trabajadores\" (Supervisor y Gerente): personas con asignación vigente en sus Obras, con NSS, CURP, cargo, cuadrilla y Obra; resumen por Obra si tiene varias. Selección (personas o \"Seleccionar cuadrilla\") con acciones \"Solicitar vacaciones (N)…\" (HR-028), \"Proponer descanso…\" (HR-027) y \"Ya no está en mi Obra…\" (HR-022).",
+    "Perfil reducido para quien no tiene `hr_amounts.view`: resumen laboral, datos personales y contacto de emergencia, historial de cuadrillas y Obras, expediente (\"N de 11 documentos disponibles\"), DC3, vacaciones (días tomados en el año) y descansos. No muestra sueldo, cuenta, forma de pago, préstamos, descuentos, caja de ahorro ni recibos (D6-08).",
+    "DC3 vigente o vencida: si valid_until < hoy se muestra \"vencida el dd/mm/aaaa\" en rojo; si no, \"vigente hasta dd/mm/aaaa\" (prototipo: `dc3Valid`, workers.js:31 y 335; demo D6-08). No hay estado \"por vencer\".",
+    "\"DC3 de mi personal (PDF)\": un solo PDF con una o más páginas por cada DC3 de las personas filtradas en la lista, como el prototipo, que pone una página por constancia (workers.js:143, `dc3Page`). Los archivos PDF se agregan con FPDI (setasign/fpdi) y los JPG o PNG como una página con la imagen (FPDF, ya instalado). Si una DC3 no tiene archivo o no se puede leer, se omite y se lista en una página final.",
+    "Expediente: los 11 tipos de documento del prototipo (INE, Acta de nacimiento, Comprobante de domicilio, Comprobante NSS, Licencia, Constancia fiscal, Certificado médico, Currículum, INE contacto de emergencia; opcionales Título y Cédula profesional) ya existen en WorkerFile; el perfil muestra cuáles faltan.",
+    "\"DC3 de mi personal (CSV)\": junto al PDF, una exportación de las personas filtradas con una fila por DC3 y las columnas Obra, NSS, Trabajador, Puesto, Curso, Área temática, Horas, Fecha, Vigencia, Vigente (Sí/No) y Agente capacitador (prototipo workers.js:144-147).",
+    "\"Descargar documentación (PDF)\" en el perfil (también en el reducido): un solo PDF con todos los documentos entregados del expediente, uno o más por documento, uniendo PDF e imágenes igual que el PDF de DC3. Los documentos pendientes no se incluyen (prototipo workers.js:286 y 376; demo D6-08)."
+  ],
+  "validations": [
+    {
+      "field": "course",
+      "rule": "required en altas nuevas|string|max:255"
+    },
+    {
+      "field": "valid_until",
+      "rule": "nullable|date|after_or_equal:issued_at"
+    },
+    {
+      "field": "hours",
+      "rule": "nullable|integer|min:1"
+    }
+  ],
+  "questions": [
+    {
+      "q": "¿Con cuántos días de anticipación se avisa que una DC3 está por vencer? (este spec propone 30)",
+      "a": "No hay aviso de \"por vencer\": el prototipo solo distingue vigente y vencida (`dc3Valid`: validUntil ≥ hoy; D6-08 \"vencida el 31/08/2026\")."
+    }
+  ],
+  "exceptions": [
+    ""
+  ],
+  "oosOff": [],
+  "oosCustom": [],
+  "docsOff": [
+    "docs/purchase-order-payment-health-flow.md",
+    "docs/supplier-account-statement.md",
+    "docs/checklist-de-hitos-autorizacion-de-pagos.md"
+  ]
+}

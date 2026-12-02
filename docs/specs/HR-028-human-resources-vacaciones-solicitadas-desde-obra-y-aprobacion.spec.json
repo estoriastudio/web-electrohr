@@ -1,0 +1,347 @@
+{
+  "version": 3,
+  "type": "ext-fields",
+  "variant": "crud",
+  "meta": {
+    "id": "HR-028",
+    "title": "Vacaciones solicitadas desde Obra y aprobación en bloque",
+    "module": "Recursos Humanos",
+    "module_key": "human_resources",
+    "extends": "",
+    "author": "Jorge Peña",
+    "reviewers": "",
+    "status": "aprobado",
+    "branch": "",
+    "created": "2026-12-01",
+    "implemented": ""
+  },
+  "v": {
+    "goal": "Que el Supervisor o el Gerente solicite vacaciones para su gente (también por cuadrilla) y RH las apruebe en bloque, viendo los días tomados en el año. Las aprobadas se precargan y bloquean en la captura. Hoy las vacaciones las registra RH y su estatus es en curso, aprobada, tomada o cancelada.",
+    "flow": "",
+    "prefix": "",
+    "middleware": "",
+    "search": "",
+    "uploads": false,
+    "disk": "public",
+    "uploads_notes": "",
+    "uploads_on_replace": "delete",
+    "uploads_on_delete": "keep",
+    "uploads_existing": "none",
+    "uploads_move": "",
+    "import_cfg": "",
+    "uri": "",
+    "route_name": "",
+    "interactive": false,
+    "cache": false,
+    "cache_ttl": "",
+    "seo": true,
+    "seo_notes": "",
+    "access": "public",
+    "location": "page",
+    "roles": "",
+    "host_view": "index",
+    "position": "",
+    "follow_filters": true,
+    "export_excel": false,
+    "export_pdf": false,
+    "target_ref": {
+      "key": "human_resources",
+      "name": "Trabajadores",
+      "controllers": [
+        "WorkerController",
+        "WorkerFileController",
+        "WorkerDc3Controller",
+        "WorkerTerminationController",
+        "WorkerGroupController",
+        "WorkerAttendanceController",
+        "IncentiveController",
+        "WorkerVacationController",
+        "PositionCategoryController",
+        "PayrollPeriodController",
+        "PayrollLineController",
+        "PayrollCostReportController",
+        "PayrollFieldReportController",
+        "PieceworkWeeklyEntryController"
+      ],
+      "models": [
+        {
+          "name": "Worker",
+          "table": "workers",
+          "file": "app/Models/Worker.php"
+        },
+        {
+          "name": "WorkerFile",
+          "table": "worker_files",
+          "file": "app/Models/WorkerFile.php"
+        },
+        {
+          "name": "WorkerDc3",
+          "table": "worker_dc3s",
+          "file": "app/Models/WorkerDc3.php"
+        },
+        {
+          "name": "WorkerTermination",
+          "table": "worker_terminations",
+          "file": "app/Models/WorkerTermination.php"
+        },
+        {
+          "name": "WorkerGroup",
+          "table": "worker_groups",
+          "file": "app/Models/WorkerGroup.php"
+        },
+        {
+          "name": "WorkerAttendance",
+          "table": "worker_attendances",
+          "file": "app/Models/WorkerAttendance.php"
+        },
+        {
+          "name": "Incentive",
+          "table": "incentives",
+          "file": "app/Models/Incentive.php"
+        },
+        {
+          "name": "WorkerVacation",
+          "table": "worker_vacations",
+          "file": "app/Models/WorkerVacation.php"
+        },
+        {
+          "name": "PositionCategory",
+          "table": "position_categories",
+          "file": "app/Models/PositionCategory.php"
+        },
+        {
+          "name": "PayrollPeriod",
+          "table": "payroll_periods",
+          "file": "app/Models/PayrollPeriod.php"
+        },
+        {
+          "name": "PayrollLine",
+          "table": "payroll_lines",
+          "file": "app/Models/PayrollLine.php"
+        },
+        {
+          "name": "PieceworkWeeklyEntry",
+          "table": "piecework_weekly_entries",
+          "file": "app/Models/PieceworkWeeklyEntry.php"
+        },
+        {
+          "name": "PayrollLineExtraPayment",
+          "table": "payroll_line_extra_payments",
+          "file": "app/Models/PayrollLineExtraPayment.php"
+        },
+        {
+          "name": "PieceworkDailyAmount",
+          "table": "piecework_daily_amounts",
+          "file": "app/Models/PieceworkDailyAmount.php"
+        }
+      ]
+    },
+    "current": "`worker_vacations`: worker_id, start_date, end_date, total_days, request_date, status (in_progress, approved, taken, cancelled), notes. RH crea (status in_progress), aprueba con `hr_vacations.authorize` y cancela. Gerente y Supervisor ven las de sus obras.",
+    "uses_livewire": false,
+    "table": "worker_vacations",
+    "strategy": "nullable",
+    "backfill": "",
+    "impact": {
+      "validation": true,
+      "forms": true,
+      "index": true,
+      "filters": true,
+      "show": true,
+      "import_export": false
+    },
+    "controller": "",
+    "method": "",
+    "verb": "POST",
+    "action_uri": "",
+    "action_route": "",
+    "who": "",
+    "input": "",
+    "response": "redirect",
+    "trigger": "",
+    "notify": true,
+    "notify_data": "",
+    "rule_current": "",
+    "rule_new": "",
+    "historic": "",
+    "enforce": "controller",
+    "parent": "",
+    "nesting": "shallow",
+    "placement": "tab",
+    "child_render": "blade",
+    "child_ops": {
+      "create": true,
+      "edit": true,
+      "delete": true,
+      "show": false
+    }
+  },
+  "models": [
+    {
+      "name": "",
+      "table": "",
+      "auditable": true,
+      "soft_deletes": false,
+      "fields": [
+        {
+          "name": "",
+          "type": "",
+          "nullable": false,
+          "extra": ""
+        }
+      ],
+      "relations": [
+        {
+          "kind": "belongsTo",
+          "model": "",
+          "key": ""
+        }
+      ]
+    }
+  ],
+  "newFields": [
+    {
+      "action": "modify",
+      "name": "status",
+      "type": "string",
+      "nullable": false,
+      "where": "",
+      "extra": "Valores nuevos: requested | approved | rejected | cancelled (default requested). \"Tomada\" deja de ser estatus: se calcula (aprobada y ya alcanzada)."
+    },
+    {
+      "action": "add",
+      "name": "requested_by_user_id",
+      "type": "foreignId",
+      "nullable": true,
+      "where": "",
+      "extra": ""
+    },
+    {
+      "action": "add",
+      "name": "resolved_by_user_id",
+      "type": "foreignId",
+      "nullable": true,
+      "where": "",
+      "extra": "Null cuando la cancela o recorta el sistema por una baja (HR-032)."
+    },
+    {
+      "action": "add",
+      "name": "resolved_at",
+      "type": "timestamp",
+      "nullable": true,
+      "where": "",
+      "extra": ""
+    },
+    {
+      "action": "add",
+      "name": "resolution",
+      "type": "text",
+      "nullable": true,
+      "where": "",
+      "extra": "Motivo del rechazo o de la cancelación."
+    }
+  ],
+  "views": [
+    {
+      "name": "index",
+      "render": "blade",
+      "behavior": "Listado con búsqueda. Crear vía modal."
+    },
+    {
+      "name": "show",
+      "render": "blade",
+      "behavior": "Detalle del registro."
+    },
+    {
+      "name": "edit",
+      "render": "blade",
+      "behavior": "Formulario de edición."
+    }
+  ],
+  "statuses": [
+    {
+      "value": "",
+      "label": "",
+      "to": ""
+    }
+  ],
+  "sources": [
+    {
+      "model": "",
+      "filter": "",
+      "fields": ""
+    }
+  ],
+  "indicators": [
+    {
+      "name": "",
+      "calc": "",
+      "group": "",
+      "period": "",
+      "show": ""
+    }
+  ],
+  "filters": [
+    {
+      "filter": "",
+      "default": ""
+    }
+  ],
+  "files": [
+    "database/migrations/xxxx_add_request_flow_to_worker_vacations.php",
+    "app/Models/WorkerVacation.php",
+    "app/Http/Controllers/WorkerVacationController.php",
+    "resources/views/human_resources/worker-vacations/",
+    "resources/views/human_resources/worker-assignments/ (pestaña Vacaciones de la Bandeja)"
+  ],
+  "keep": [
+    "RH sigue registrando y aprobando vacaciones desde el módulo y el perfil.",
+    "Gerente y Supervisor solo ven las de sus obras."
+  ],
+  "risks": [
+    "El dashboard de vacaciones cuenta por estatus (`taken`): se cambia al cálculo."
+  ],
+  "cases": [
+    ""
+  ],
+  "rules": [
+    "Contexto adicional obligatorio: leer docs/rh-v6-plan-de-specs.md (glosario prototipo → ERP y orden de los specs RH v6), docs/roles-permissions-matrix.md y database/data/access_matrix.php, y los specs HR-016, HR-019, HR-023, HR-024 y HR-027. La referencia funcional es el prototipo RH v6 (js/rules.js); cada regla cita la función que la describe.",
+    "Reglas al solicitar o aprobar (prototipo: `vacationProblem`): fechas obligatorias y fin ≥ inicio; \"Solo se registran vacaciones de hoy en adelante; los días pasados se corrigen con una solicitud de corrección.\"; no se traslapa con otras solicitadas o aprobadas; ningún día capturado; ningún día con descanso aprobado.",
+    "Supervisor y Gerente solicitan para personas de sus Obras, una o varias, o \"Seleccionar cuadrilla\" → \"Solicitar vacaciones (N)…\". El diálogo muestra los días tomados en el año de cada persona; las que fallan se informan con su motivo y las demás se envían (prototipo: `requestVacations`, D6-07).",
+    "Bandeja de personal → pestaña \"Vacaciones\": filtro por Proyecto y Obra, columna \"Tomados en {año}\" (tomados, programados, pendientes, prototipo: `vacationDaysInYear`). Una solicitud con problema (traslape, fecha de inicio pasada: \"La fecha de inicio ya pasó; se rechaza o se vuelve a solicitar.\") muestra el aviso en rojo y no tiene \"Aprobar\"; en bloque se salta y el resumen dice por qué (prototipo: `vacationIssue`, `resolveVacations`, D6-14).",
+    "Rechazar pide motivo. Cancelar solo aplica a vacaciones aprobadas que aún no empiezan.",
+    "Toda solicitud nueva (desde Obra o registrada por RH) guarda `request_date` = hoy, columna obligatoria de la tabla (en el prototipo `requestedAt`, rules.js `registerVacation`).",
+    "Los días de vacaciones aprobadas aparecen precargados como Vacaciones en la captura y solo admiten Vacaciones o Vacaciones trabajadas (HR-024).",
+    "Avisos: a RH \"N solicitud(es) de vacaciones por aprobar en la bandeja.\"; al solicitante, agrupadas: \"Periodos de vacaciones aprobados (N): …\" / \"rechazados (N): … Motivo: …\".",
+    "Bandeja personal (decisión de HR-024): al aprobar o rechazar una solicitud de vacaciones, RH envía el resultado a la bandeja personal de quien la pidió con `NotificationService::sendToRecipients`, con el mismo texto del aviso. En una resolución en bloque se manda un solo mensaje por solicitante con el resumen agrupado por resultado, como agrupa los avisos el prototipo (`notifications`, rules.js:2528-2540)."
+  ],
+  "validations": [
+    {
+      "field": "start_date",
+      "rule": "required|date|after_or_equal:today"
+    },
+    {
+      "field": "end_date",
+      "rule": "required|date|after_or_equal:start_date"
+    },
+    {
+      "field": "resolution",
+      "rule": "required al rechazar o cancelar|string|max:500"
+    }
+  ],
+  "questions": [
+    {
+      "q": "¿Se valida el saldo de días de vacaciones por antigüedad (LFT) al solicitar? El prototipo solo muestra los días tomados.",
+      "a": "No se valida saldo: en el prototipo las reglas de vacaciones (`vacationProblem`) no tienen saldo y el diálogo y la bandeja solo muestran los días tomados, programados y pendientes del año (`vacationDaysInYear`, D6-07 y D6-14)."
+    }
+  ],
+  "exceptions": [
+    ""
+  ],
+  "oosOff": [],
+  "oosCustom": [],
+  "docsOff": [
+    "docs/purchase-order-payment-health-flow.md",
+    "docs/supplier-account-statement.md",
+    "docs/checklist-de-hitos-autorizacion-de-pagos.md"
+  ]
+}

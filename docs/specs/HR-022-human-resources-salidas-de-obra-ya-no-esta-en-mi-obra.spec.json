@@ -1,0 +1,317 @@
+{
+  "version": 3,
+  "type": "new",
+  "variant": "workflow",
+  "meta": {
+    "id": "HR-022",
+    "title": "Salidas de Obra: \"Ya no está en mi Obra\"",
+    "module": "Recursos Humanos",
+    "module_key": "human_resources",
+    "extends": "",
+    "author": "Jorge Peña",
+    "reviewers": "",
+    "status": "aprobado",
+    "branch": "",
+    "created": "2026-12-01",
+    "implemented": ""
+  },
+  "v": {
+    "goal": "Que el Supervisor o el Gerente avise a RH que alguien dejó su Obra (se fue a otra, renunció o dejó de venir, otro motivo) y que RH decida qué hacer: reasignarlo, registrar la baja, dejarlo sin asignación o rechazar el aviso. Mientras RH decide, la persona sigue en el padrón y se captura como siempre (Falta si no vino).",
+    "flow": "Supervisor / Gerente:\n1. En Asistencias, Mis trabajadores o el perfil, selecciona a una o varias personas → \"Ya no está en mi Obra…\".\n2. Captura el último día en la Obra (hoy o antes), el motivo (Se fue a otra Obra, Renunció o dejó de venir, Otro motivo) y una nota.\n3. La persona queda marcada \"Salida en RH\" en su padrón.\n\nRH (Bandeja de personal → Salidas de Obra):\n4. Ve por fila: persona, Obra, último día, motivo, nota, quién avisó y \"Cierre: dd/mm (tiene captura)\" cuando hay días capturados después del último día.\n5. Acciones: \"Reasignar…\" (Obra y fecha), \"Registrar baja…\", \"Dejar sin asignación\", \"Rechazar…\" (motivo). En bloque: Dejar sin asignación o Rechazar.\n6. Quien avisó ve el resultado agrupado en sus avisos.",
+    "prefix": "/human_resources/release-requests",
+    "middleware": "auth + permission:hr_release_requests.{view|create|authorize}",
+    "search": "RH: filtros por Proyecto, Obra, motivo y búsqueda por nombre",
+    "uploads": false,
+    "disk": "public",
+    "uploads_notes": "",
+    "uploads_on_replace": "delete",
+    "uploads_on_delete": "keep",
+    "uploads_existing": "none",
+    "uploads_move": "",
+    "import_cfg": "",
+    "uri": "",
+    "route_name": "",
+    "interactive": false,
+    "cache": false,
+    "cache_ttl": "",
+    "seo": true,
+    "seo_notes": "",
+    "access": "public",
+    "location": "page",
+    "roles": "",
+    "host_view": "index",
+    "position": "",
+    "follow_filters": true,
+    "export_excel": false,
+    "export_pdf": false,
+    "target_ref": null,
+    "current": "",
+    "uses_livewire": false,
+    "table": "",
+    "strategy": "nullable",
+    "backfill": "",
+    "impact": {
+      "validation": true,
+      "forms": true,
+      "index": true,
+      "filters": false,
+      "show": true,
+      "import_export": false
+    },
+    "controller": "",
+    "method": "",
+    "verb": "POST",
+    "action_uri": "",
+    "action_route": "",
+    "who": "",
+    "input": "",
+    "response": "redirect",
+    "trigger": "",
+    "notify": true,
+    "notify_data": "",
+    "rule_current": "",
+    "rule_new": "",
+    "historic": "",
+    "enforce": "controller",
+    "parent": "",
+    "nesting": "shallow",
+    "placement": "tab",
+    "child_render": "blade",
+    "child_ops": {
+      "create": true,
+      "edit": true,
+      "delete": true,
+      "show": false
+    }
+  },
+  "models": [
+    {
+      "name": "WorkerReleaseRequest",
+      "table": "worker_release_requests",
+      "auditable": true,
+      "soft_deletes": false,
+      "fields": [
+        {
+          "name": "worker_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": ""
+        },
+        {
+          "name": "worker_assignment_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": "Asignación vigente al avisar."
+        },
+        {
+          "name": "project_work_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": ""
+        },
+        {
+          "name": "last_day",
+          "type": "date",
+          "nullable": false,
+          "extra": "Último día en la Obra. No futuro, no antes de su llegada."
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "nullable": false,
+          "extra": "moved | quit | other (Se fue a otra Obra · Renunció o dejó de venir · Otro motivo)."
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "nullable": true,
+          "extra": ""
+        },
+        {
+          "name": "requested_by_user_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": ""
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "nullable": false,
+          "extra": "pending | reassigned | terminated | unassigned | rejected. Default pending."
+        },
+        {
+          "name": "resolved_by_user_id",
+          "type": "foreignId",
+          "nullable": true,
+          "extra": ""
+        },
+        {
+          "name": "resolved_at",
+          "type": "timestamp",
+          "nullable": true,
+          "extra": ""
+        },
+        {
+          "name": "resolution",
+          "type": "text",
+          "nullable": true,
+          "extra": "Motivo de la decisión de RH."
+        }
+      ],
+      "relations": [
+        {
+          "kind": "belongsTo",
+          "model": "Worker",
+          "key": "worker_id"
+        },
+        {
+          "kind": "belongsTo",
+          "model": "WorkerAssignment",
+          "key": "worker_assignment_id"
+        },
+        {
+          "kind": "belongsTo",
+          "model": "ProjectWork",
+          "key": "project_work_id"
+        },
+        {
+          "kind": "belongsTo",
+          "model": "User",
+          "key": "requested_by_user_id"
+        }
+      ]
+    }
+  ],
+  "newFields": [
+    {
+      "action": "add",
+      "name": "",
+      "type": "",
+      "nullable": false,
+      "where": "",
+      "extra": ""
+    }
+  ],
+  "views": [
+    {
+      "name": "index",
+      "render": "blade",
+      "behavior": "Para RH redirige a la Bandeja de personal en la pestaña \"Salidas de Obra\" (tabla con casillas, acciones por fila y en bloque). Para Supervisor/Gerente lista sus avisos con estatus y resolución."
+    }
+  ],
+  "statuses": [
+    {
+      "value": "pending",
+      "label": "Pendiente en RH",
+      "to": "reassigned, terminated, unassigned, rejected"
+    },
+    {
+      "value": "reassigned",
+      "label": "Reasignado",
+      "to": "—"
+    },
+    {
+      "value": "terminated",
+      "label": "Baja registrada",
+      "to": "—"
+    },
+    {
+      "value": "unassigned",
+      "label": "Sin asignación",
+      "to": "—"
+    },
+    {
+      "value": "rejected",
+      "label": "Rechazada",
+      "to": "—"
+    }
+  ],
+  "sources": [
+    {
+      "model": "",
+      "filter": "",
+      "fields": ""
+    }
+  ],
+  "indicators": [
+    {
+      "name": "",
+      "calc": "",
+      "group": "",
+      "period": "",
+      "show": ""
+    }
+  ],
+  "filters": [
+    {
+      "filter": "",
+      "default": ""
+    }
+  ],
+  "files": [
+    ""
+  ],
+  "keep": [
+    ""
+  ],
+  "risks": [
+    ""
+  ],
+  "cases": [
+    ""
+  ],
+  "rules": [
+    "Contexto adicional obligatorio: leer docs/rh-v6-plan-de-specs.md (glosario prototipo → ERP y orden de los specs RH v6), docs/roles-permissions-matrix.md y database/data/access_matrix.php, y los specs HR-016, HR-019 y HR-021. La referencia funcional es el prototipo RH v6 (js/rules.js); cada regla cita la función que la describe.",
+    "El aviso se rechaza por persona con su motivo si: no está en una de las Obras del usuario; no tiene asignación vigente; falta el último día; el último día es futuro (\"el último día no puede ser futuro\"); es anterior a su llegada; o ya tiene una salida pendiente (\"ya tiene una salida pendiente en RH\"). Las demás personas de la selección sí se envían (prototipo: `requestRelease`, D6-04).",
+    "Mientras está pendiente la persona sigue en el padrón con la marca \"Salida en RH\" y se captura normal.",
+    "Estatus calculado \"Ya se movió por otra vía\": un aviso pendiente cuya asignación ya no es la vigente (conflicto resuelto, baja del ERP, reasignación) se muestra así y ya no tiene acciones (prototipo: `releaseStatus`).",
+    "Fecha de cierre = el último día avisado o el último día ya capturado en esa Obra si es posterior; se muestra \"Cierre: dd/mm (tiene captura)\" (prototipo: `releaseCloseDate`, D6-12).",
+    "Reasignar usa HR-019 con Obra y fecha. Registrar baja… (prototipo: `resolveRelease` → `registerTermination` → `processTermination`, rules.js:1305, 1343 y 429): en una transacción cierra la asignación vigente con end_date = fecha de cierre y closed_reason \"Baja ({motivo})\", y crea la baja con `WorkerTerminationService::terminate()` con termination_date = fecha de cierre, project_work_id = Obra del aviso y reason = nota de RH o el motivo del aviso. El diálogo pide también el tipo de baja (resignation, dismissal o rest), que la validación actual exige; por omisión resignation si el motivo del aviso es quit (sin respaldo en el prototipo, que solo pide fecha y motivo). Todo esto vive en un método nuevo `WorkerTerminationService::terminateAndCloseAssignment(Worker $worker, array $data)` (cierra la asignación y llama a `terminate()`); \"Registrar baja…\" solo llama a ese método. HR-032 después lo une con `terminate()` para que toda baja pase por un solo método y agrega la cancelación de descansos y vacaciones posteriores. Dejar sin asignación cierra la asignación en la fecha de cierre: la persona pasa a \"Sin asignación\" e Incongruencias. Rechazar pide motivo y la persona sigue en la Obra.",
+    "En bloque solo aplican Dejar sin asignación y Rechazar (reasignar necesita destino).",
+    "Avisos del solicitante (últimos 2 días): \"Salidas de Obra resueltas por RH (N): {nombre}: {resultado}…\", en warn si alguna fue rechazada.",
+    "Bandeja personal (decisión de HR-024): al resolver una salida de Obra (reasignada, baja, sin asignación o rechazada), el resultado se envía a la bandeja personal de quien la pidió con `NotificationService::sendToRecipients`, con el mismo texto del aviso. En una resolución en bloque o un visto bueno, un solo mensaje por solicitante con el resumen agrupado por resultado (como agrupa el prototipo sus avisos, `notifications`, rules.js:2528-2540).",
+    "Contador de RH: \"N salida(s) de Obra por resolver en la bandeja\"."
+  ],
+  "validations": [
+    {
+      "field": "worker_ids",
+      "rule": "required|array|min:1"
+    },
+    {
+      "field": "last_day",
+      "rule": "required|date|before_or_equal:today"
+    },
+    {
+      "field": "reason",
+      "rule": "required|in:moved,quit,other"
+    },
+    {
+      "field": "note",
+      "rule": "nullable|string|max:500"
+    },
+    {
+      "field": "resolution",
+      "rule": "required al rechazar|string|max:500"
+    },
+    {
+      "field": "termination_type",
+      "rule": "required al registrar baja|in:resignation,dismissal,rest"
+    }
+  ],
+  "questions": [
+    {
+      "q": "Con motivo \"Renunció o dejó de venir\", ¿RH siempre registra baja, o a veces solo deja sin asignación?",
+      "a": "RH decide en cada caso; el motivo no fuerza la acción. En el prototipo cada fila ofrece las cuatro acciones (assignment.js:368) y `resolveRelease` acepta cualquiera; en la demo D6-12 \"Renunció\" se resuelve con Registrar baja y \"Otro motivo\" con Dejar sin asignación."
+    }
+  ],
+  "exceptions": [
+    "No hay vistas show ni edit: el aviso se crea desde modales en Asistencias, Mis trabajadores y el perfil, y se resuelve en la Bandeja de personal."
+  ],
+  "oosOff": [],
+  "oosCustom": [],
+  "docsOff": [
+    "docs/purchase-order-payment-health-flow.md",
+    "docs/supplier-account-statement.md",
+    "docs/checklist-de-hitos-autorizacion-de-pagos.md"
+  ]
+}

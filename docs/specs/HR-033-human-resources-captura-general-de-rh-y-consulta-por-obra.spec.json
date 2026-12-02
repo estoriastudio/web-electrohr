@@ -1,0 +1,216 @@
+{
+  "version": 3,
+  "type": "ext-action",
+  "variant": "crud",
+  "meta": {
+    "id": "HR-033",
+    "title": "Captura general de RH y consulta por Obra",
+    "module": "Recursos Humanos",
+    "module_key": "human_resources",
+    "extends": "",
+    "author": "Jorge Peña",
+    "reviewers": "",
+    "status": "aprobado",
+    "branch": "",
+    "created": "2026-12-01",
+    "implemented": ""
+  },
+  "v": {
+    "goal": "Que RH jefe y RH ayudante registren la incidencia y las horas extra de cualquier persona de cualquier Obra, con filtros, y consulten el día de cada Obra. Hoy, en un día sin bloqueo, es una captura normal; un día pasado o bloqueado es una corrección directa: pide motivo, queda en la bitácora y, si el periodo ya cerró, genera ajuste (HR-042).",
+    "flow": "1. RH abre Asistencias. Pestañas: \"Captura general\" y \"Consulta por Obra\".\n2. Captura general: fecha (hoy por omisión), filtros Proyecto, Obra, cuadrilla, cargo, estado y búsqueda; casillas y aplicar incidencia en bloque; HE por persona. Si la fecha es pasada o el día está bloqueado, pide \"Motivo\" antes de aplicar.\n3. Consulta por Obra: Obra y fecha; padrón con incidencias, HE, quién capturó, si el día está liberado o \"Día sin liberar\", y el botón \"Habilitar captura al Supervisor (24 h)\" (HR-024).",
+    "prefix": "",
+    "middleware": "",
+    "search": "",
+    "uploads": false,
+    "disk": "public",
+    "uploads_notes": "",
+    "uploads_on_replace": "delete",
+    "uploads_on_delete": "keep",
+    "uploads_existing": "none",
+    "uploads_move": "",
+    "import_cfg": "",
+    "uri": "",
+    "route_name": "",
+    "interactive": false,
+    "cache": false,
+    "cache_ttl": "",
+    "seo": true,
+    "seo_notes": "",
+    "access": "public",
+    "location": "page",
+    "roles": "",
+    "host_view": "index",
+    "position": "",
+    "follow_filters": true,
+    "export_excel": false,
+    "export_pdf": false,
+    "target_ref": null,
+    "current": "Después de HR-049 y HR-024, la única captura es la diaria por Obra de HR-024, para los supervisores de captura de cada Obra (RH captura ahí la Oficina). RH no tiene captura de cualquier persona ni consulta del día por Obra.",
+    "uses_livewire": true,
+    "table": "",
+    "strategy": "nullable",
+    "backfill": "",
+    "impact": {
+      "validation": true,
+      "forms": true,
+      "index": true,
+      "filters": false,
+      "show": true,
+      "import_export": false
+    },
+    "controller": "DailyAttendanceController",
+    "method": "general",
+    "verb": "GET",
+    "action_uri": "/human_resources/daily-attendance/general",
+    "action_route": "human_resources.daily-attendance.general",
+    "who": "RH jefe y RH ayudante (`hr_attendances.update` sin alcance de obra)",
+    "input": "Filtros por query string: date, project_id, project_work_id, worker_group_id, position_category_id, state, q. Las capturas van al componente Livewire de la vista.",
+    "response": "view",
+    "trigger": "Menú Recursos Humanos → Asistencias (para RH abre esta vista en lugar de la captura por Obra)",
+    "notify": true,
+    "notify_data": "Captura general de RH: {incidencia} a N trabajador(es) · dd/mm · motivo",
+    "rule_current": "",
+    "rule_new": "",
+    "historic": "",
+    "enforce": "controller",
+    "parent": "",
+    "nesting": "shallow",
+    "placement": "tab",
+    "child_render": "blade",
+    "child_ops": {
+      "create": true,
+      "edit": true,
+      "delete": true,
+      "show": false
+    }
+  },
+  "models": [
+    {
+      "name": "",
+      "table": "",
+      "auditable": true,
+      "soft_deletes": false,
+      "fields": [
+        {
+          "name": "",
+          "type": "",
+          "nullable": false,
+          "extra": ""
+        }
+      ],
+      "relations": [
+        {
+          "kind": "belongsTo",
+          "model": "",
+          "key": ""
+        }
+      ]
+    }
+  ],
+  "newFields": [
+    {
+      "action": "add",
+      "name": "",
+      "type": "",
+      "nullable": false,
+      "where": "",
+      "extra": ""
+    }
+  ],
+  "views": [
+    {
+      "name": "index",
+      "render": "blade",
+      "behavior": "Listado con búsqueda. Crear vía modal."
+    },
+    {
+      "name": "show",
+      "render": "blade",
+      "behavior": "Detalle del registro."
+    },
+    {
+      "name": "edit",
+      "render": "blade",
+      "behavior": "Formulario de edición."
+    }
+  ],
+  "statuses": [
+    {
+      "value": "",
+      "label": "",
+      "to": ""
+    }
+  ],
+  "sources": [
+    {
+      "model": "",
+      "filter": "",
+      "fields": ""
+    }
+  ],
+  "indicators": [
+    {
+      "name": "",
+      "calc": "",
+      "group": "",
+      "period": "",
+      "show": ""
+    }
+  ],
+  "filters": [
+    {
+      "filter": "",
+      "default": ""
+    }
+  ],
+  "files": [
+    "app/Http/Controllers/DailyAttendanceController.php (de HR-024)",
+    "app/Livewire/HumanResources/GeneralAttendance.php (nuevo)",
+    "resources/views/human_resources/daily-attendance/general.blade.php",
+    "routes/web.php"
+  ],
+  "keep": [
+    "La captura de Supervisor y Gerente (HR-024) y sus reglas de ventana."
+  ],
+  "risks": [
+    "Una corrección directa sobre un periodo cerrado mueve dinero: siempre pide motivo y se ve en \"Cambios después de la revisión\" (HR-039)."
+  ],
+  "cases": [
+    ""
+  ],
+  "rules": [
+    "Contexto adicional obligatorio: leer docs/rh-v6-plan-de-specs.md (glosario prototipo → ERP y orden de los specs RH v6), docs/roles-permissions-matrix.md y database/data/access_matrix.php, y los specs HR-016, HR-019, HR-023, HR-024 y HR-025. La referencia funcional es el prototipo RH v6 (js/rules.js); cada regla cita la función que la describe.",
+    "RH registra a cualquier persona: la Obra del registro es la del registro existente o la de su asignación ese día; sin asignación ese día se rechaza \"No tiene asignación ese día: asígnalo primero.\" (prototipo: `hrSetIncident`, D6-20).",
+    "Corrección directa: si la fecha no es hoy, si el día tiene bloqueo (vacaciones, descanso aprobado o rechazado) o si RH escribe un motivo, la captura es forzada (ignora bloqueos y choques), source hr, change_reason \"Corrección directa de RH: {motivo}\". Sin motivo se rechaza \"Es un día pasado o bloqueado: usa Corregir… con el motivo.\"",
+    "En bloque: cada persona se valida aparte; un solo registro de bitácora con el resumen y los que no se aplicaron (prototipo: `hrSetIncidentBulk`).",
+    "HE de cualquier persona y día con motivo (source hr, prototipo: `hrSetOvertime`).",
+    "La columna de incentivo no aparece para quien no tiene `hr_incentives.view` (RH ayudante).",
+    "Consulta por Obra: Obra, fecha y padrón con incidencia, HE (y si fueron \"fuera de plazo\"), quién capturó y cuándo; muestra si el día está liberado o \"Día sin liberar\" y permite habilitar o retirar la habilitación de 24 h."
+  ],
+  "validations": [
+    {
+      "field": "reason",
+      "rule": "required si la fecha no es hoy o el día está bloqueado|string|max:500"
+    },
+    {
+      "field": "incident",
+      "rule": "required|in:(catálogo de HR-023)"
+    }
+  ],
+  "questions": [
+    {
+      "q": "¿RH ayudante también puede hacer correcciones directas de periodos ya cerrados (mueven dinero), o solo RH jefe?",
+      "a": "También RH ayudante: en el prototipo `hrSetIncident` no distingue entre RH jefe y RH ayudante (los dos tienen la Captura general) y la demo D6-20 la hace RH ayudante (cambia a alguien de LT Champayán el 15/09 con motivo). El ajuste que genera solo lo ve quien tiene montos."
+    }
+  ],
+  "exceptions": [
+    ""
+  ],
+  "oosOff": [],
+  "oosCustom": [],
+  "docsOff": [
+    "docs/purchase-order-payment-health-flow.md",
+    "docs/supplier-account-statement.md",
+    "docs/checklist-de-hitos-autorizacion-de-pagos.md"
+  ]
+}

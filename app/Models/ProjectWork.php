@@ -14,11 +14,15 @@ class ProjectWork extends Model
     use HasAccessScope;
 
     protected $fillable = [
-        'project_id', 'name', 'status',
+        'project_id', 'name', 'status', 'is_office',
         'supervisor_user_id', 'resident_user_id',
         'contract_number',
         'contract_start_date', 'contract_end_date',
         'contract_value', 'currency',
+    ];
+
+    protected $casts = [
+        'is_office' => 'boolean',
     ];
 
     public function project(): BelongsTo
@@ -36,6 +40,11 @@ class ProjectWork extends Model
         return $this->belongsTo(User::class, 'resident_user_id');
     }
 
+    public function captureSupervisors(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'project_work_supervisors');
+    }
+
     public function purchaseOrders(): HasMany
     {
         return $this->hasMany(PurchaseOrder::class, 'project_work_id');
@@ -44,16 +53,6 @@ class ProjectWork extends Model
     public function agreements(): BelongsToMany
     {
         return $this->belongsToMany(ProjectAgreement::class, 'project_agreement_project_work');
-    }
-
-    public function payrollLines(): HasMany
-    {
-        return $this->hasMany(PayrollLine::class);
-    }
-
-    public function pieceworkWeeklyEntries(): HasMany
-    {
-        return $this->hasMany(PieceworkWeeklyEntry::class);
     }
 
     public function applyAccessScope(Builder $query, string $scope, User $user): void

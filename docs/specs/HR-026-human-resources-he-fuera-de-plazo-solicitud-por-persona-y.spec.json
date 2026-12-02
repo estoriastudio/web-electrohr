@@ -1,0 +1,285 @@
+{
+  "version": 3,
+  "type": "new",
+  "variant": "workflow",
+  "meta": {
+    "id": "HR-026",
+    "title": "HE fuera de plazo: solicitud por persona y aprobación de RH",
+    "module": "Recursos Humanos",
+    "module_key": "human_resources",
+    "extends": "",
+    "author": "Jorge Peña",
+    "reviewers": "",
+    "status": "aprobado",
+    "branch": "",
+    "created": "2026-12-01",
+    "implemented": ""
+  },
+  "v": {
+    "goal": "Que las horas extra que no se capturaron antes de la hora límite se pidan a RH persona por persona, con horas y motivo, y que RH las apruebe o rechace (también en bloque) sin ver importes. Al aprobar, las horas quedan registradas como \"fuera de plazo\" en ese día con quién las pidió, quién las aprobó y por qué.",
+    "flow": "Supervisor / Gerente:\n1. En Asistencias, en la fila de una persona de un día pasado con la columna HE cerrada: \"HE fuera de plazo…\" → horas y motivo.\n2. Una segunda solicitud de la misma persona y día se rechaza mientras la primera siga pendiente.\n\nRH (Bandeja de personal → HE fuera de plazo):\n3. Ve persona, Obra, día, horas, motivo y quién pidió; filtra por Proyecto u Obra.\n4. Aprueba o rechaza (con motivo), una por una o seleccionadas.",
+    "prefix": "/human_resources/late-overtime-requests",
+    "middleware": "auth + permission:hr_overtime.{create|authorize}",
+    "search": "RH: Proyecto, Obra y nombre",
+    "uploads": false,
+    "disk": "public",
+    "uploads_notes": "",
+    "uploads_on_replace": "delete",
+    "uploads_on_delete": "keep",
+    "uploads_existing": "none",
+    "uploads_move": "",
+    "import_cfg": "",
+    "uri": "",
+    "route_name": "",
+    "interactive": false,
+    "cache": false,
+    "cache_ttl": "",
+    "seo": true,
+    "seo_notes": "",
+    "access": "public",
+    "location": "page",
+    "roles": "",
+    "host_view": "index",
+    "position": "",
+    "follow_filters": true,
+    "export_excel": false,
+    "export_pdf": false,
+    "target_ref": null,
+    "current": "",
+    "uses_livewire": false,
+    "table": "",
+    "strategy": "nullable",
+    "backfill": "",
+    "impact": {
+      "validation": true,
+      "forms": true,
+      "index": true,
+      "filters": false,
+      "show": true,
+      "import_export": false
+    },
+    "controller": "",
+    "method": "",
+    "verb": "POST",
+    "action_uri": "",
+    "action_route": "",
+    "who": "",
+    "input": "",
+    "response": "redirect",
+    "trigger": "",
+    "notify": true,
+    "notify_data": "",
+    "rule_current": "",
+    "rule_new": "",
+    "historic": "",
+    "enforce": "controller",
+    "parent": "",
+    "nesting": "shallow",
+    "placement": "tab",
+    "child_render": "blade",
+    "child_ops": {
+      "create": true,
+      "edit": true,
+      "delete": true,
+      "show": false
+    }
+  },
+  "models": [
+    {
+      "name": "LateOvertimeRequest",
+      "table": "late_overtime_requests",
+      "auditable": true,
+      "soft_deletes": false,
+      "fields": [
+        {
+          "name": "worker_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": ""
+        },
+        {
+          "name": "project_work_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": ""
+        },
+        {
+          "name": "date",
+          "type": "date",
+          "nullable": false,
+          "extra": "Día de las HE."
+        },
+        {
+          "name": "hours",
+          "type": "decimal(10,2)",
+          "nullable": false,
+          "extra": "1 a 16."
+        },
+        {
+          "name": "reason",
+          "type": "text",
+          "nullable": false,
+          "extra": ""
+        },
+        {
+          "name": "requested_by_user_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": ""
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "nullable": false,
+          "extra": "pending | approved | rejected. Default pending."
+        },
+        {
+          "name": "resolved_by_user_id",
+          "type": "foreignId",
+          "nullable": true,
+          "extra": ""
+        },
+        {
+          "name": "resolved_at",
+          "type": "timestamp",
+          "nullable": true,
+          "extra": ""
+        },
+        {
+          "name": "resolution",
+          "type": "text",
+          "nullable": true,
+          "extra": "Nota de RH (obligatoria al rechazar)."
+        }
+      ],
+      "relations": [
+        {
+          "kind": "belongsTo",
+          "model": "Worker",
+          "key": "worker_id"
+        },
+        {
+          "kind": "belongsTo",
+          "model": "ProjectWork",
+          "key": "project_work_id"
+        },
+        {
+          "kind": "belongsTo",
+          "model": "User",
+          "key": "requested_by_user_id"
+        }
+      ]
+    }
+  ],
+  "newFields": [
+    {
+      "action": "add",
+      "name": "",
+      "type": "",
+      "nullable": false,
+      "where": "",
+      "extra": ""
+    }
+  ],
+  "views": [
+    {
+      "name": "index",
+      "render": "blade",
+      "behavior": "Para RH redirige a la Bandeja de personal, pestaña \"HE fuera de plazo\" (tabla con casillas, Aprobar / Rechazar seleccionadas y por fila). Sin ninguna columna de importes. Para Supervisor/Gerente lista sus solicitudes con estatus."
+    }
+  ],
+  "statuses": [
+    {
+      "value": "pending",
+      "label": "Por aprobar",
+      "to": "approved, rejected"
+    },
+    {
+      "value": "approved",
+      "label": "Aprobada",
+      "to": "—"
+    },
+    {
+      "value": "rejected",
+      "label": "Rechazada",
+      "to": "—"
+    }
+  ],
+  "sources": [
+    {
+      "model": "",
+      "filter": "",
+      "fields": ""
+    }
+  ],
+  "indicators": [
+    {
+      "name": "",
+      "calc": "",
+      "group": "",
+      "period": "",
+      "show": ""
+    }
+  ],
+  "filters": [
+    {
+      "filter": "",
+      "default": ""
+    }
+  ],
+  "files": [
+    ""
+  ],
+  "keep": [
+    ""
+  ],
+  "risks": [
+    ""
+  ],
+  "cases": [
+    ""
+  ],
+  "rules": [
+    "Contexto adicional obligatorio: leer docs/rh-v6-plan-de-specs.md (glosario prototipo → ERP y orden de los specs RH v6), docs/roles-permissions-matrix.md y database/data/access_matrix.php, y los specs HR-016, HR-024 y HR-025. La referencia funcional es el prototipo RH v6 (js/rules.js); cada regla cita la función que la describe.",
+    "Validaciones de la solicitud, en este orden y con su mensaje (prototipo: `requestLateOvertime`, D6-03): la persona debe estar en una Obra del usuario; horas de 1 a 16 (\"Captura las horas (de 1 a 16).\"); solo días anteriores a hoy; si la ventana de ese día sigue abierta, \"Las HE de ese día todavía se pueden capturar directamente.\"; la persona debía estar en el padrón de esa Obra ese día; motivo obligatorio; una sola pendiente por persona y día (\"{nombre} ya tiene una solicitud de HE pendiente para ese día.\").",
+    "Aprobar registra las horas del día como WorkerOvertime source late (reemplaza las horas que hubiera) con change_reason \"Solicitada por {usuario}: {motivo}. Aprobó RH: {nota}\" y registra NotificationService \"HE fuera de plazo aprobada\" (antes y después en horas). Rechazar registra \"HE fuera de plazo rechazadas\" con el motivo (prototipo: `resolveLateOvertime`, D6-15).",
+    "Aprobar o rechazar una ya resuelta responde \"La solicitud ya fue resuelta.\". En bloque, cada una guarda su propio registro y el resumen dice cuántas se aplicaron y cuáles no.",
+    "La pestaña no muestra importes para nadie; el valor de las horas lo pone RH jefe en la nómina (HR-040). Las horas aprobadas después de la revisión aparecen en \"Cambios después de la revisión\" (HR-039).",
+    "Avisos: a RH \"N solicitud(es) de HE fuera de plazo por aprobar en la bandeja.\"; al solicitante, las resueltas de los últimos 2 días: \"HE fuera de plazo resueltas por RH (N): {nombre} dd/mm: {estatus} (motivo)…\".",
+    "Bandeja personal (decisión de HR-024): al aprobar o rechazar una solicitud de HE fuera de plazo, RH envía el resultado a la bandeja personal de quien la pidió con `NotificationService::sendToRecipients`, con el mismo texto del aviso. En una resolución en bloque se manda un solo mensaje por solicitante con el resumen agrupado por resultado, como agrupa los avisos el prototipo (`notifications`, rules.js:2528-2540)."
+  ],
+  "validations": [
+    {
+      "field": "hours",
+      "rule": "required|numeric|min:1|max:16"
+    },
+    {
+      "field": "date",
+      "rule": "required|date|before:today"
+    },
+    {
+      "field": "reason",
+      "rule": "required|string|max:500"
+    },
+    {
+      "field": "resolution",
+      "rule": "required al rechazar|string|max:500"
+    }
+  ],
+  "questions": [
+    {
+      "q": "",
+      "a": ""
+    }
+  ],
+  "exceptions": [
+    "No hay vistas show ni edit: la solicitud se crea desde un modal en la captura diaria y se resuelve en la Bandeja de personal."
+  ],
+  "oosOff": [],
+  "oosCustom": [],
+  "docsOff": [
+    "docs/purchase-order-payment-health-flow.md",
+    "docs/supplier-account-statement.md",
+    "docs/checklist-de-hitos-autorizacion-de-pagos.md"
+  ]
+}

@@ -1,0 +1,367 @@
+{
+  "version": 3,
+  "type": "ext-sub",
+  "variant": "crud",
+  "meta": {
+    "id": "HR-042",
+    "title": "Ajustes de nómina por cambios en periodos cerrados",
+    "module": "Recursos Humanos",
+    "module_key": "human_resources",
+    "extends": "",
+    "author": "Jorge Peña",
+    "reviewers": "",
+    "status": "borrador",
+    "branch": "",
+    "created": "2026-12-01",
+    "implemented": ""
+  },
+  "v": {
+    "goal": "Que un cambio a un periodo que RH ya cerró no reabra ese periodo: la diferencia viaja como ajuste al siguiente periodo abierto de la persona. Los ajustes automáticos se generan solos cuando se aprueba una corrección, una HE fuera de plazo, una corrección directa de RH, se anula una asignación o el sueldo oficial de un alta difiere del acordado. RH jefe también registra ajustes a mano.",
+    "flow": "1. Se aprueba un cambio sobre un día de un Proyecto cerrado.\n2. El sistema calcula la fila en vivo, la compara con la congelada y crea un ajuste por la diferencia en el siguiente periodo abierto.\n3. En la nómina de ese periodo aparece en la columna \"Ajustes\" y en el detalle de la fila (origen y concepto). El periodo original no cambia.\n4. RH jefe puede \"Registrar ajuste\" (importe ±, periodo de origen, concepto y motivo).",
+    "prefix": "",
+    "middleware": "",
+    "search": "",
+    "uploads": false,
+    "disk": "public",
+    "uploads_notes": "",
+    "uploads_on_replace": "delete",
+    "uploads_on_delete": "keep",
+    "uploads_existing": "none",
+    "uploads_move": "",
+    "import_cfg": "",
+    "uri": "",
+    "route_name": "",
+    "interactive": false,
+    "cache": false,
+    "cache_ttl": "",
+    "seo": true,
+    "seo_notes": "",
+    "access": "public",
+    "location": "page",
+    "roles": "",
+    "host_view": "index",
+    "position": "",
+    "follow_filters": true,
+    "export_excel": false,
+    "export_pdf": false,
+    "target_ref": {
+      "key": "human_resources",
+      "name": "Trabajadores",
+      "controllers": [
+        "WorkerController",
+        "WorkerFileController",
+        "WorkerDc3Controller",
+        "WorkerTerminationController",
+        "WorkerGroupController",
+        "WorkerAttendanceController",
+        "IncentiveController",
+        "WorkerVacationController",
+        "PositionCategoryController",
+        "PayrollPeriodController",
+        "PayrollLineController",
+        "PayrollCostReportController",
+        "PayrollFieldReportController",
+        "PieceworkWeeklyEntryController"
+      ],
+      "models": [
+        {
+          "name": "Worker",
+          "table": "workers",
+          "file": "app/Models/Worker.php"
+        },
+        {
+          "name": "WorkerFile",
+          "table": "worker_files",
+          "file": "app/Models/WorkerFile.php"
+        },
+        {
+          "name": "WorkerDc3",
+          "table": "worker_dc3s",
+          "file": "app/Models/WorkerDc3.php"
+        },
+        {
+          "name": "WorkerTermination",
+          "table": "worker_terminations",
+          "file": "app/Models/WorkerTermination.php"
+        },
+        {
+          "name": "WorkerGroup",
+          "table": "worker_groups",
+          "file": "app/Models/WorkerGroup.php"
+        },
+        {
+          "name": "WorkerAttendance",
+          "table": "worker_attendances",
+          "file": "app/Models/WorkerAttendance.php"
+        },
+        {
+          "name": "Incentive",
+          "table": "incentives",
+          "file": "app/Models/Incentive.php"
+        },
+        {
+          "name": "WorkerVacation",
+          "table": "worker_vacations",
+          "file": "app/Models/WorkerVacation.php"
+        },
+        {
+          "name": "PositionCategory",
+          "table": "position_categories",
+          "file": "app/Models/PositionCategory.php"
+        },
+        {
+          "name": "PayrollPeriod",
+          "table": "payroll_periods",
+          "file": "app/Models/PayrollPeriod.php"
+        },
+        {
+          "name": "PayrollLine",
+          "table": "payroll_lines",
+          "file": "app/Models/PayrollLine.php"
+        },
+        {
+          "name": "PieceworkWeeklyEntry",
+          "table": "piecework_weekly_entries",
+          "file": "app/Models/PieceworkWeeklyEntry.php"
+        },
+        {
+          "name": "PayrollLineExtraPayment",
+          "table": "payroll_line_extra_payments",
+          "file": "app/Models/PayrollLineExtraPayment.php"
+        },
+        {
+          "name": "PieceworkDailyAmount",
+          "table": "piecework_daily_amounts",
+          "file": "app/Models/PieceworkDailyAmount.php"
+        }
+      ]
+    },
+    "current": "Después de HR-040, un Proyecto cerrado congela sus filas (frozen_row) y solo se cambia reabriéndolo; no hay forma de llevar a otro periodo un cambio sobre días ya cerrados. (La validación `ensureOpen` de la nómina anterior la retiró HR-049.)",
+    "uses_livewire": false,
+    "table": "",
+    "strategy": "nullable",
+    "backfill": "",
+    "impact": {
+      "validation": true,
+      "forms": true,
+      "index": true,
+      "filters": false,
+      "show": true,
+      "import_export": false
+    },
+    "controller": "",
+    "method": "",
+    "verb": "POST",
+    "action_uri": "",
+    "action_route": "",
+    "who": "",
+    "input": "",
+    "response": "redirect",
+    "trigger": "",
+    "notify": true,
+    "notify_data": "",
+    "rule_current": "",
+    "rule_new": "",
+    "historic": "",
+    "enforce": "controller",
+    "parent": "PayrollPeriod",
+    "nesting": "shallow",
+    "placement": "section",
+    "child_render": "blade",
+    "child_ops": {
+      "create": true,
+      "edit": false,
+      "delete": false,
+      "show": false
+    }
+  },
+  "models": [
+    {
+      "name": "PayrollAdjustment",
+      "table": "payroll_adjustments",
+      "auditable": true,
+      "soft_deletes": false,
+      "fields": [
+        {
+          "name": "payroll_period_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": "Periodo donde se aplica (destino)."
+        },
+        {
+          "name": "worker_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": ""
+        },
+        {
+          "name": "origin_payroll_period_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": "Periodo que cambió. FK a payroll_periods."
+        },
+        {
+          "name": "amount",
+          "type": "decimal(10,2)",
+          "nullable": false,
+          "extra": "Positivo o negativo."
+        },
+        {
+          "name": "concept",
+          "type": "string",
+          "nullable": false,
+          "extra": "Ej. \"Cambio posterior al cierre (Proyecto 1805)\"."
+        },
+        {
+          "name": "reason",
+          "type": "text",
+          "nullable": false,
+          "extra": ""
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "nullable": false,
+          "extra": "automatic | manual."
+        },
+        {
+          "name": "created_by_user_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": ""
+        }
+      ],
+      "relations": [
+        {
+          "kind": "belongsTo",
+          "model": "PayrollPeriod",
+          "key": "payroll_period_id"
+        },
+        {
+          "kind": "belongsTo",
+          "model": "Worker",
+          "key": "worker_id"
+        },
+        {
+          "kind": "belongsTo",
+          "model": "User",
+          "key": "created_by_user_id"
+        }
+      ]
+    }
+  ],
+  "newFields": [
+    {
+      "action": "add",
+      "name": "",
+      "type": "",
+      "nullable": false,
+      "where": "",
+      "extra": ""
+    }
+  ],
+  "views": [
+    {
+      "name": "index",
+      "render": "blade",
+      "behavior": "Listado con búsqueda. Crear vía modal."
+    },
+    {
+      "name": "show",
+      "render": "blade",
+      "behavior": "Detalle del registro."
+    },
+    {
+      "name": "edit",
+      "render": "blade",
+      "behavior": "Formulario de edición."
+    }
+  ],
+  "statuses": [
+    {
+      "value": "",
+      "label": "",
+      "to": ""
+    }
+  ],
+  "sources": [
+    {
+      "model": "",
+      "filter": "",
+      "fields": ""
+    }
+  ],
+  "indicators": [
+    {
+      "name": "",
+      "calc": "",
+      "group": "",
+      "period": "",
+      "show": ""
+    }
+  ],
+  "filters": [
+    {
+      "filter": "",
+      "default": ""
+    }
+  ],
+  "files": [
+    "app/Services/PayrollAdjustmentService.php (nuevo)",
+    "app/Services/PayrollProjectCalculator.php (suma ajustes)",
+    "servicios de HR-019, HR-026, HR-029, HR-030 y HR-033 (llaman a autoAdjust)"
+  ],
+  "keep": [
+    "Lo congelado de un Proyecto cerrado no cambia (D6-29: el periodo 04–10/09 no cambia)."
+  ],
+  "risks": [
+    "Un cambio que toca varios días de distintos periodos genera un ajuste por periodo pagador y Proyecto: se prueba con una retroactiva de dos semanas."
+  ],
+  "cases": [
+    ""
+  ],
+  "rules": [
+    "Contexto adicional obligatorio: leer docs/rh-v6-plan-de-specs.md (glosario prototipo → ERP y orden de los specs RH v6), docs/roles-permissions-matrix.md y database/data/access_matrix.php, y los specs HR-019, HR-026, HR-029, HR-030, HR-033, HR-039, HR-040 y HR-041. La referencia funcional es el prototipo RH v6 (js/rules.js); cada regla cita la función que la describe.",
+    "Periodo destino (prototipo: `adjustmentTargetPeriod`): el periodo más antiguo posterior al de origen que no está autorizado y en el que el Proyecto principal de la persona no está cerrado. Si no hay: \"No hay un periodo abierto posterior donde aplicar el ajuste.\" (el ajuste automático se omite y se registra en la bitácora).",
+    "Ajuste automático (prototipo: `autoAdjust`, C7.3): por cada periodo que paga alguno de los días cambiados (con pago anticipado, el que lo paga) y cada Proyecto cerrado de ese periodo: diferencia = percepciones en vivo − percepciones congeladas − adjusted_amount ya generado. Si no es 0 crea el ajuste (source automatic, concepto \"Cambio posterior al cierre ({Proyecto})\") y suma a adjusted_amount de su PayrollEntry.",
+    "Lo llaman: aprobar corrección o retroactiva (HR-029), aprobar HE fuera de plazo (HR-026), corrección directa y HE de RH (HR-033), anular asignación (HR-019) y activar un alta con sueldo oficial distinto (HR-030).",
+    "Ajuste manual (RH jefe): importe distinto de 0, periodo de origen anterior, concepto y motivo.",
+    "Los ajustes del periodo se suman al salario propuesto en el Proyecto principal (HR-039) y se listan en la fila con su origen.",
+    "Aviso a RH jefe: \"N ajuste(s) automático(s) por cambios en periodos ya cerrados.\" (últimos 7 días).",
+    "Los ajustes no se editan ni se borran; uno equivocado se compensa con otro."
+  ],
+  "validations": [
+    {
+      "field": "amount",
+      "rule": "required|numeric|not_in:0"
+    },
+    {
+      "field": "origin_payroll_period_id",
+      "rule": "required|exists:payroll_periods,id; anterior al destino"
+    },
+    {
+      "field": "concept",
+      "rule": "required|string|max:255"
+    },
+    {
+      "field": "reason",
+      "rule": "required|string|max:500"
+    }
+  ],
+  "questions": [
+    {
+      "q": "¿Un cambio sobre un periodo ya autorizado por Dirección también genera ajuste automático (el prototipo sí), o debe pasar antes por Dirección?",
+      "a": "Genera ajuste automático sin pasar por Dirección: en el prototipo `autoAdjust` ajusta todo Proyecto cerrado aunque el periodo esté autorizado (rules.js:2183-2203), y el ajuste lo ve Dirección en el periodo destino antes de autorizarlo."
+    }
+  ],
+  "exceptions": [
+    "PayrollPeriod no tiene vista show: la sección de ajustes se muestra en la Nómina de RH jefe (HR-040, columna Ajustes y detalle de la fila) y en la Autorización (HR-043). La única ruta es POST /human_resources/payroll-periods/{payrollPeriod}/adjustments (ajuste manual); los automáticos los crea el servicio."
+  ],
+  "oosOff": [],
+  "oosCustom": [],
+  "docsOff": [
+    "docs/purchase-order-payment-health-flow.md",
+    "docs/supplier-account-statement.md",
+    "docs/checklist-de-hitos-autorizacion-de-pagos.md"
+  ]
+}

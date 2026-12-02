@@ -1,0 +1,302 @@
+{
+  "version": 3,
+  "type": "new",
+  "variant": "workflow",
+  "meta": {
+    "id": "HR-027",
+    "title": "Descansos propuestos por Obra y aprobados por RH",
+    "module": "Recursos Humanos",
+    "module_key": "human_resources",
+    "extends": "",
+    "author": "Jorge Peña",
+    "reviewers": "",
+    "status": "aprobado",
+    "branch": "",
+    "created": "2026-12-01",
+    "implemented": ""
+  },
+  "v": {
+    "goal": "Que los días de descanso los proponga el Supervisor o el Gerente y los apruebe RH viendo el último descanso de cada persona. Solo un día aprobado se puede capturar como Descanso o Descanso trabajado. Un descanso rechazado deja esos días como Falta bloqueada (si trabajó, se pide corrección).",
+    "flow": "Supervisor / Gerente:\n1. \"Proponer descanso…\" desde Asistencias, Mis trabajadores o el perfil: elige personas o una cuadrilla, uno o varios días (de hoy en adelante) y motivo. Cada persona muestra su último descanso (fecha, Obra, hace cuántos días).\n2. En Asistencias, abajo, \"Descansos de esta Obra\": sus propuestas con estatus.\n\nRH (Bandeja de personal → Descansos):\n3. Filtra por Proyecto y Obra; columna \"Último descanso (Obra)\" y días trabajados desde entonces.\n4. Marca la casilla del encabezado → \"Aprobar seleccionadas\"; o \"Rechazar…\" con motivo.\n5. Las vencidas (sin días por aprobar) aparecen como \"Vencido\".",
+    "prefix": "/human_resources/rest-requests",
+    "middleware": "auth + permission:hr_rest_requests.{view|create|authorize}",
+    "search": "RH: Proyecto, Obra y nombre",
+    "uploads": false,
+    "disk": "public",
+    "uploads_notes": "",
+    "uploads_on_replace": "delete",
+    "uploads_on_delete": "keep",
+    "uploads_existing": "none",
+    "uploads_move": "",
+    "import_cfg": "",
+    "uri": "",
+    "route_name": "",
+    "interactive": false,
+    "cache": false,
+    "cache_ttl": "",
+    "seo": true,
+    "seo_notes": "",
+    "access": "public",
+    "location": "page",
+    "roles": "",
+    "host_view": "index",
+    "position": "",
+    "follow_filters": true,
+    "export_excel": false,
+    "export_pdf": false,
+    "target_ref": null,
+    "current": "",
+    "uses_livewire": false,
+    "table": "",
+    "strategy": "nullable",
+    "backfill": "",
+    "impact": {
+      "validation": true,
+      "forms": true,
+      "index": true,
+      "filters": false,
+      "show": true,
+      "import_export": false
+    },
+    "controller": "",
+    "method": "",
+    "verb": "POST",
+    "action_uri": "",
+    "action_route": "",
+    "who": "",
+    "input": "",
+    "response": "redirect",
+    "trigger": "",
+    "notify": true,
+    "notify_data": "",
+    "rule_current": "",
+    "rule_new": "",
+    "historic": "",
+    "enforce": "controller",
+    "parent": "",
+    "nesting": "shallow",
+    "placement": "tab",
+    "child_render": "blade",
+    "child_ops": {
+      "create": true,
+      "edit": true,
+      "delete": true,
+      "show": false
+    }
+  },
+  "models": [
+    {
+      "name": "RestRequest",
+      "table": "rest_requests",
+      "auditable": true,
+      "soft_deletes": false,
+      "fields": [
+        {
+          "name": "worker_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": ""
+        },
+        {
+          "name": "project_work_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": "Obra que propone."
+        },
+        {
+          "name": "dates",
+          "type": "json",
+          "nullable": false,
+          "extra": "Días propuestos (ordenados, sin repetir)."
+        },
+        {
+          "name": "approved_dates",
+          "type": "json",
+          "nullable": true,
+          "extra": "Días aprobados (los que aún se podían aprobar al resolver)."
+        },
+        {
+          "name": "rejected_dates",
+          "type": "json",
+          "nullable": true,
+          "extra": "Días que quedan como Falta bloqueada al rechazar."
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "nullable": true,
+          "extra": ""
+        },
+        {
+          "name": "proposed_by_user_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": ""
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "nullable": false,
+          "extra": "pending | approved | rejected | cancelled. Default pending. \"Vencido\" se calcula."
+        },
+        {
+          "name": "resolved_by_user_id",
+          "type": "foreignId",
+          "nullable": true,
+          "extra": "Null cuando lo cancela el sistema por una baja."
+        },
+        {
+          "name": "resolved_at",
+          "type": "timestamp",
+          "nullable": true,
+          "extra": ""
+        },
+        {
+          "name": "resolution",
+          "type": "text",
+          "nullable": true,
+          "extra": ""
+        }
+      ],
+      "relations": [
+        {
+          "kind": "belongsTo",
+          "model": "Worker",
+          "key": "worker_id"
+        },
+        {
+          "kind": "belongsTo",
+          "model": "ProjectWork",
+          "key": "project_work_id"
+        },
+        {
+          "kind": "belongsTo",
+          "model": "User",
+          "key": "proposed_by_user_id"
+        }
+      ]
+    }
+  ],
+  "newFields": [
+    {
+      "action": "add",
+      "name": "",
+      "type": "",
+      "nullable": false,
+      "where": "",
+      "extra": ""
+    }
+  ],
+  "views": [
+    {
+      "name": "index",
+      "render": "blade",
+      "behavior": "Para RH redirige a la Bandeja de personal, pestaña \"Descansos\": tabla con casillas, días (los que ya pasaron, tachados), motivo, quién propuso, último descanso (fecha · Obra) y días trabajados desde entonces; acciones por fila y en bloque. Para Supervisor/Gerente, sus propuestas. El bloque \"Descansos de esta Obra\" se muestra también en la captura diaria (HR-024)."
+    }
+  ],
+  "statuses": [
+    {
+      "value": "pending",
+      "label": "Por aprobar",
+      "to": "approved, rejected, cancelled"
+    },
+    {
+      "value": "approved",
+      "label": "Aprobado",
+      "to": "cancelled (baja)"
+    },
+    {
+      "value": "rejected",
+      "label": "Rechazado",
+      "to": "—"
+    },
+    {
+      "value": "cancelled",
+      "label": "Cancelado por baja",
+      "to": "—"
+    }
+  ],
+  "sources": [
+    {
+      "model": "",
+      "filter": "",
+      "fields": ""
+    }
+  ],
+  "indicators": [
+    {
+      "name": "",
+      "calc": "",
+      "group": "",
+      "period": "",
+      "show": ""
+    }
+  ],
+  "filters": [
+    {
+      "filter": "",
+      "default": ""
+    }
+  ],
+  "files": [
+    ""
+  ],
+  "keep": [
+    ""
+  ],
+  "risks": [
+    ""
+  ],
+  "cases": [
+    ""
+  ],
+  "rules": [
+    "Contexto adicional obligatorio: leer docs/rh-v6-plan-de-specs.md (glosario prototipo → ERP y orden de los specs RH v6), docs/roles-permissions-matrix.md y database/data/access_matrix.php, y los specs HR-016, HR-019, HR-023 y HR-024. La referencia funcional es el prototipo RH v6 (js/rules.js); cada regla cita la función que la describe.",
+    "Al proponer, cada persona se valida aparte y las que fallan se informan con su motivo (prototipo: `restProblem`, D6-05): elige al menos un día; debe estar en una Obra del usuario; \"solo se proponen días de hoy en adelante\"; debe estar en el padrón de esa Obra cada día; \"el dd/mm ya está capturado\"; \"tiene vacaciones el dd/mm\"; \"ya tiene un descanso propuesto o aprobado el dd/mm\".",
+    "Días aprobables = de hoy en adelante, sin captura y sin vacaciones. Una propuesta pendiente sin días aprobables es \"Vencido\" y ya no se resuelve (prototipo: `approvableDates`, `restStatus`).",
+    "Aprobar guarda approved_dates = días aprobables (los demás se descartan y el resumen lo dice). Rechazar pide motivo y guarda rejected_dates = días aprobables: esos días son Falta bloqueada en la captura (prototipo: `resolveRest`, V6.14, D6-13).",
+    "Un día con descanso aprobado aparece precargado como Descanso y solo admite Descanso o Descanso trabajado; uno con descanso rechazado, Falta, salvo que tenga vacaciones o descanso aprobado (gana el aprobado).",
+    "Último descanso (prototipo: `lastRest`): el día más reciente hasta hoy capturado como Descanso (o descanso aprobado ya alcanzado), su Obra, hace cuántos días, cuántos días trabajados desde entonces y el próximo descanso aprobado. Se muestra al proponer y en la bandeja. No hay mínimo obligatorio.",
+    "En bloque cada propuesta guarda su propio registro (\"Descanso aprobado\" con el último descanso como antes).",
+    "Avisos: a RH \"N descanso(s) propuesto(s) por aprobar en la bandeja.\"; al que propuso, agrupados por resultado de los últimos 2 días: \"Descansos aprobados (N): {nombre} (días)…\" / \"Descansos rechazados (N): … Motivo: …\".",
+    "Bandeja personal (decisión de HR-024): al aprobar o rechazar una propuesta de descanso, RH envía el resultado a la bandeja personal de quien la pidió con `NotificationService::sendToRecipients`, con el mismo texto del aviso. En una resolución en bloque se manda un solo mensaje por solicitante con el resumen agrupado por resultado, como agrupa los avisos el prototipo (`notifications`, rules.js:2528-2540)."
+  ],
+  "validations": [
+    {
+      "field": "worker_ids",
+      "rule": "required|array|min:1"
+    },
+    {
+      "field": "dates",
+      "rule": "required|array|min:1; cada uno date entre hoy y hoy + 13 días (prototipo attendance.js:197, \"hoy y las próximas 2 semanas\")"
+    },
+    {
+      "field": "reason",
+      "rule": "nullable|string|max:255"
+    },
+    {
+      "field": "resolution",
+      "rule": "required al rechazar|string|max:500"
+    }
+  ],
+  "questions": [
+    {
+      "q": "¿Hay un límite de días hacia adelante para proponer descansos (ej. la semana en curso y la siguiente)?",
+      "a": "Sí: hoy y los 13 días siguientes. El diálogo \"Proponer descanso\" del prototipo solo ofrece esos 14 días (\"Días de descanso (hoy y las próximas 2 semanas)\", attendance.js:197 y 209)."
+    },
+    {
+      "q": "¿El descanso dominical se sigue proponiendo cada semana, o se puede programar como regla fija por Obra?",
+      "a": "Se propone cada vez; no hay regla fija por Obra. En el prototipo todo descanso nace de `proposeRest`; el descanso dominical de la demo son propuestas aprobadas una por domingo (\"Descanso semanal\", \"Programación semanal\", seed-demo6.js) y el paso D6-05 propone el domingo 20/09 por cuadrilla."
+    }
+  ],
+  "exceptions": [
+    "No hay vistas show ni edit: se propone en modales y se resuelve en la Bandeja de personal."
+  ],
+  "oosOff": [],
+  "oosCustom": [],
+  "docsOff": [
+    "docs/purchase-order-payment-health-flow.md",
+    "docs/supplier-account-statement.md",
+    "docs/checklist-de-hitos-autorizacion-de-pagos.md"
+  ]
+}

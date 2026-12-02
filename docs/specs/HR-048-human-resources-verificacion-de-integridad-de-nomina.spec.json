@@ -1,0 +1,243 @@
+{
+  "version": 3,
+  "type": "public",
+  "variant": "crud",
+  "meta": {
+    "id": "HR-048",
+    "title": "Verificación de integridad de nómina",
+    "module": "Recursos Humanos",
+    "module_key": "human_resources",
+    "extends": "",
+    "author": "Jorge Peña",
+    "reviewers": "",
+    "status": "borrador",
+    "branch": "",
+    "created": "2026-12-01",
+    "implemented": ""
+  },
+  "v": {
+    "goal": "Un botón \"Verificar ahora\" que reconstruye los saldos de préstamos y caja de ahorro desde sus movimientos y compara lo congelado y lo autorizado con lo que hay hoy en la base. Sirve después de restaurar un respaldo o ante cualquier duda; cada revisión sale \"Correcto\" o dice qué no cuadra.",
+    "flow": "1. RH jefe o Dirección abre Integridad y pulsa \"Verificar ahora\".\n2. Ve cuatro bloques (Préstamos, Caja de ahorro, Nómina cerrada, Autorizaciones), cada uno \"Correcto\" con su resumen o la lista de diferencias.",
+    "prefix": "",
+    "middleware": "auth + permission:hr_reports.view",
+    "search": "",
+    "uploads": false,
+    "disk": "public",
+    "uploads_notes": "",
+    "uploads_on_replace": "delete",
+    "uploads_on_delete": "keep",
+    "uploads_existing": "none",
+    "uploads_move": "",
+    "import_cfg": "",
+    "uri": "/human_resources/payroll/integrity",
+    "route_name": "human_resources.payroll.integrity",
+    "interactive": false,
+    "cache": false,
+    "cache_ttl": "",
+    "seo": true,
+    "seo_notes": "",
+    "access": "admin",
+    "location": "page",
+    "roles": "RH jefe, Dirección y admin (`hr_reports.view` y `hr_amounts.view`)",
+    "host_view": "index",
+    "position": "",
+    "follow_filters": true,
+    "export_excel": false,
+    "export_pdf": false,
+    "target_ref": null,
+    "current": "",
+    "uses_livewire": false,
+    "table": "",
+    "strategy": "nullable",
+    "backfill": "",
+    "impact": {
+      "validation": true,
+      "forms": true,
+      "index": true,
+      "filters": false,
+      "show": true,
+      "import_export": false
+    },
+    "controller": "",
+    "method": "",
+    "verb": "POST",
+    "action_uri": "",
+    "action_route": "",
+    "who": "",
+    "input": "",
+    "response": "redirect",
+    "trigger": "",
+    "notify": true,
+    "notify_data": "",
+    "rule_current": "",
+    "rule_new": "",
+    "historic": "",
+    "enforce": "controller",
+    "parent": "",
+    "nesting": "shallow",
+    "placement": "tab",
+    "child_render": "blade",
+    "child_ops": {
+      "create": true,
+      "edit": true,
+      "delete": true,
+      "show": false
+    }
+  },
+  "models": [
+    {
+      "name": "",
+      "table": "",
+      "auditable": true,
+      "soft_deletes": false,
+      "fields": [
+        {
+          "name": "",
+          "type": "",
+          "nullable": false,
+          "extra": ""
+        }
+      ],
+      "relations": [
+        {
+          "kind": "belongsTo",
+          "model": "",
+          "key": ""
+        }
+      ]
+    }
+  ],
+  "newFields": [
+    {
+      "action": "add",
+      "name": "",
+      "type": "",
+      "nullable": false,
+      "where": "",
+      "extra": ""
+    }
+  ],
+  "views": [
+    {
+      "name": "index",
+      "render": "blade",
+      "behavior": "Listado con búsqueda. Crear vía modal."
+    },
+    {
+      "name": "show",
+      "render": "blade",
+      "behavior": "Detalle del registro."
+    },
+    {
+      "name": "edit",
+      "render": "blade",
+      "behavior": "Formulario de edición."
+    }
+  ],
+  "statuses": [
+    {
+      "value": "",
+      "label": "",
+      "to": ""
+    }
+  ],
+  "sources": [
+    {
+      "model": "WorkerLoan / WorkerLoanMovement",
+      "filter": "Todos",
+      "fields": "Importe, movimientos, Proyecto y periodo de cada abono"
+    },
+    {
+      "model": "SavingsMovement",
+      "filter": "Todos",
+      "fields": "Tipo, importe, reversas"
+    },
+    {
+      "model": "PayrollProject / PayrollEntry",
+      "filter": "Cerrados",
+      "fields": "frozen_total y frozen_row"
+    },
+    {
+      "model": "PayrollPeriod",
+      "filter": "Autorizados",
+      "fields": "authorized_amount, dispersion, dispersion_checksum"
+    }
+  ],
+  "indicators": [
+    {
+      "name": "Préstamos",
+      "calc": "Por préstamo: saldo = importe − abonos no revertidos ≥ 0; toda reversa apunta a un abono existente; todo abono vigente pertenece a un Proyecto cerrado de ese periodo",
+      "group": "",
+      "period": "Todo el historial",
+      "show": "Bloque con \"Correcto\" o la lista de problemas"
+    },
+    {
+      "name": "Caja de ahorro",
+      "calc": "Por persona: saldo ≥ 0; todo movimiento vigente, salvo el saldo inicial (opening), pertenece a un Proyecto cerrado",
+      "group": "",
+      "period": "Todo el historial",
+      "show": "Bloque"
+    },
+    {
+      "name": "Nómina cerrada",
+      "calc": "Por Proyecto cerrado: suma de frozen_row.total = frozen_total",
+      "group": "",
+      "period": "Todo el historial",
+      "show": "Bloque"
+    },
+    {
+      "name": "Autorizaciones",
+      "calc": "Por periodo autorizado: suma de frozen_total de sus Proyectos = authorized_amount, y el checksum de dispersion coincide",
+      "group": "",
+      "period": "Todo el historial",
+      "show": "Bloque"
+    }
+  ],
+  "filters": [
+    {
+      "filter": "",
+      "default": ""
+    }
+  ],
+  "files": [
+    ""
+  ],
+  "keep": [
+    ""
+  ],
+  "risks": [
+    ""
+  ],
+  "cases": [
+    "Con los datos de la demo todas las revisiones salen \"Correcto\" (D6-35).",
+    "Si alguien cambia a mano en la base un importe de una línea de dispersión, Autorizaciones dice \"el archivo de dispersión no coincide con su suma de verificación\"."
+  ],
+  "rules": [
+    "Contexto adicional obligatorio: leer docs/rh-v6-plan-de-specs.md (glosario prototipo → ERP y orden de los specs RH v6), docs/roles-permissions-matrix.md y database/data/access_matrix.php, y los specs HR-037, HR-038, HR-039, HR-040 y HR-043. La referencia funcional es el prototipo RH v6 (js/rules.js); cada regla cita la función que la describe.",
+    "Reglas del prototipo `verifyIntegrity`. Solo lee; no corrige nada."
+  ],
+  "validations": [
+    {
+      "field": "",
+      "rule": ""
+    }
+  ],
+  "questions": [
+    {
+      "q": "Respaldos y puntos de recuperación (prototipo V6.18): en producción son respaldos de la base de datos. ¿Hay que pedir a infraestructura un respaldo antes de cada cierre y autorización, o basta con el respaldo diario?",
+      "a": "No es parte de la aplicación. El prototipo toma un punto de recuperación al cerrar un Proyecto y al autorizar (`autoRecoveryPoint`, store.js) porque guardaba todo en el navegador; en el ERP los respaldos de la base son de infraestructura. Este spec solo conserva la verificación de integridad."
+    }
+  ],
+  "exceptions": [
+    ""
+  ],
+  "oosOff": [],
+  "oosCustom": [
+    "Descargar o restaurar respaldos desde la aplicación (en el prototipo existían porque los datos vivían en el navegador)."
+  ],
+  "docsOff": [
+    "docs/purchase-order-payment-health-flow.md",
+    "docs/supplier-account-statement.md",
+    "docs/checklist-de-hitos-autorizacion-de-pagos.md"
+  ]
+}

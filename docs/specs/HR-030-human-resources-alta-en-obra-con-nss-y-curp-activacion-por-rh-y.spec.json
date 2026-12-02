@@ -1,0 +1,393 @@
+{
+  "version": 3,
+  "type": "ext-fields",
+  "variant": "crud",
+  "meta": {
+    "id": "HR-030",
+    "title": "Alta en obra con NSS y CURP, activación por RH y fusión de duplicados",
+    "module": "Recursos Humanos",
+    "module_key": "human_resources",
+    "extends": "",
+    "author": "Jorge Peña",
+    "reviewers": "",
+    "status": "aprobado",
+    "branch": "",
+    "created": "2026-12-01",
+    "implemented": ""
+  },
+  "v": {
+    "goal": "Que el Supervisor dé de alta en su Obra a una persona nueva el mismo día que llega, con NSS y CURP obligatorios, y que RH complete su carga formal en 7 días. Mientras tanto la persona queda en pre-registro con una asignación provisional y se captura normal. Un NSS o CURP ya registrado se bloquea (se pide en Solicitud de personal) y, si aun así aparece un duplicado, RH fusiona los registros.",
+    "flow": "",
+    "prefix": "",
+    "middleware": "",
+    "search": "",
+    "uploads": false,
+    "disk": "public",
+    "uploads_notes": "",
+    "uploads_on_replace": "delete",
+    "uploads_on_delete": "keep",
+    "uploads_existing": "none",
+    "uploads_move": "",
+    "import_cfg": "",
+    "uri": "",
+    "route_name": "",
+    "interactive": false,
+    "cache": false,
+    "cache_ttl": "",
+    "seo": true,
+    "seo_notes": "",
+    "access": "public",
+    "location": "page",
+    "roles": "",
+    "host_view": "index",
+    "position": "",
+    "follow_filters": true,
+    "export_excel": false,
+    "export_pdf": false,
+    "target_ref": {
+      "key": "human_resources",
+      "name": "Trabajadores",
+      "controllers": [
+        "WorkerController",
+        "WorkerFileController",
+        "WorkerDc3Controller",
+        "WorkerTerminationController",
+        "WorkerGroupController",
+        "WorkerAttendanceController",
+        "IncentiveController",
+        "WorkerVacationController",
+        "PositionCategoryController",
+        "PayrollPeriodController",
+        "PayrollLineController",
+        "PayrollCostReportController",
+        "PayrollFieldReportController",
+        "PieceworkWeeklyEntryController"
+      ],
+      "models": [
+        {
+          "name": "Worker",
+          "table": "workers",
+          "file": "app/Models/Worker.php"
+        },
+        {
+          "name": "WorkerFile",
+          "table": "worker_files",
+          "file": "app/Models/WorkerFile.php"
+        },
+        {
+          "name": "WorkerDc3",
+          "table": "worker_dc3s",
+          "file": "app/Models/WorkerDc3.php"
+        },
+        {
+          "name": "WorkerTermination",
+          "table": "worker_terminations",
+          "file": "app/Models/WorkerTermination.php"
+        },
+        {
+          "name": "WorkerGroup",
+          "table": "worker_groups",
+          "file": "app/Models/WorkerGroup.php"
+        },
+        {
+          "name": "WorkerAttendance",
+          "table": "worker_attendances",
+          "file": "app/Models/WorkerAttendance.php"
+        },
+        {
+          "name": "Incentive",
+          "table": "incentives",
+          "file": "app/Models/Incentive.php"
+        },
+        {
+          "name": "WorkerVacation",
+          "table": "worker_vacations",
+          "file": "app/Models/WorkerVacation.php"
+        },
+        {
+          "name": "PositionCategory",
+          "table": "position_categories",
+          "file": "app/Models/PositionCategory.php"
+        },
+        {
+          "name": "PayrollPeriod",
+          "table": "payroll_periods",
+          "file": "app/Models/PayrollPeriod.php"
+        },
+        {
+          "name": "PayrollLine",
+          "table": "payroll_lines",
+          "file": "app/Models/PayrollLine.php"
+        },
+        {
+          "name": "PieceworkWeeklyEntry",
+          "table": "piecework_weekly_entries",
+          "file": "app/Models/PieceworkWeeklyEntry.php"
+        },
+        {
+          "name": "PayrollLineExtraPayment",
+          "table": "payroll_line_extra_payments",
+          "file": "app/Models/PayrollLineExtraPayment.php"
+        },
+        {
+          "name": "PieceworkDailyAmount",
+          "table": "piecework_daily_amounts",
+          "file": "app/Models/PieceworkDailyAmount.php"
+        }
+      ]
+    },
+    "current": "Los trabajadores los crea RH (`workers.create`, `import-payroll`). `status`: pre_registered (expediente incompleto), active, terminated. NSS es único en la tabla. \"Activar\" pasa de pre-registro a activo. No hay alta desde obra, ni sueldo acordado, ni fusión.",
+    "uses_livewire": false,
+    "table": "workers",
+    "strategy": "default",
+    "backfill": "",
+    "impact": {
+      "validation": true,
+      "forms": true,
+      "index": true,
+      "filters": true,
+      "show": true,
+      "import_export": false
+    },
+    "controller": "",
+    "method": "",
+    "verb": "POST",
+    "action_uri": "",
+    "action_route": "",
+    "who": "",
+    "input": "",
+    "response": "redirect",
+    "trigger": "",
+    "notify": true,
+    "notify_data": "",
+    "rule_current": "",
+    "rule_new": "",
+    "historic": "",
+    "enforce": "controller",
+    "parent": "",
+    "nesting": "shallow",
+    "placement": "tab",
+    "child_render": "blade",
+    "child_ops": {
+      "create": true,
+      "edit": true,
+      "delete": true,
+      "show": false
+    }
+  },
+  "models": [
+    {
+      "name": "",
+      "table": "",
+      "auditable": true,
+      "soft_deletes": false,
+      "fields": [
+        {
+          "name": "",
+          "type": "",
+          "nullable": false,
+          "extra": ""
+        }
+      ],
+      "relations": [
+        {
+          "kind": "belongsTo",
+          "model": "",
+          "key": ""
+        }
+      ]
+    }
+  ],
+  "newFields": [
+    {
+      "action": "add",
+      "name": "field_registered_by_user_id",
+      "type": "foreignId",
+      "nullable": true,
+      "where": "",
+      "extra": "Supervisor o Gerente que dio el alta en obra."
+    },
+    {
+      "action": "add",
+      "name": "field_registered_at",
+      "type": "timestamp",
+      "nullable": true,
+      "where": "",
+      "extra": "Inicio del plazo de 7 días para completar."
+    },
+    {
+      "action": "add",
+      "name": "field_project_work_id",
+      "type": "foreignId",
+      "nullable": true,
+      "where": "",
+      "extra": "Obra del alta."
+    },
+    {
+      "action": "add",
+      "name": "field_start_date",
+      "type": "date",
+      "nullable": true,
+      "where": "",
+      "extra": "Primer día trabajado."
+    },
+    {
+      "action": "add",
+      "name": "agreed_weekly_salary",
+      "type": "decimal(10,2)",
+      "nullable": true,
+      "where": "",
+      "extra": "Sueldo acordado en obra; RH pone el oficial al activar (weekly_salary)."
+    },
+    {
+      "action": "add",
+      "name": "file_incomplete",
+      "type": "boolean",
+      "nullable": false,
+      "where": "",
+      "extra": "Default false. Activo con expediente incompleto (\"Dar de alta sin expediente completo\")."
+    },
+    {
+      "action": "add",
+      "name": "merged_into_worker_id",
+      "type": "foreignId",
+      "nullable": true,
+      "where": "",
+      "extra": "Registro existente al que se fusionó este duplicado."
+    },
+    {
+      "action": "modify",
+      "name": "status",
+      "type": "string",
+      "nullable": false,
+      "where": "",
+      "extra": "Agrega el valor merged (fusionado). Los fusionados no aparecen en listados, padrones ni nómina."
+    }
+  ],
+  "views": [
+    {
+      "name": "index",
+      "render": "blade",
+      "behavior": "Listado con búsqueda. Crear vía modal."
+    },
+    {
+      "name": "show",
+      "render": "blade",
+      "behavior": "Detalle del registro."
+    },
+    {
+      "name": "edit",
+      "render": "blade",
+      "behavior": "Formulario de edición."
+    }
+  ],
+  "statuses": [
+    {
+      "value": "",
+      "label": "",
+      "to": ""
+    }
+  ],
+  "sources": [
+    {
+      "model": "",
+      "filter": "",
+      "fields": ""
+    }
+  ],
+  "indicators": [
+    {
+      "name": "",
+      "calc": "",
+      "group": "",
+      "period": "",
+      "show": ""
+    }
+  ],
+  "filters": [
+    {
+      "filter": "",
+      "default": ""
+    }
+  ],
+  "files": [
+    "database/migrations/xxxx_add_field_registration_to_workers.php",
+    "app/Models/Worker.php",
+    "app/Http/Controllers/WorkerController.php (o un FieldRegistrationController nuevo para el alta en obra)",
+    "app/Services/WorkerMergeService.php (nuevo)",
+    "resources/views/human_resources/workers/",
+    "resources/views/human_resources/worker-assignments/ (pestaña Altas en obra)",
+    "resources/views/human_resources/daily-attendance/ (botón y modal Alta en obra)"
+  ],
+  "keep": [
+    "Alta, edición e importación de trabajadores por RH como hoy.",
+    "NSS único en la tabla.",
+    "Activar desde el perfil cuando el expediente está completo."
+  ],
+  "risks": [
+    "Fusionar mueve registros de muchas tablas: se hace en una transacción y se prueba con un duplicado que tenga captura, HE, vacaciones y préstamo."
+  ],
+  "cases": [
+    ""
+  ],
+  "rules": [
+    "Contexto adicional obligatorio: leer docs/rh-v6-plan-de-specs.md (glosario prototipo → ERP y orden de los specs RH v6), docs/roles-permissions-matrix.md y database/data/access_matrix.php, y los specs HR-016, HR-019, HR-024 y HR-029. La referencia funcional es el prototipo RH v6 (js/rules.js); cada regla cita la función que la describe.",
+    "Alta en obra (Supervisor o Gerente, botón \"Alta en obra…\" en Asistencias): nombre, apellidos, apodo, cargo, cuadrilla (opcional), Obra (de las suyas), fecha en que empezó, sueldo acordado, NSS y CURP. Todos obligatorios salvo la cuadrilla, y la fecha va del inicio del periodo en curso a hoy: \"La fecha de inicio debe estar dentro de la semana activa.\" (prototipo: diálogo de alta, attendance.js:734-767; `createAlta`, D6-06).",
+    "Validación del alta (prototipo: `altaProblem`): \"El NSS es obligatorio.\"; \"El NSS debe tener 11 dígitos.\" (se ignoran guiones y espacios); \"La CURP es obligatoria.\"; \"La CURP debe tener 18 letras y números.\"; si un trabajador no fusionado ya tiene ese NSS o CURP: \"Ya existe {nombre} ({NSS}) con ese NSS o CURP: solicítalo en Solicitud de personal.\"",
+    "Con datos válidos se crea el trabajador en pre_registered con field_*, agreed_weekly_salary y weekly_salary = acordado, y una asignación provisional (is_provisional, source field_registration, HR-019) en esa Obra desde la fecha de inicio. Si la fecha de inicio es anterior a hoy, se crea sola una corrección retroactiva (HR-029) de Asistencia por los días hasta ayer.",
+    "Plazo: 7 días desde field_registered_at. Bandeja de personal → pestaña \"Altas en obra\": persona, Obra, quién, días restantes (en rojo si venció). Acciones \"Completar y activar…\" y \"Rechazar alta…\" (prototipo: `altaDaysLeft`, `pendingAltas`).",
+    "Completar y activar (RH, prototipo: `completeAlta`, D6-16): NSS y CURP ya vienen del alta y son obligatorios. Quien tiene `hr_amounts.view` (RH jefe) también captura la cuenta (`employee_code`, \"No. de cuenta bancaria\") y el sueldo oficial; RH ayudante activa sin esos campos y el diálogo dice \"La forma de pago y el sueldo los revisa RH jefe.\" (prototipo: `completeAltaDialog`, assignment.js:603-621). Si el NSS pertenece a otro trabajador, ofrece fusionar en lugar de guardar. Al activar: status active, la asignación deja de ser provisional y, si la activa RH jefe y la persona no tiene cuenta, se abre \"Forma de pago\" (HR-036, cuando exista) para elegir efectivo u otra persona.",
+    "Rechazar alta: con motivo anula sus asignaciones (y sus días, HR-019), status terminated sin registro de baja (el prototipo la deja INACTIVE, que muestra como \"Baja\", assignment.js STATUS_LABEL) y rechaza sus correcciones pendientes; o \"Es duplicado de…\" fusiona (prototipo: `rejectAlta`).",
+    "Fusionar (prototipo: `mergeWorkers`): mueve al registro existente asistencias, horas extra, incentivos, apoyos, correcciones, descansos, salidas, HE fuera de plazo, vacaciones y, cuando existan, préstamos, ajustes, descuentos fijos, caja de ahorro, deducciones de nómina y forma de pago (si el existente no tiene); anula las asignaciones del duplicado; status merged y merged_into_worker_id. Un solo registro de NotificationService \"Fusión de duplicado\".",
+    "\"Dar de alta sin expediente completo\" (RH, en el perfil de alguien en pre-registro): pasa a active con file_incomplete = true y la etiqueta \"Expediente incompleto\" (prototipo: `activateWithoutFile`, D6-23).",
+    "Avisos: al Supervisor, con 2 días o menos: \"Alta en obra de {nombre}: quedan N día(s) para completar sus datos.\" / \"venció hace N día(s)\"; a RH: \"N alta(s) en obra con más de 7 días sin completar.\""
+  ],
+  "validations": [
+    {
+      "field": "nss",
+      "rule": "required|11 dígitos|único entre no fusionados"
+    },
+    {
+      "field": "curp",
+      "rule": "required|regex:/^[A-Z0-9]{18}$/|único entre no fusionados"
+    },
+    {
+      "field": "agreed_weekly_salary",
+      "rule": "required|numeric|min:0"
+    },
+    {
+      "field": "field_start_date",
+      "rule": "required|date|after_or_equal:inicio del periodo en curso|before_or_equal:today"
+    },
+    {
+      "field": "first_name, last_name, nickname, position_category_id",
+      "rule": "required (alta en obra)"
+    },
+    {
+      "field": "field_project_work_id",
+      "rule": "required; Obra del usuario"
+    }
+  ],
+  "questions": [
+    {
+      "q": "Un pre-registro de hoy (expediente incompleto) y un alta en obra comparten el estatus pre_registered. ¿Está bien, o el alta en obra necesita su propio estatus?",
+      "a": "Comparten el estatus. En el prototipo el alta en obra queda en PRE, el mismo de los demás pre-registros, y se distingue por su origen (`origin.type = ALTA`, `pendingAltas`); aquí se distingue por `field_registered_at`."
+    },
+    {
+      "q": "Si el sueldo oficial es distinto al acordado, ¿los días ya pagados con el acordado se ajustan en el siguiente periodo (prototipo) o se respetan?",
+      "a": "Se ajustan: en el prototipo `completeAlta` reemplaza el historial de sueldo desde la fecha de inicio y llama a `autoAdjust` con todos sus días capturados (rules.js:620-631). El ajuste lo genera HR-042."
+    }
+  ],
+  "exceptions": [
+    ""
+  ],
+  "oosOff": [],
+  "oosCustom": [
+    "Captura del expediente y documentos (ya existe en WorkerFile)."
+  ],
+  "docsOff": [
+    "docs/purchase-order-payment-health-flow.md",
+    "docs/supplier-account-statement.md",
+    "docs/checklist-de-hitos-autorizacion-de-pagos.md"
+  ]
+}

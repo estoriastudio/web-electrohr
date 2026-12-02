@@ -605,6 +605,11 @@
                             </select>
                             @error('resident_user_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
+                        @can('projects.update')
+                        <div class="col-12">
+                            @include('project_works._capture-supervisors')
+                        </div>
+                        @endcan
                     </div>
 
                     {{-- Número de contrato --}}

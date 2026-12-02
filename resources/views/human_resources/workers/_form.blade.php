@@ -22,11 +22,13 @@
         <input id="nss" name="nss" type="text" class="form-control @error('nss') is-invalid @enderror" value="{{ old('nss', $worker?->nss) }}" required>
         @error('nss')<div class="invalid-feedback">{{ $message }}</div>@enderror
     </div>
+    @can('hr_amounts.view')
     <div class="col-md-6">
         <label class="form-label" for="employee_code">No. de cuenta bancaria <span class="text-muted fw-normal">(opcional)</span></label>
         <input id="employee_code" name="employee_code" type="text" class="form-control @error('employee_code') is-invalid @enderror" value="{{ old('employee_code', $worker?->employee_code) }}">
         @error('employee_code')<div class="invalid-feedback">{{ $message }}</div>@enderror
     </div>
+    @endcan
     <div class="col-md-6">
         <label class="form-label" for="nickname">Apodo <span class="text-muted fw-normal">(opcional)</span></label>
         <input id="nickname" name="nickname" type="text" class="form-control" value="{{ old('nickname', $worker?->nickname) }}">
@@ -45,11 +47,13 @@
         <input id="hire_date" name="hire_date" type="date" class="form-control @error('hire_date') is-invalid @enderror" value="{{ old('hire_date', $worker?->hire_date?->format('Y-m-d')) }}" required>
         @error('hire_date')<div class="invalid-feedback">{{ $message }}</div>@enderror
     </div>
+    @can('hr_amounts.view')
     <div class="col-md-6">
         <label class="form-label" for="weekly_salary">Sueldo semanal <span class="text-danger">*</span></label>
         <input id="weekly_salary" name="weekly_salary" type="number" min="0" step="0.01" class="form-control @error('weekly_salary') is-invalid @enderror" value="{{ old('weekly_salary', $worker?->weekly_salary) }}" required>
         @error('weekly_salary')<div class="invalid-feedback">{{ $message }}</div>@enderror
     </div>
+    @endcan
     <div class="col-md-6">
         <label class="form-label" for="position_category_id">Puesto <span class="text-muted fw-normal">(opcional)</span></label>
         <select id="position_category_id" name="position_category_id" class="form-select @error('position_category_id') is-invalid @enderror">
@@ -64,7 +68,6 @@
         <label class="form-label" for="payment_type">Tipo de pago <span class="text-danger">*</span></label>
         <select id="payment_type" name="payment_type" class="form-select @error('payment_type') is-invalid @enderror" required>
             <option value="salaried" @selected(old('payment_type', $worker?->payment_type ?? 'salaried') === 'salaried')>Sueldo semanal</option>
-            <option value="piecework" @selected(old('payment_type', $worker?->payment_type) === 'piecework')>Destajo</option>
         </select>
         @error('payment_type')<div class="invalid-feedback">{{ $message }}</div>@enderror
     </div>

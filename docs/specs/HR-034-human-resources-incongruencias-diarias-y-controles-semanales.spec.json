@@ -1,0 +1,293 @@
+{
+  "version": 3,
+  "type": "new",
+  "variant": "crud",
+  "meta": {
+    "id": "HR-034",
+    "title": "Incongruencias diarias y controles semanales",
+    "module": "Recursos Humanos",
+    "module_key": "human_resources",
+    "extends": "",
+    "author": "Jorge Peña",
+    "reviewers": "",
+    "status": "aprobado",
+    "branch": "",
+    "created": "2026-12-01",
+    "implemented": ""
+  },
+  "v": {
+    "goal": "Que a RH solo le lleguen tres tipos de incongruencia diaria, cada una con su acción de un clic (todo lo demás se previene en la captura), y que cada semana revise patrones raros y una muestra al azar para verificar en campo. Nada de esto detiene el pago.",
+    "flow": "Incongruencias (contador en el menú):\n1. Tipos: \"Activo sin asignación\" → Asignar; \"Solicitado por más de una Obra\" → Asignar aquí; \"Corrección pendiente\" → Aprobar o rechazar.\n\nControles semanales:\n2. Elige el periodo. Alertas: HE todos los días trabajados, 7 de 7 días trabajados, muchas solicitudes de corrección de un mismo usuario, 100 % Asistencia en bloque.\n3. \"Marcar como revisada\" con nota.\n4. \"Generar muestra\": 8 trabajador-día al azar para verificar en campo; cada uno se marca \"Coincide\" o \"Discrepancia\" con nota.",
+    "prefix": "/human_resources/controls",
+    "middleware": "auth + permission:hr_controls.{view|update}",
+    "search": "Incongruencias: filtro por tipo y búsqueda por nombre. Controles: periodo",
+    "uploads": false,
+    "disk": "public",
+    "uploads_notes": "",
+    "uploads_on_replace": "delete",
+    "uploads_on_delete": "keep",
+    "uploads_existing": "none",
+    "uploads_move": "",
+    "import_cfg": "",
+    "uri": "",
+    "route_name": "",
+    "interactive": false,
+    "cache": false,
+    "cache_ttl": "",
+    "seo": true,
+    "seo_notes": "",
+    "access": "public",
+    "location": "page",
+    "roles": "",
+    "host_view": "index",
+    "position": "",
+    "follow_filters": true,
+    "export_excel": false,
+    "export_pdf": false,
+    "target_ref": null,
+    "current": "",
+    "uses_livewire": false,
+    "table": "",
+    "strategy": "nullable",
+    "backfill": "",
+    "impact": {
+      "validation": true,
+      "forms": true,
+      "index": true,
+      "filters": false,
+      "show": true,
+      "import_export": false
+    },
+    "controller": "",
+    "method": "",
+    "verb": "POST",
+    "action_uri": "",
+    "action_route": "",
+    "who": "",
+    "input": "",
+    "response": "redirect",
+    "trigger": "",
+    "notify": true,
+    "notify_data": "",
+    "rule_current": "",
+    "rule_new": "",
+    "historic": "",
+    "enforce": "controller",
+    "parent": "",
+    "nesting": "shallow",
+    "placement": "tab",
+    "child_render": "blade",
+    "child_ops": {
+      "create": true,
+      "edit": true,
+      "delete": true,
+      "show": false
+    }
+  },
+  "models": [
+    {
+      "name": "AttendanceAlertReview",
+      "table": "attendance_alert_reviews",
+      "auditable": true,
+      "soft_deletes": false,
+      "fields": [
+        {
+          "name": "period_start",
+          "type": "date",
+          "nullable": false,
+          "extra": "Viernes de inicio del periodo."
+        },
+        {
+          "name": "alert_key",
+          "type": "string",
+          "nullable": false,
+          "extra": "Clave estable de la alerta (ej. OT-{worker_id}, 77-{worker_id}, CR-{user_id}, BK-{user_id}). Único junto con period_start."
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "nullable": false,
+          "extra": ""
+        },
+        {
+          "name": "reviewed_by_user_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": ""
+        },
+        {
+          "name": "reviewed_at",
+          "type": "timestamp",
+          "nullable": false,
+          "extra": ""
+        }
+      ],
+      "relations": [
+        {
+          "kind": "belongsTo",
+          "model": "User",
+          "key": "reviewed_by_user_id"
+        }
+      ]
+    },
+    {
+      "name": "FieldAuditItem",
+      "table": "field_audit_items",
+      "auditable": true,
+      "soft_deletes": false,
+      "fields": [
+        {
+          "name": "period_start",
+          "type": "date",
+          "nullable": false,
+          "extra": ""
+        },
+        {
+          "name": "worker_attendance_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": "Registro a verificar."
+        },
+        {
+          "name": "generated_by_user_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": ""
+        },
+        {
+          "name": "result",
+          "type": "string",
+          "nullable": true,
+          "extra": "ok | mismatch. Null = sin verificar."
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "nullable": true,
+          "extra": "Obligatoria en discrepancia."
+        },
+        {
+          "name": "checked_by_user_id",
+          "type": "foreignId",
+          "nullable": true,
+          "extra": ""
+        },
+        {
+          "name": "checked_at",
+          "type": "timestamp",
+          "nullable": true,
+          "extra": ""
+        }
+      ],
+      "relations": [
+        {
+          "kind": "belongsTo",
+          "model": "WorkerAttendance",
+          "key": "worker_attendance_id"
+        },
+        {
+          "kind": "belongsTo",
+          "model": "User",
+          "key": "generated_by_user_id"
+        }
+      ]
+    }
+  ],
+  "newFields": [
+    {
+      "action": "add",
+      "name": "",
+      "type": "",
+      "nullable": false,
+      "where": "",
+      "extra": ""
+    }
+  ],
+  "views": [
+    {
+      "name": "index",
+      "render": "blade",
+      "behavior": "Incongruencias: una tabla por tipo (solo los tres tipos) con persona, mensaje y botón de acción; el número total va en el menú."
+    },
+    {
+      "name": "show",
+      "render": "blade",
+      "behavior": "Controles semanales (ruta /human_resources/controls/weekly?period=): selector de periodo, alertas con su detalle y \"Marcar como revisada\", y la muestra de auditoría con su resultado."
+    }
+  ],
+  "statuses": [
+    {
+      "value": "",
+      "label": "",
+      "to": ""
+    }
+  ],
+  "sources": [
+    {
+      "model": "",
+      "filter": "",
+      "fields": ""
+    }
+  ],
+  "indicators": [
+    {
+      "name": "",
+      "calc": "",
+      "group": "",
+      "period": "",
+      "show": ""
+    }
+  ],
+  "filters": [
+    {
+      "filter": "",
+      "default": ""
+    }
+  ],
+  "files": [
+    ""
+  ],
+  "keep": [
+    ""
+  ],
+  "risks": [
+    ""
+  ],
+  "cases": [
+    ""
+  ],
+  "rules": [
+    "Contexto adicional obligatorio: leer docs/rh-v6-plan-de-specs.md (glosario prototipo → ERP y orden de los specs RH v6), docs/roles-permissions-matrix.md y database/data/access_matrix.php, y los specs HR-016, HR-019, HR-021, HR-023, HR-024, HR-025 y HR-029. La referencia funcional es el prototipo RH v6 (js/rules.js); cada regla cita la función que la describe.",
+    "Incongruencias, solo tres tipos (prototipo: `computeInconsistencies`, D6-21): Activo sin asignación (activo sin asignación vigente, ni Obra ni Oficina); Solicitado por más de una Obra (líneas pendientes de dos Obras, o de una Obra distinta a su asignación vigente; mensaje \"vigente en X · pedido por Y · pedido por Z\"); Corrección pendiente (HR-029, con el día, el cambio y \"Pidió {usuario}: {motivo}\"). Se calculan al abrir; no se guardan.",
+    "Alertas del periodo (prototipo: `patternAlerts`): \"Horas extra todos los días trabajados\" (4 o más días trabajados y todos con HE); \"7 de 7 días trabajados\"; \"Muchas solicitudes de corrección\" (3 o más del mismo usuario en el periodo); \"100 % Asistencia en bloque\" (un usuario aplicó Asistencia en bloque a todo su padrón 3 o más días del periodo, con AttendanceBulkCapture de HR-024). Se calculan; la revisión se guarda en AttendanceAlertReview.",
+    "Muestra de auditoría (prototipo: `generateAuditSample`): 8 registros al azar del periodo con incidencia trabajada, de Obras (no Oficina) y anteriores a hoy. La semilla sale del periodo, así que regenerarla da la misma muestra. Una muestra por periodo.",
+    "Aviso a RH los lunes y viernes: \"Controles semanales: N alerta(s) del periodo anterior.\" y cada día el resumen \"Activo sin asignación: N · Solicitado por más de una Obra: N · Corrección pendiente: N\".",
+    "Nada de esta pantalla bloquea la revisión, el cierre ni la autorización de la nómina."
+  ],
+  "validations": [
+    {
+      "field": "note",
+      "rule": "required|string|max:500 (alerta revisada y discrepancia)"
+    },
+    {
+      "field": "result",
+      "rule": "required|in:ok,mismatch"
+    }
+  ],
+  "questions": [
+    {
+      "q": "¿Los umbrales (4 días con HE, 3 correcciones, 3 días de bloque al 100 %, muestra de 8) son los definitivos?",
+      "a": "Sí, son los del prototipo: `patternAlerts` (worked.length ≥ 4 con HE todos los días, 7 de 7, n ≥ 3 correcciones, set.size ≥ 3 días de bloque) y `generateAuditSample` (n = 8), rules.js:2443-2490; demo D6-21."
+    }
+  ],
+  "exceptions": [
+    "No hay create, edit ni destroy de CRUD: las alertas y la muestra se calculan; solo se guardan la revisión de una alerta (POST) y el resultado de cada trabajador-día de la muestra (PATCH)."
+  ],
+  "oosOff": [],
+  "oosCustom": [],
+  "docsOff": [
+    "docs/purchase-order-payment-health-flow.md",
+    "docs/supplier-account-statement.md",
+    "docs/checklist-de-hitos-autorizacion-de-pagos.md"
+  ]
+}

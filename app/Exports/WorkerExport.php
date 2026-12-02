@@ -10,6 +10,8 @@ use Maatwebsite\Excel\Concerns\WithMapping;
 
 class WorkerExport implements FromCollection, WithHeadings, WithMapping, ShouldAutoSize
 {
+    public function __construct(private readonly bool $canSeeAmounts) {}
+
     public function collection()
     {
         return Worker::with(['projectWork', 'positionCategory'])->orderBy('last_name')->orderBy('first_name')->get();
@@ -17,13 +19,26 @@ class WorkerExport implements FromCollection, WithHeadings, WithMapping, ShouldA
 
     public function headings(): array
     {
-        return [
+        $headings = [
             'No. de empleado (NSS)',
-            'No. de cuenta bancaria',
+        ];
+
+        if ($this->canSeeAmounts) {
+            $headings[] = 'No. de cuenta bancaria';
+        }
+
+        array_push($headings,
             'Nombre(s)',
             'Apellidos',
             'Puesto',
-            'Sueldo semanal',
+        );
+
+        if ($this->canSeeAmounts) {
+            $headings[] = 'Sueldo semanal';
+        }
+
+        return [
+            ...$headings,
             'Obra base',
             'Fecha de alta',
             'Estatus',
@@ -32,13 +47,20 @@ class WorkerExport implements FromCollection, WithHeadings, WithMapping, ShouldA
 
     public function map($worker): array
     {
-        return [
+        $data = [
             $worker->nss,
-            $worker->employee_code,
             $worker->first_name,
             $worker->last_name,
             $worker->positionCategory?->name,
-            $worker->weekly_salary,
+        ];
+
+        if ($this->canSeeAmounts) {
+            array_splice($data, 1, 0, [$worker->employee_code]);
+            $data[] = $worker->weekly_salary;
+        }
+
+        return [
+            ...$data,
             $worker->projectWork?->name,
             $worker->hire_date?->format('d/m/Y'),
             $worker->status,

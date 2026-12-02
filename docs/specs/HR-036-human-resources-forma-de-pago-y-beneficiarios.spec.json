@@ -1,0 +1,307 @@
+{
+  "version": 3,
+  "type": "new",
+  "variant": "crud",
+  "meta": {
+    "id": "HR-036",
+    "title": "Forma de pago y beneficiarios",
+    "module": "Recursos Humanos",
+    "module_key": "human_resources",
+    "extends": "",
+    "author": "Jorge Peña",
+    "reviewers": "",
+    "status": "borrador",
+    "branch": "",
+    "created": "2026-12-01",
+    "implemented": ""
+  },
+  "v": {
+    "goal": "Saber a quién se le deposita a cada persona: a su cuenta, a la de otro trabajador, a la de otra persona registrada (por ejemplo su esposa) o en efectivo. Quien no tiene cuenta queda \"Sin forma de pago definida\" hasta que RH jefe decide, y aparece así en la dispersión. Este spec crea también la ventana \"Préstamos y caja de ahorro\" con su pestaña \"Beneficiarios y forma de pago\"; HR-037 y HR-038 agregan las suyas.",
+    "flow": "1. RH jefe abre Préstamos y caja de ahorro → \"Beneficiarios y forma de pago\": personas activas con su forma de pago; filtro \"Sin forma de pago definida\".\n2. \"Cambiar forma de pago…\" (aquí o en el perfil): Su cuenta · Otro trabajador (busca a alguien con cuenta) · Otra persona (elige una cuenta registrada o \"Registrar cuenta de otra persona\": titular, cuenta, banco, parentesco) · Efectivo. Motivo.\n3. El historial de cambios queda en la bitácora y en el perfil.",
+    "prefix": "/human_resources/payout-methods",
+    "middleware": "auth + permission:hr_loans.{view|create|update}",
+    "search": "Nombre, forma de pago y \"Sin forma de pago definida\"",
+    "uploads": false,
+    "disk": "public",
+    "uploads_notes": "",
+    "uploads_on_replace": "delete",
+    "uploads_on_delete": "keep",
+    "uploads_existing": "none",
+    "uploads_move": "",
+    "import_cfg": "",
+    "uri": "",
+    "route_name": "",
+    "interactive": false,
+    "cache": false,
+    "cache_ttl": "",
+    "seo": true,
+    "seo_notes": "",
+    "access": "public",
+    "location": "page",
+    "roles": "",
+    "host_view": "index",
+    "position": "",
+    "follow_filters": true,
+    "export_excel": false,
+    "export_pdf": false,
+    "target_ref": null,
+    "current": "",
+    "uses_livewire": false,
+    "table": "",
+    "strategy": "nullable",
+    "backfill": "",
+    "impact": {
+      "validation": true,
+      "forms": true,
+      "index": true,
+      "filters": false,
+      "show": true,
+      "import_export": false
+    },
+    "controller": "",
+    "method": "",
+    "verb": "POST",
+    "action_uri": "",
+    "action_route": "",
+    "who": "",
+    "input": "",
+    "response": "redirect",
+    "trigger": "",
+    "notify": true,
+    "notify_data": "",
+    "rule_current": "",
+    "rule_new": "",
+    "historic": "",
+    "enforce": "controller",
+    "parent": "",
+    "nesting": "shallow",
+    "placement": "tab",
+    "child_render": "blade",
+    "child_ops": {
+      "create": true,
+      "edit": true,
+      "delete": true,
+      "show": false
+    }
+  },
+  "models": [
+    {
+      "name": "WorkerPayoutMethod",
+      "table": "worker_payout_methods",
+      "auditable": true,
+      "soft_deletes": false,
+      "fields": [
+        {
+          "name": "worker_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": "Una fila por cambio; la vigente es la más reciente."
+        },
+        {
+          "name": "method",
+          "type": "string",
+          "nullable": false,
+          "extra": "own | worker | payee | cash."
+        },
+        {
+          "name": "payee_worker_id",
+          "type": "foreignId",
+          "nullable": true,
+          "extra": "Otro trabajador que recibe (method worker). FK a workers."
+        },
+        {
+          "name": "payee_id",
+          "type": "foreignId",
+          "nullable": true,
+          "extra": "Cuenta registrada que recibe (method payee). FK a payees."
+        },
+        {
+          "name": "reason",
+          "type": "text",
+          "nullable": true,
+          "extra": ""
+        },
+        {
+          "name": "set_by_user_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": ""
+        }
+      ],
+      "relations": [
+        {
+          "kind": "belongsTo",
+          "model": "Worker",
+          "key": "worker_id"
+        },
+        {
+          "kind": "belongsTo",
+          "model": "Payee",
+          "key": "payee_id"
+        },
+        {
+          "kind": "belongsTo",
+          "model": "User",
+          "key": "set_by_user_id"
+        }
+      ]
+    },
+    {
+      "name": "Payee",
+      "table": "payees",
+      "auditable": true,
+      "soft_deletes": false,
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "nullable": false,
+          "extra": "Titular de la cuenta."
+        },
+        {
+          "name": "bank_account",
+          "type": "string",
+          "nullable": false,
+          "extra": "CLABE (máximo 18 caracteres, convención de docs §4)."
+        },
+        {
+          "name": "bank",
+          "type": "string",
+          "nullable": true,
+          "extra": ""
+        },
+        {
+          "name": "relation",
+          "type": "string",
+          "nullable": true,
+          "extra": "Parentesco o relación (esposa, madre…)."
+        },
+        {
+          "name": "is_active",
+          "type": "boolean",
+          "nullable": false,
+          "extra": "Default true."
+        },
+        {
+          "name": "created_by_user_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": ""
+        }
+      ],
+      "relations": [
+        {
+          "kind": "belongsTo",
+          "model": "User",
+          "key": "created_by_user_id"
+        }
+      ]
+    }
+  ],
+  "newFields": [
+    {
+      "action": "add",
+      "name": "",
+      "type": "",
+      "nullable": false,
+      "where": "",
+      "extra": ""
+    }
+  ],
+  "views": [
+    {
+      "name": "index",
+      "render": "blade",
+      "behavior": "Ventana \"Préstamos y caja de ahorro\" con pestañas. Este spec entrega \"Beneficiarios y forma de pago\": tabla de personas con forma de pago vigente (quién recibe y cuenta), filtro \"Sin forma de pago definida\", modal \"Cambiar forma de pago…\" y lista de cuentas registradas con \"Registrar cuenta de otra persona\". Dirección la ve sin botones."
+    }
+  ],
+  "statuses": [
+    {
+      "value": "",
+      "label": "",
+      "to": ""
+    }
+  ],
+  "sources": [
+    {
+      "model": "",
+      "filter": "",
+      "fields": ""
+    }
+  ],
+  "indicators": [
+    {
+      "name": "",
+      "calc": "",
+      "group": "",
+      "period": "",
+      "show": ""
+    }
+  ],
+  "filters": [
+    {
+      "filter": "",
+      "default": ""
+    }
+  ],
+  "files": [
+    ""
+  ],
+  "keep": [
+    ""
+  ],
+  "risks": [
+    ""
+  ],
+  "cases": [
+    ""
+  ],
+  "rules": [
+    "Contexto adicional obligatorio: leer docs/rh-v6-plan-de-specs.md (glosario prototipo → ERP y orden de los specs RH v6), docs/roles-permissions-matrix.md y database/data/access_matrix.php, y los specs HR-016 y HR-030. La referencia funcional es el prototipo RH v6 (js/rules.js); cada regla cita la función que la describe.",
+    "Todo lo de esta pantalla es dato con montos: solo lo ven quienes tienen `hr_amounts.view` (HR-016) y se registra en la bitácora con su `type`, que HR-047 oculta a los demás.",
+    "La cuenta propia del trabajador es `workers.employee_code`, el campo \"No. de cuenta bancaria\" del formulario de Trabajadores que llena la importación de nómina (`workers.bank_account` existe pero no se usa). Sin elección explícita: si `employee_code` tiene valor se le paga a su cuenta (own); si no, \"Sin definir\" (prototipo: `payoutOf`).",
+    "Quién recibe (prototipo: `resolvePayout`): own → la persona y su cuenta; worker → el otro trabajador y su cuenta; payee → el titular y la cuenta registrada; cash → la persona, sin cuenta.",
+    "Validaciones al cambiar (prototipo: `setPayout`): own sin cuenta → \"No tiene cuenta registrada: elige otra persona o efectivo.\"; worker sin elegir o él mismo → \"Elige a la persona que recibe el pago.\"; worker sin cuenta → \"Esa persona no tiene cuenta registrada.\"; payee no elegido → \"Elige o registra la cuenta que recibe el pago.\". Registrar cuenta exige titular y cuenta.",
+    "Problema para el archivo del banco (prototipo: `payoutProblem`, usado en HR-043): \"Sin forma de pago definida\"; \"{nombre} no tiene cuenta registrada\" (worker); \"Sin cuenta registrada\". Efectivo no es problema: va en su propia hoja.",
+    "El perfil del trabajador muestra la sección \"Forma de pago\" (quién recibe, cuenta completa e historial) y el botón \"Cambiar forma de pago…\" a RH jefe.",
+    "Backfill: no se crean filas; los trabajadores con cuenta quedan en own por la regla de omisión y los demás \"Sin definir\"."
+  ],
+  "validations": [
+    {
+      "field": "method",
+      "rule": "required|in:own,worker,payee,cash"
+    },
+    {
+      "field": "payee_worker_id",
+      "rule": "required_if:method,worker|exists:workers,id|different:worker_id"
+    },
+    {
+      "field": "payee_id",
+      "rule": "required_if:method,payee|exists:payees,id"
+    },
+    {
+      "field": "payee.name",
+      "rule": "required|string|max:255"
+    },
+    {
+      "field": "payee.bank_account",
+      "rule": "required|string|max:18 (CLABE, docs/controller-structure-and-notifications.md §4)"
+    }
+  ],
+  "questions": [
+    {
+      "q": "¿Se valida el formato de CLABE (18 dígitos) para las cuentas de otras personas y de los trabajadores?",
+      "a": "No se valida formato: el prototipo solo exige titular y cuenta (`createPayee`, rules.js:1479). Aplica la convención del ERP para CLABE: string de máximo 18 caracteres (docs §4). La cuenta del trabajador sigue con la validación actual de `employee_code`."
+    }
+  ],
+  "exceptions": [
+    "Payee se captura desde el modal de esta pantalla; no tiene rutas propias de CRUD. No hay show ni edit: un cambio de forma de pago es una fila nueva."
+  ],
+  "oosOff": [],
+  "oosCustom": [],
+  "docsOff": [
+    "docs/purchase-order-payment-health-flow.md",
+    "docs/supplier-account-statement.md",
+    "docs/checklist-de-hitos-autorizacion-de-pagos.md"
+  ]
+}

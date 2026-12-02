@@ -1,0 +1,242 @@
+{
+  "version": 3,
+  "type": "public",
+  "variant": "crud",
+  "meta": {
+    "id": "HR-044",
+    "title": "Por persona: nómina de un periodo persona por persona",
+    "module": "Recursos Humanos",
+    "module_key": "human_resources",
+    "extends": "",
+    "author": "Jorge Peña",
+    "reviewers": "",
+    "status": "borrador",
+    "branch": "",
+    "created": "2026-12-01",
+    "implemented": ""
+  },
+  "v": {
+    "goal": "Que Dirección y RH jefe consulten la nómina de un periodo persona por persona, con una línea por trabajador que suma todos sus Proyectos, y abran el detalle de cada Proyecto y cada día. Por omisión aparece todo el personal; los filtros se combinan y el CSV trae lo filtrado.",
+    "flow": "1. Periodo (por omisión el último con nómina), búsqueda por persona, Proyecto, Obra y cuadrilla.\n2. Tabla: persona, cuadrilla, Obras, días pagados, importe días, HE (horas e importe), incentivo, ajustes, reembolsos, devolución de caja, descuentos (préstamo, material, pensión, Infonavit, caja, otros), propuesto, final y diferencia.\n3. Clic en una persona: por Proyecto, cada día con su incidencia y su valor.\n4. \"Exportar CSV\".",
+    "prefix": "",
+    "middleware": "auth + permission:hr_reports.view",
+    "search": "",
+    "uploads": false,
+    "disk": "public",
+    "uploads_notes": "",
+    "uploads_on_replace": "delete",
+    "uploads_on_delete": "keep",
+    "uploads_existing": "none",
+    "uploads_move": "",
+    "import_cfg": "",
+    "uri": "/human_resources/payroll/people",
+    "route_name": "human_resources.payroll.people",
+    "interactive": true,
+    "cache": false,
+    "cache_ttl": "",
+    "seo": true,
+    "seo_notes": "",
+    "access": "admin",
+    "location": "page",
+    "roles": "RH jefe, Dirección y admin (`hr_reports.view` y `hr_amounts.view`)",
+    "host_view": "index",
+    "position": "",
+    "follow_filters": true,
+    "export_excel": false,
+    "export_pdf": false,
+    "target_ref": null,
+    "current": "",
+    "uses_livewire": false,
+    "table": "",
+    "strategy": "nullable",
+    "backfill": "",
+    "impact": {
+      "validation": true,
+      "forms": true,
+      "index": true,
+      "filters": false,
+      "show": true,
+      "import_export": false
+    },
+    "controller": "",
+    "method": "",
+    "verb": "POST",
+    "action_uri": "",
+    "action_route": "",
+    "who": "",
+    "input": "",
+    "response": "redirect",
+    "trigger": "",
+    "notify": true,
+    "notify_data": "",
+    "rule_current": "",
+    "rule_new": "",
+    "historic": "",
+    "enforce": "controller",
+    "parent": "",
+    "nesting": "shallow",
+    "placement": "tab",
+    "child_render": "blade",
+    "child_ops": {
+      "create": true,
+      "edit": true,
+      "delete": true,
+      "show": false
+    }
+  },
+  "models": [
+    {
+      "name": "",
+      "table": "",
+      "auditable": true,
+      "soft_deletes": false,
+      "fields": [
+        {
+          "name": "",
+          "type": "",
+          "nullable": false,
+          "extra": ""
+        }
+      ],
+      "relations": [
+        {
+          "kind": "belongsTo",
+          "model": "",
+          "key": ""
+        }
+      ]
+    }
+  ],
+  "newFields": [
+    {
+      "action": "add",
+      "name": "",
+      "type": "",
+      "nullable": false,
+      "where": "",
+      "extra": ""
+    }
+  ],
+  "views": [
+    {
+      "name": "index",
+      "render": "blade",
+      "behavior": "Listado con búsqueda. Crear vía modal."
+    },
+    {
+      "name": "show",
+      "render": "blade",
+      "behavior": "Detalle del registro."
+    },
+    {
+      "name": "edit",
+      "render": "blade",
+      "behavior": "Formulario de edición."
+    }
+  ],
+  "statuses": [
+    {
+      "value": "",
+      "label": "",
+      "to": ""
+    }
+  ],
+  "sources": [
+    {
+      "model": "PayrollProject / PayrollEntry / PayrollWorkerDeduction",
+      "filter": "Proyectos del periodo; filas congeladas si el Proyecto está cerrado y en vivo si no",
+      "fields": "Todas las columnas de la fila de HR-039"
+    },
+    {
+      "model": "Worker",
+      "filter": "No fusionados",
+      "fields": "Nombre, apodo, NSS, cargo, cuadrilla"
+    }
+  ],
+  "indicators": [
+    {
+      "name": "Personas",
+      "calc": "Número de trabajadores distintos con fila en algún Proyecto del periodo",
+      "group": "",
+      "period": "Periodo elegido",
+      "show": "Encabezado"
+    },
+    {
+      "name": "Total final",
+      "calc": "Suma del salario final de todas las filas filtradas",
+      "group": "",
+      "period": "Periodo elegido",
+      "show": "Encabezado"
+    },
+    {
+      "name": "Total por persona",
+      "calc": "Suma por trabajador de cada columna de sus filas en todos los Proyectos (prototipo: workerTotals)",
+      "group": "Trabajador",
+      "period": "Periodo elegido",
+      "show": "Tabla"
+    }
+  ],
+  "filters": [
+    {
+      "filter": "Periodo",
+      "default": "El último con nómina (D6-32 usa 04–10/09)"
+    },
+    {
+      "filter": "Búsqueda por nombre o apodo",
+      "default": "vacío"
+    },
+    {
+      "filter": "Proyecto",
+      "default": "Todos"
+    },
+    {
+      "filter": "Obra",
+      "default": "Todas"
+    },
+    {
+      "filter": "Cuadrilla",
+      "default": "Todas"
+    }
+  ],
+  "files": [
+    ""
+  ],
+  "keep": [
+    ""
+  ],
+  "risks": [
+    ""
+  ],
+  "cases": [
+    "Sin filtros aparecen todas las personas con nómina en el periodo, con sus totales (D6-32).",
+    "Una persona que trabajó en dos Proyectos aparece una vez; su detalle muestra los dos Proyectos y cada día.",
+    "Filtrar por la cuadrilla Los Lobos y exportar: el CSV trae solo esas personas y sus totales cuadran con la pantalla."
+  ],
+  "rules": [
+    "Contexto adicional obligatorio: leer docs/rh-v6-plan-de-specs.md (glosario prototipo → ERP y orden de los specs RH v6), docs/roles-permissions-matrix.md y database/data/access_matrix.php, y los specs HR-016 y HR-039. La referencia funcional es el prototipo RH v6 (js/rules.js); cada regla cita la función que la describe.",
+    "Usa el servicio de cálculo de HR-039; no recalcula reglas aquí.",
+    "Los filtros por Obra y cuadrilla usan la Obra y cuadrilla de la fila en cada Proyecto (la del último día pagado)."
+  ],
+  "validations": [
+    {
+      "field": "",
+      "rule": ""
+    }
+  ],
+  "questions": [
+    {
+      "q": "",
+      "a": ""
+    }
+  ],
+  "exceptions": [
+    ""
+  ],
+  "oosOff": [],
+  "oosCustom": [],
+  "docsOff": [
+    "docs/purchase-order-payment-health-flow.md",
+    "docs/supplier-account-statement.md",
+    "docs/checklist-de-hitos-autorizacion-de-pagos.md"
+  ]
+}

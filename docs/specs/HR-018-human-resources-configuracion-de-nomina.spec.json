@@ -1,0 +1,276 @@
+{
+  "version": 3,
+  "type": "new",
+  "variant": "crud",
+  "meta": {
+    "id": "HR-018",
+    "title": "Configuración de nómina",
+    "module": "Recursos Humanos",
+    "module_key": "human_resources",
+    "extends": "",
+    "author": "Jorge Peña",
+    "reviewers": "",
+    "status": "aprobado",
+    "branch": "",
+    "created": "2026-12-01",
+    "implemented": ""
+  },
+  "v": {
+    "goal": "Un lugar donde RH jefe ajusta los parámetros de la nómina semanal sin tocar código: hora límite de las horas extra, regla del domingo con Asistencia, porcentaje que paga cada Libranza (A, B, C) y fecha anual de devolución de la caja de ahorro. Cada cambio pide motivo, queda en la bitácora y aplica a los periodos que aún no cierra RH.",
+    "flow": "1. RH jefe abre Recursos Humanos → Configuración de nómina.\n2. Cambia Libranza A 100 %, B 50 %, C 0 % (o deja \"por definir\"), la hora límite de HE, el divisor y bono del domingo y la fecha de la caja de ahorro.\n3. Escribe el motivo y guarda. La nómina de los Proyectos sin cerrar se recalcula con los valores nuevos; lo cerrado no cambia.",
+    "prefix": "/human_resources/payroll-settings",
+    "middleware": "auth + permission:hr_payroll_settings.view (ver) / hr_payroll_settings.update (guardar)",
+    "search": "",
+    "uploads": false,
+    "disk": "public",
+    "uploads_notes": "",
+    "uploads_on_replace": "delete",
+    "uploads_on_delete": "keep",
+    "uploads_existing": "none",
+    "uploads_move": "",
+    "import_cfg": "",
+    "uri": "",
+    "route_name": "",
+    "interactive": false,
+    "cache": false,
+    "cache_ttl": "",
+    "seo": true,
+    "seo_notes": "",
+    "access": "public",
+    "location": "page",
+    "roles": "",
+    "host_view": "index",
+    "position": "",
+    "follow_filters": true,
+    "export_excel": false,
+    "export_pdf": false,
+    "target_ref": null,
+    "current": "",
+    "uses_livewire": false,
+    "table": "",
+    "strategy": "nullable",
+    "backfill": "",
+    "impact": {
+      "validation": true,
+      "forms": true,
+      "index": true,
+      "filters": false,
+      "show": true,
+      "import_export": false
+    },
+    "controller": "",
+    "method": "",
+    "verb": "POST",
+    "action_uri": "",
+    "action_route": "",
+    "who": "",
+    "input": "",
+    "response": "redirect",
+    "trigger": "",
+    "notify": true,
+    "notify_data": "",
+    "rule_current": "",
+    "rule_new": "",
+    "historic": "",
+    "enforce": "controller",
+    "parent": "",
+    "nesting": "shallow",
+    "placement": "tab",
+    "child_render": "blade",
+    "child_ops": {
+      "create": true,
+      "edit": true,
+      "delete": true,
+      "show": false
+    }
+  },
+  "models": [
+    {
+      "name": "PayrollSetting",
+      "table": "payroll_settings",
+      "auditable": true,
+      "soft_deletes": false,
+      "fields": [
+        {
+          "name": "overtime_deadline_hour",
+          "type": "unsignedInteger",
+          "nullable": false,
+          "extra": "Default 10. Hora (0–23) del día siguiente hasta la que se capturan las HE de un día (V6.1)."
+        },
+        {
+          "name": "sunday_divisor",
+          "type": "decimal(10,2)",
+          "nullable": false,
+          "extra": "Default 6. Domingo con Asistencia = sueldo semanal ÷ divisor + bono (V6.4)."
+        },
+        {
+          "name": "sunday_bonus",
+          "type": "decimal(10,2)",
+          "nullable": false,
+          "extra": "Default 50.00."
+        },
+        {
+          "name": "day_off_a_pct",
+          "type": "decimal(10,2)",
+          "nullable": true,
+          "extra": "Porcentaje del día que paga Libranza A. Null = por definir (paga 100 % con la etiqueta \"% por definir\")."
+        },
+        {
+          "name": "day_off_b_pct",
+          "type": "decimal(10,2)",
+          "nullable": true,
+          "extra": "Igual que A."
+        },
+        {
+          "name": "day_off_c_pct",
+          "type": "decimal(10,2)",
+          "nullable": true,
+          "extra": "Igual que A."
+        },
+        {
+          "name": "savings_payout_day",
+          "type": "string",
+          "nullable": false,
+          "extra": "Default \"12-15\" (MM-DD). La nómina cuyo periodo contiene ese día devuelve la caja de ahorro completa (V6.17)."
+        },
+        {
+          "name": "updated_by_user_id",
+          "type": "foreignId",
+          "nullable": true,
+          "extra": "Quién guardó el último cambio."
+        },
+        {
+          "name": "change_reason",
+          "type": "text",
+          "nullable": true,
+          "extra": "Motivo del último cambio."
+        }
+      ],
+      "relations": [
+        {
+          "kind": "belongsTo",
+          "model": "User",
+          "key": "updated_by_user_id"
+        }
+      ]
+    }
+  ],
+  "newFields": [
+    {
+      "action": "add",
+      "name": "",
+      "type": "",
+      "nullable": false,
+      "where": "",
+      "extra": ""
+    }
+  ],
+  "views": [
+    {
+      "name": "index",
+      "render": "blade",
+      "behavior": "Formulario con los valores vigentes (Libranza A, B, C con opción \"Por definir\"; hora límite de HE; divisor y bono del domingo; fecha de la caja de ahorro) y campo Motivo obligatorio. Abajo, solo lectura: porcentajes del incentivo (A 33 %, B 18 %, C 11 %, D 5 %, N/A 0 %, de config/payroll.php) y el historial de cambios (fecha, usuario, antes, después, motivo) leído de la bitácora."
+    }
+  ],
+  "statuses": [
+    {
+      "value": "",
+      "label": "",
+      "to": ""
+    }
+  ],
+  "sources": [
+    {
+      "model": "",
+      "filter": "",
+      "fields": ""
+    }
+  ],
+  "indicators": [
+    {
+      "name": "",
+      "calc": "",
+      "group": "",
+      "period": "",
+      "show": ""
+    }
+  ],
+  "filters": [
+    {
+      "filter": "",
+      "default": ""
+    }
+  ],
+  "files": [
+    ""
+  ],
+  "keep": [
+    ""
+  ],
+  "risks": [
+    ""
+  ],
+  "cases": [
+    ""
+  ],
+  "rules": [
+    "Contexto adicional obligatorio: leer docs/rh-v6-plan-de-specs.md (glosario prototipo → ERP y orden de los specs RH v6), docs/roles-permissions-matrix.md y database/data/access_matrix.php, y los specs HR-016. La referencia funcional es el prototipo RH v6 (js/rules.js); cada regla cita la función que la describe.",
+    "Es una configuración de un solo registro: la migración inserta la fila con los defaults del prototipo (`defaultConfig`, seed-common.js): HE hasta las 10, domingo ÷ 6 + $50, Libranzas por definir y caja de ahorro el 12-15. No hay crear ni borrar.",
+    "Guardar exige motivo cuando algún valor cambia; si nada cambió no se registra nada (prototipo: `setConfig`). NotificationService guarda antes y después en una línea: \"Libranza A 100 %, B por definir, C 0 % · caja de ahorro 12-15 · HE hasta las 10:00\".",
+    "Los valores nuevos aplican a la nómina de los Proyectos que no están cerrados por RH (HR-039); los cerrados conservan sus filas congeladas (D6-28).",
+    "Los porcentajes del incentivo se siguen leyendo de `config('payroll.incentive_rates.incentive')` y aquí solo se muestran; N/A vale 0 %.",
+    "Un helper `PayrollSetting::current()` regresa la fila (cacheada por request) para que captura, horas extra y nómina lean de un solo lugar."
+  ],
+  "validations": [
+    {
+      "field": "overtime_deadline_hour",
+      "rule": "required|integer|between:0,23"
+    },
+    {
+      "field": "sunday_divisor",
+      "rule": "required|numeric|min:1"
+    },
+    {
+      "field": "sunday_bonus",
+      "rule": "required|numeric|min:0"
+    },
+    {
+      "field": "day_off_a_pct / day_off_b_pct / day_off_c_pct",
+      "rule": "nullable|numeric|between:0,100"
+    },
+    {
+      "field": "savings_payout_day",
+      "rule": "required|date_format:m-d"
+    },
+    {
+      "field": "change_reason",
+      "rule": "required si algún valor cambia|string|max:500"
+    }
+  ],
+  "questions": [
+    {
+      "q": "¿Qué porcentaje paga cada Libranza (A, B, C)? En el prototipo están \"por definir\" y pagan 100 % mientras tanto.",
+      "a": "Arrancan en null (\"por definir\", pagan 100 % con la nota), como el default del prototipo (`defaultConfig`). RH jefe captura los porcentajes en esta pantalla cuando se definan (demo D6-28: A 100 %, B 50 %, C 0 %); no bloquea la implementación."
+    },
+    {
+      "q": "¿La fecha anual de devolución de la caja de ahorro es el 15 de diciembre?",
+      "a": "Sí por omisión (\"12-15\", prototipo `savingsPayoutDate`); RH jefe la cambia aquí."
+    },
+    {
+      "q": "El pago de comida por día (`meal_amount_per_day` en config/payroll.php) no existe en el prototipo. ¿Se deja de pagar, o se agrega aquí como parámetro y a la nómina (HR-039)?",
+      "a": "No se agrega aquí: la comida es parte de la regla de pago que decide HR-039 (su pregunta sobre la nómina actual). Esta pantalla solo lleva los parámetros del prototipo."
+    }
+  ],
+  "exceptions": [
+    "Solo existen dos rutas, sin id porque es una configuración de un registro: `GET /human_resources/payroll-settings` (`human_resources.payroll-settings.index`, permiso `hr_payroll_settings.view`) y `PUT /human_resources/payroll-settings` (`human_resources.payroll-settings.update`, permiso `hr_payroll_settings.update`), que actualiza `PayrollSetting::current()` y regresa al index con flash. No hay create, store, show, edit ni destroy, y el index no pagina."
+  ],
+  "oosOff": [],
+  "oosCustom": [
+    "Editar los porcentajes del incentivo (siguen en config/payroll.php)."
+  ],
+  "docsOff": [
+    "docs/purchase-order-payment-health-flow.md",
+    "docs/supplier-account-statement.md",
+    "docs/checklist-de-hitos-autorizacion-de-pagos.md"
+  ]
+}

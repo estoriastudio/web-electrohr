@@ -1,0 +1,326 @@
+{
+  "version": 3,
+  "type": "ext-fields",
+  "variant": "crud",
+  "meta": {
+    "id": "HR-020",
+    "title": "Cuadrillas globales con historial",
+    "module": "Recursos Humanos",
+    "module_key": "human_resources",
+    "extends": "",
+    "author": "Jorge Peña",
+    "reviewers": "",
+    "status": "aprobado",
+    "branch": "",
+    "created": "2026-12-01",
+    "implemented": ""
+  },
+  "v": {
+    "goal": "Que la cuadrilla sea el grupo de gente que suele moverse junto, sin estar amarrada a una Obra. En el prototipo la Obra de cada persona la da su asignación (HR-019) y la cuadrilla solo sirve para filtrar, seleccionar en bloque y como historial. Hoy cada cuadrilla pertenece a una Obra y \"Reubicar\" mueve la cuadrilla completa.",
+    "flow": "",
+    "prefix": "",
+    "middleware": "",
+    "search": "",
+    "uploads": false,
+    "disk": "public",
+    "uploads_notes": "",
+    "uploads_on_replace": "delete",
+    "uploads_on_delete": "keep",
+    "uploads_existing": "none",
+    "uploads_move": "",
+    "import_cfg": "",
+    "uri": "",
+    "route_name": "",
+    "interactive": false,
+    "cache": false,
+    "cache_ttl": "",
+    "seo": true,
+    "seo_notes": "",
+    "access": "public",
+    "location": "page",
+    "roles": "",
+    "host_view": "index",
+    "position": "",
+    "follow_filters": true,
+    "export_excel": false,
+    "export_pdf": false,
+    "target_ref": {
+      "key": "human_resources",
+      "name": "Trabajadores",
+      "controllers": [
+        "WorkerController",
+        "WorkerFileController",
+        "WorkerDc3Controller",
+        "WorkerTerminationController",
+        "WorkerGroupController",
+        "WorkerAttendanceController",
+        "IncentiveController",
+        "WorkerVacationController",
+        "PositionCategoryController",
+        "PayrollPeriodController",
+        "PayrollLineController",
+        "PayrollCostReportController",
+        "PayrollFieldReportController",
+        "PieceworkWeeklyEntryController"
+      ],
+      "models": [
+        {
+          "name": "Worker",
+          "table": "workers",
+          "file": "app/Models/Worker.php"
+        },
+        {
+          "name": "WorkerFile",
+          "table": "worker_files",
+          "file": "app/Models/WorkerFile.php"
+        },
+        {
+          "name": "WorkerDc3",
+          "table": "worker_dc3s",
+          "file": "app/Models/WorkerDc3.php"
+        },
+        {
+          "name": "WorkerTermination",
+          "table": "worker_terminations",
+          "file": "app/Models/WorkerTermination.php"
+        },
+        {
+          "name": "WorkerGroup",
+          "table": "worker_groups",
+          "file": "app/Models/WorkerGroup.php"
+        },
+        {
+          "name": "WorkerAttendance",
+          "table": "worker_attendances",
+          "file": "app/Models/WorkerAttendance.php"
+        },
+        {
+          "name": "Incentive",
+          "table": "incentives",
+          "file": "app/Models/Incentive.php"
+        },
+        {
+          "name": "WorkerVacation",
+          "table": "worker_vacations",
+          "file": "app/Models/WorkerVacation.php"
+        },
+        {
+          "name": "PositionCategory",
+          "table": "position_categories",
+          "file": "app/Models/PositionCategory.php"
+        },
+        {
+          "name": "PayrollPeriod",
+          "table": "payroll_periods",
+          "file": "app/Models/PayrollPeriod.php"
+        },
+        {
+          "name": "PayrollLine",
+          "table": "payroll_lines",
+          "file": "app/Models/PayrollLine.php"
+        },
+        {
+          "name": "PieceworkWeeklyEntry",
+          "table": "piecework_weekly_entries",
+          "file": "app/Models/PieceworkWeeklyEntry.php"
+        },
+        {
+          "name": "PayrollLineExtraPayment",
+          "table": "payroll_line_extra_payments",
+          "file": "app/Models/PayrollLineExtraPayment.php"
+        },
+        {
+          "name": "PieceworkDailyAmount",
+          "table": "piecework_daily_amounts",
+          "file": "app/Models/PieceworkDailyAmount.php"
+        }
+      ]
+    },
+    "current": "`worker_groups.project_work_id` es obligatorio (restrictOnDelete). La membresía vive en `worker_group_members` con `joined_at` y `left_at`. Desde HR-019, `Worker::currentProjectWork()` y el alcance `assigned_workers` leen la asignación vigente; `WorkerGroup` y `WorkerAttendance` todavía filtran su alcance por `worker_groups.project_work_id`. \"Reubicar cuadrilla\" ya no existe (HR-049). El Gerente crea y edita cuadrillas solo en sus obras.",
+    "uses_livewire": false,
+    "table": "worker_groups",
+    "strategy": "nullable",
+    "backfill": "",
+    "impact": {
+      "validation": true,
+      "forms": true,
+      "index": true,
+      "filters": true,
+      "show": true,
+      "import_export": false
+    },
+    "controller": "",
+    "method": "",
+    "verb": "POST",
+    "action_uri": "",
+    "action_route": "",
+    "who": "",
+    "input": "",
+    "response": "redirect",
+    "trigger": "",
+    "notify": true,
+    "notify_data": "",
+    "rule_current": "",
+    "rule_new": "",
+    "historic": "",
+    "enforce": "controller",
+    "parent": "",
+    "nesting": "shallow",
+    "placement": "tab",
+    "child_render": "blade",
+    "child_ops": {
+      "create": true,
+      "edit": true,
+      "delete": true,
+      "show": false
+    }
+  },
+  "models": [
+    {
+      "name": "",
+      "table": "",
+      "auditable": true,
+      "soft_deletes": false,
+      "fields": [
+        {
+          "name": "",
+          "type": "",
+          "nullable": false,
+          "extra": ""
+        }
+      ],
+      "relations": [
+        {
+          "kind": "belongsTo",
+          "model": "",
+          "key": ""
+        }
+      ]
+    }
+  ],
+  "newFields": [
+    {
+      "action": "modify",
+      "name": "project_work_id",
+      "type": "foreignId",
+      "nullable": true,
+      "where": "",
+      "extra": "Pasa a nullable (nullOnDelete). Las cuadrillas existentes conservan el valor como dato histórico; las nuevas se crean sin Obra."
+    },
+    {
+      "action": "hide",
+      "name": "project_work_id",
+      "type": "",
+      "nullable": false,
+      "where": "all",
+      "extra": "Deja de mostrarse y de pedirse en el formulario, el listado y los filtros de cuadrillas."
+    }
+  ],
+  "views": [
+    {
+      "name": "index",
+      "render": "blade",
+      "behavior": "Listado con búsqueda. Crear vía modal."
+    },
+    {
+      "name": "show",
+      "render": "blade",
+      "behavior": "Detalle del registro."
+    },
+    {
+      "name": "edit",
+      "render": "blade",
+      "behavior": "Formulario de edición."
+    }
+  ],
+  "statuses": [
+    {
+      "value": "",
+      "label": "",
+      "to": ""
+    }
+  ],
+  "sources": [
+    {
+      "model": "",
+      "filter": "",
+      "fields": ""
+    }
+  ],
+  "indicators": [
+    {
+      "name": "",
+      "calc": "",
+      "group": "",
+      "period": "",
+      "show": ""
+    }
+  ],
+  "filters": [
+    {
+      "filter": "",
+      "default": ""
+    }
+  ],
+  "files": [
+    "database/migrations/xxxx_make_project_work_nullable_on_worker_groups.php",
+    "app/Models/WorkerGroup.php",
+    "app/Models/WorkerAttendance.php (alcance)",
+    "database/data/access_matrix.php (celda GER de hr_worker_groups)",
+    "app/Models/Worker.php (currentProjectWork)",
+    "app/Http/Controllers/WorkerGroupController.php",
+    "app/Services/WorkerGroupMembershipService.php",
+    "resources/views/human_resources/worker-groups/"
+  ],
+  "keep": [
+    "El historial de `worker_group_members` (joined_at, left_at) y la cuadrilla guardada en cada asistencia.",
+    "Agregar y quitar integrantes desde el detalle de la cuadrilla."
+  ],
+  "risks": [
+    "`Worker::currentProjectWork()` lo usan vistas y filtros de RH: al dejar de depender de la cuadrilla, debe leer la asignación vigente (HR-019). Se implementa después de HR-019: el método y el alcance `assigned_workers` ya leen la asignación vigente.",
+    "Un Gerente que hoy edita cuadrillas pierde ese botón: avisar a los gerentes al liberar."
+  ],
+  "cases": [
+    ""
+  ],
+  "rules": [
+    "Contexto adicional obligatorio: leer docs/rh-v6-plan-de-specs.md (glosario prototipo → ERP y orden de los specs RH v6), docs/roles-permissions-matrix.md y database/data/access_matrix.php, y los specs HR-016, HR-019, HR-023 y HR-024. La referencia funcional es el prototipo RH v6 (js/rules.js); cada regla cita la función que la describe.",
+    "Orden: se implementa después de HR-023 y HR-024, porque los alcances nuevos usan la Obra que HR-023 guarda en cada asistencia y la captura por Obra de HR-024.",
+    "Alcances: `WorkerGroup::applyAccessScope('assigned_works')` deja de filtrar por `worker_groups.project_work_id` y regresa las cuadrillas con al menos un integrante vigente (left_at null) cuya asignación vigente (HR-019) está en las Obras del usuario. `WorkerAttendance::applyAccessScope('assigned_works')` filtra por `worker_attendances.project_work_id` (HR-023) en lugar de la Obra de la cuadrilla.",
+    "La captura por cuadrilla y \"Reubicar cuadrilla\" ya no existen: los retiró HR-049.",
+    "Una persona pertenece a lo más a una cuadrilla activa (`left_at` null). Agregarla a otra cierra la anterior con `left_at` = hoy (prototipo: crewId con historial).",
+    "Existe la cuadrilla especial \"OPERADORES\" para los operadores de maquinaria; en Solicitud de personal se filtra por ella para pedir solo los operadores necesarios (prototipo ZERO_STEPS 1).",
+    "Mover gente de Obra se hace con Reasignar o Solicitud de personal (HR-019, HR-021), persona por persona o seleccionando la cuadrilla (\"Reubicar cuadrilla\" lo retiró HR-049).",
+    "Las cuadrillas las crea y edita RH (RH jefe y RH ayudante). Gerente y Supervisor solo las consultan y las usan como filtro y selección en bloque: la celda GER de `hr_worker_groups` pasa de V C E a V. Decisión del equipo del 2026-12-01: el prototipo no lo resuelve, porque ahí las cuadrillas son catálogo del ERP y solo se usan para filtrar y seleccionar en bloque (store.js: \"crews are global groups\"; ninguna vista las crea ni edita). Es la excepción que HR-016 anota a \"ningún rol pierde un permiso\".",
+    "Sin migración de datos: el RH anterior no se usa (decisión del equipo 2026-12-01). Si al publicar hay cuadrillas activas con el mismo nombre, RH las renombra a mano; la validación de nombre único aplica al crear o editar.",
+    "El nombre de la cuadrilla es único entre cuadrillas activas."
+  ],
+  "validations": [
+    {
+      "field": "name",
+      "rule": "required|string|max:255|unique:worker_groups,name (entre activas)"
+    }
+  ],
+  "questions": [
+    {
+      "q": "Las cuadrillas actuales de distintas Obras pueden repetir nombre. ¿Se renombran a mano antes de la migración o se agrega la Obra al nombre (\"Los Lobos · LT Champayán\")?",
+      "a": "No aplica: el RH anterior no se usa (decisión del equipo 2026-12-01), así que no se migra. Las que choquen las renombra RH a mano; en el prototipo los nombres ya son únicos (seed-zero.js CREWS)."
+    },
+    {
+      "q": "¿El Gerente conserva crear y editar cuadrillas (hoy lo tiene en sus obras) o queda solo para RH?",
+      "a": "Queda solo para RH jefe y RH ayudante; el Gerente y el Supervisor consultan. Decisión del equipo (2026-12-01): el prototipo no lo cubre, porque ahí las cuadrillas son catálogo del ERP y nadie las administra en el módulo."
+    }
+  ],
+  "exceptions": [
+    ""
+  ],
+  "oosOff": [],
+  "oosCustom": [
+    "Asignar personas a Obras (HR-019)."
+  ],
+  "docsOff": [
+    "docs/purchase-order-payment-health-flow.md",
+    "docs/supplier-account-statement.md",
+    "docs/checklist-de-hitos-autorizacion-de-pagos.md"
+  ]
+}

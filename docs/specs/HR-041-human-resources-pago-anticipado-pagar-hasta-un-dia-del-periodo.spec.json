@@ -1,0 +1,331 @@
+{
+  "version": 3,
+  "type": "ext-fields",
+  "variant": "crud",
+  "meta": {
+    "id": "HR-041",
+    "title": "Pago anticipado: pagar hasta un día del periodo",
+    "module": "Recursos Humanos",
+    "module_key": "human_resources",
+    "extends": "",
+    "author": "Jorge Peña",
+    "reviewers": "",
+    "status": "borrador",
+    "branch": "",
+    "created": "2026-12-01",
+    "implemented": ""
+  },
+  "v": {
+    "goal": "Que en semanas con festivos o Semana Santa RH jefe pueda pagar antes: \"pagar hasta el martes\". Los días posteriores se pagan con la semana siguiente, el incentivo se pide el último día pagado y el periodo se revisa desde el día siguiente a las 10:00.",
+    "flow": "",
+    "prefix": "",
+    "middleware": "",
+    "search": "",
+    "uploads": false,
+    "disk": "public",
+    "uploads_notes": "",
+    "uploads_on_replace": "delete",
+    "uploads_on_delete": "keep",
+    "uploads_existing": "none",
+    "uploads_move": "",
+    "import_cfg": "",
+    "uri": "",
+    "route_name": "",
+    "interactive": false,
+    "cache": false,
+    "cache_ttl": "",
+    "seo": true,
+    "seo_notes": "",
+    "access": "public",
+    "location": "page",
+    "roles": "",
+    "host_view": "index",
+    "position": "",
+    "follow_filters": true,
+    "export_excel": false,
+    "export_pdf": false,
+    "target_ref": {
+      "key": "human_resources",
+      "name": "Trabajadores",
+      "controllers": [
+        "WorkerController",
+        "WorkerFileController",
+        "WorkerDc3Controller",
+        "WorkerTerminationController",
+        "WorkerGroupController",
+        "WorkerAttendanceController",
+        "IncentiveController",
+        "WorkerVacationController",
+        "PositionCategoryController",
+        "PayrollPeriodController",
+        "PayrollLineController",
+        "PayrollCostReportController",
+        "PayrollFieldReportController",
+        "PieceworkWeeklyEntryController"
+      ],
+      "models": [
+        {
+          "name": "Worker",
+          "table": "workers",
+          "file": "app/Models/Worker.php"
+        },
+        {
+          "name": "WorkerFile",
+          "table": "worker_files",
+          "file": "app/Models/WorkerFile.php"
+        },
+        {
+          "name": "WorkerDc3",
+          "table": "worker_dc3s",
+          "file": "app/Models/WorkerDc3.php"
+        },
+        {
+          "name": "WorkerTermination",
+          "table": "worker_terminations",
+          "file": "app/Models/WorkerTermination.php"
+        },
+        {
+          "name": "WorkerGroup",
+          "table": "worker_groups",
+          "file": "app/Models/WorkerGroup.php"
+        },
+        {
+          "name": "WorkerAttendance",
+          "table": "worker_attendances",
+          "file": "app/Models/WorkerAttendance.php"
+        },
+        {
+          "name": "Incentive",
+          "table": "incentives",
+          "file": "app/Models/Incentive.php"
+        },
+        {
+          "name": "WorkerVacation",
+          "table": "worker_vacations",
+          "file": "app/Models/WorkerVacation.php"
+        },
+        {
+          "name": "PositionCategory",
+          "table": "position_categories",
+          "file": "app/Models/PositionCategory.php"
+        },
+        {
+          "name": "PayrollPeriod",
+          "table": "payroll_periods",
+          "file": "app/Models/PayrollPeriod.php"
+        },
+        {
+          "name": "PayrollLine",
+          "table": "payroll_lines",
+          "file": "app/Models/PayrollLine.php"
+        },
+        {
+          "name": "PieceworkWeeklyEntry",
+          "table": "piecework_weekly_entries",
+          "file": "app/Models/PieceworkWeeklyEntry.php"
+        },
+        {
+          "name": "PayrollLineExtraPayment",
+          "table": "payroll_line_extra_payments",
+          "file": "app/Models/PayrollLineExtraPayment.php"
+        },
+        {
+          "name": "PieceworkDailyAmount",
+          "table": "piecework_daily_amounts",
+          "file": "app/Models/PieceworkDailyAmount.php"
+        }
+      ]
+    },
+    "current": "payroll_periods tiene start_date (viernes), end_date y cutoff_date (= end_date al crear), status y authorized_*. cutoff_date no cambia nada del cálculo.",
+    "uses_livewire": false,
+    "table": "payroll_periods",
+    "strategy": "nullable",
+    "backfill": "",
+    "impact": {
+      "validation": true,
+      "forms": true,
+      "index": true,
+      "filters": false,
+      "show": true,
+      "import_export": false
+    },
+    "controller": "",
+    "method": "",
+    "verb": "POST",
+    "action_uri": "",
+    "action_route": "",
+    "who": "",
+    "input": "",
+    "response": "redirect",
+    "trigger": "",
+    "notify": true,
+    "notify_data": "",
+    "rule_current": "",
+    "rule_new": "",
+    "historic": "",
+    "enforce": "controller",
+    "parent": "",
+    "nesting": "shallow",
+    "placement": "tab",
+    "child_render": "blade",
+    "child_ops": {
+      "create": true,
+      "edit": true,
+      "delete": true,
+      "show": false
+    }
+  },
+  "models": [
+    {
+      "name": "",
+      "table": "",
+      "auditable": true,
+      "soft_deletes": false,
+      "fields": [
+        {
+          "name": "",
+          "type": "",
+          "nullable": false,
+          "extra": ""
+        }
+      ],
+      "relations": [
+        {
+          "kind": "belongsTo",
+          "model": "",
+          "key": ""
+        }
+      ]
+    }
+  ],
+  "newFields": [
+    {
+      "action": "add",
+      "name": "early_cutoff_date",
+      "type": "date",
+      "nullable": true,
+      "where": "",
+      "extra": "Último día pagado en esta nómina. Null = periodo completo."
+    },
+    {
+      "action": "add",
+      "name": "early_cutoff_reason",
+      "type": "text",
+      "nullable": true,
+      "where": "",
+      "extra": ""
+    },
+    {
+      "action": "add",
+      "name": "early_cutoff_set_by_user_id",
+      "type": "foreignId",
+      "nullable": true,
+      "where": "",
+      "extra": ""
+    },
+    {
+      "action": "add",
+      "name": "early_cutoff_set_at",
+      "type": "timestamp",
+      "nullable": true,
+      "where": "",
+      "extra": ""
+    }
+  ],
+  "views": [
+    {
+      "name": "index",
+      "render": "blade",
+      "behavior": "Listado con búsqueda. Crear vía modal."
+    },
+    {
+      "name": "show",
+      "render": "blade",
+      "behavior": "Detalle del registro."
+    },
+    {
+      "name": "edit",
+      "render": "blade",
+      "behavior": "Formulario de edición."
+    }
+  ],
+  "statuses": [
+    {
+      "value": "",
+      "label": "",
+      "to": ""
+    }
+  ],
+  "sources": [
+    {
+      "model": "",
+      "filter": "",
+      "fields": ""
+    }
+  ],
+  "indicators": [
+    {
+      "name": "",
+      "calc": "",
+      "group": "",
+      "period": "",
+      "show": ""
+    }
+  ],
+  "filters": [
+    {
+      "filter": "",
+      "default": ""
+    }
+  ],
+  "files": [
+    "database/migrations/xxxx_add_early_cutoff_to_payroll_periods.php",
+    "app/Models/PayrollPeriod.php",
+    "app/Services/PayrollProjectCalculator.php (de HR-039)",
+    "resources/views/human_resources/payroll-projects/hr.blade.php (botón y modal)"
+  ],
+  "keep": [
+    "cutoff_date sigue igual (no se usa para el pago anticipado)."
+  ],
+  "risks": [
+    ""
+  ],
+  "cases": [
+    ""
+  ],
+  "rules": [
+    "Contexto adicional obligatorio: leer docs/rh-v6-plan-de-specs.md (glosario prototipo → ERP y orden de los specs RH v6), docs/roles-permissions-matrix.md y database/data/access_matrix.php, y los specs HR-024, HR-039 y HR-040. La referencia funcional es el prototipo RH v6 (js/rules.js); cada regla cita la función que la describe.",
+    "\"Pago anticipado…\" (RH jefe, Nómina de RH jefe): fecha \"pagar hasta\" dentro del periodo y motivo. Una fecha igual al jueves vuelve al periodo completo (prototipo: `setPayCutoff`, D6-30).",
+    "No se puede si el periodo ya está autorizado (\"El periodo ya está autorizado.\") ni si algún Proyecto ya se revisó (\"Algún Proyecto ya se revisó; regrésalo al Revisor antes de cambiar la fecha de pago.\").",
+    "Días que paga un periodo = los días de su semana hasta el corte + los días que la semana anterior dejó después de su corte (prototipo: `payDates`, `carriedDates`). En las pantallas, los días después del corte dicen \"se paga la semana siguiente\" y los traídos de la semana anterior \"sem. ant.\".",
+    "El incentivo de esa semana se pide el último día pagado (HR-024) y el periodo se puede revisar desde el día siguiente al corte a la hora límite de HE (HR-039).",
+    "Un cambio a un día ya pagado se ajusta en el periodo que lo pagó (HR-042).",
+    "La autorización (HR-043) muestra el aviso \"Pago anticipado: hasta el dd/mm ({motivo})\"."
+  ],
+  "validations": [
+    {
+      "field": "early_cutoff_date",
+      "rule": "nullable|date|between:start_date,end_date"
+    },
+    {
+      "field": "early_cutoff_reason",
+      "rule": "required con fecha|string|max:500"
+    }
+  ],
+  "questions": [
+    {
+      "q": "",
+      "a": ""
+    }
+  ],
+  "exceptions": [
+    ""
+  ],
+  "oosOff": [],
+  "oosCustom": [],
+  "docsOff": [
+    "docs/purchase-order-payment-health-flow.md",
+    "docs/supplier-account-statement.md",
+    "docs/checklist-de-hitos-autorizacion-de-pagos.md"
+  ]
+}

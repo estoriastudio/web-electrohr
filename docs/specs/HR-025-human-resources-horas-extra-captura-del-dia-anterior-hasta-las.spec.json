@@ -1,0 +1,331 @@
+{
+  "version": 3,
+  "type": "new",
+  "variant": "crud",
+  "meta": {
+    "id": "HR-025",
+    "title": "Horas extra: captura del día anterior hasta las 10:00",
+    "module": "Recursos Humanos",
+    "module_key": "human_resources",
+    "extends": "",
+    "author": "Jorge Peña",
+    "reviewers": "",
+    "status": "aprobado",
+    "branch": "",
+    "created": "2026-12-01",
+    "implemented": ""
+  },
+  "v": {
+    "goal": "Que las horas extra de cada día se capturen al día siguiente, a más tardar a la hora límite (10:00 por omisión, HR-018), por persona o por cuadrilla, y que \"Liberar horas extra\" cierre la captura. Pasada la hora, la columna queda cerrada y las HE se piden a RH persona por persona (HR-026). Las horas se guardan aparte de la incidencia.",
+    "flow": "1. Día siguiente antes de las 10:00: en Asistencias el Supervisor elige \"Ayer\". Las incidencias son consulta; la columna HE está abierta con el aviso \"Hasta hoy a las 10:00\".\n2. Captura horas por persona o aplica a la selección en bloque.\n3. \"Liberar horas extra\" cierra esa captura.\n4. Después de las 10:00 la columna dice \"Las HE de ayer se cerraron hoy a las 10:00. Solicítalas a RH por persona.\"",
+    "prefix": "/human_resources/overtime",
+    "middleware": "auth + permission:hr_overtime.{view|create|update}",
+    "search": "—",
+    "uploads": false,
+    "disk": "public",
+    "uploads_notes": "",
+    "uploads_on_replace": "delete",
+    "uploads_on_delete": "keep",
+    "uploads_existing": "none",
+    "uploads_move": "",
+    "import_cfg": "",
+    "uri": "",
+    "route_name": "",
+    "interactive": false,
+    "cache": false,
+    "cache_ttl": "",
+    "seo": true,
+    "seo_notes": "",
+    "access": "public",
+    "location": "page",
+    "roles": "",
+    "host_view": "index",
+    "position": "",
+    "follow_filters": true,
+    "export_excel": false,
+    "export_pdf": false,
+    "target_ref": null,
+    "current": "",
+    "uses_livewire": false,
+    "table": "",
+    "strategy": "nullable",
+    "backfill": "",
+    "impact": {
+      "validation": true,
+      "forms": true,
+      "index": true,
+      "filters": false,
+      "show": true,
+      "import_export": false
+    },
+    "controller": "",
+    "method": "",
+    "verb": "POST",
+    "action_uri": "",
+    "action_route": "",
+    "who": "",
+    "input": "",
+    "response": "redirect",
+    "trigger": "",
+    "notify": true,
+    "notify_data": "",
+    "rule_current": "",
+    "rule_new": "",
+    "historic": "",
+    "enforce": "controller",
+    "parent": "",
+    "nesting": "shallow",
+    "placement": "tab",
+    "child_render": "blade",
+    "child_ops": {
+      "create": true,
+      "edit": true,
+      "delete": true,
+      "show": false
+    }
+  },
+  "models": [
+    {
+      "name": "WorkerOvertime",
+      "table": "worker_overtimes",
+      "auditable": true,
+      "soft_deletes": false,
+      "fields": [
+        {
+          "name": "worker_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": "Único junto con date (entre no anuladas)."
+        },
+        {
+          "name": "date",
+          "type": "date",
+          "nullable": false,
+          "extra": "Día trabajado."
+        },
+        {
+          "name": "project_work_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": "Obra donde se registró el día."
+        },
+        {
+          "name": "charge_project_work_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": "Obra a la que se carga el costo. Default = project_work_id; cambia solo con el selector de apoyo (regla)."
+        },
+        {
+          "name": "hours",
+          "type": "decimal(10,2)",
+          "nullable": false,
+          "extra": "1 a 16."
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "nullable": false,
+          "extra": "field | hr | late. Default field."
+        },
+        {
+          "name": "captured_by_user_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": ""
+        },
+        {
+          "name": "captured_at",
+          "type": "timestamp",
+          "nullable": false,
+          "extra": ""
+        },
+        {
+          "name": "change_reason",
+          "type": "text",
+          "nullable": true,
+          "extra": "Obligatorio cuando la registra RH o viene de una solicitud fuera de plazo."
+        },
+        {
+          "name": "voided_at",
+          "type": "timestamp",
+          "nullable": true,
+          "extra": "Se anula junto con su día (asignación anulada)."
+        },
+        {
+          "name": "voided_by_user_id",
+          "type": "foreignId",
+          "nullable": true,
+          "extra": ""
+        }
+      ],
+      "relations": [
+        {
+          "kind": "belongsTo",
+          "model": "Worker",
+          "key": "worker_id"
+        },
+        {
+          "kind": "belongsTo",
+          "model": "ProjectWork",
+          "key": "project_work_id"
+        },
+        {
+          "kind": "belongsTo",
+          "model": "ProjectWork",
+          "key": "charge_project_work_id"
+        },
+        {
+          "kind": "belongsTo",
+          "model": "User",
+          "key": "captured_by_user_id"
+        }
+      ]
+    },
+    {
+      "name": "OvertimeDayRelease",
+      "table": "overtime_day_releases",
+      "auditable": true,
+      "soft_deletes": false,
+      "fields": [
+        {
+          "name": "project_work_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": "Único junto con date."
+        },
+        {
+          "name": "date",
+          "type": "date",
+          "nullable": false,
+          "extra": "Día cuyas HE se liberan."
+        },
+        {
+          "name": "released_by_user_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": ""
+        },
+        {
+          "name": "released_at",
+          "type": "timestamp",
+          "nullable": false,
+          "extra": ""
+        }
+      ],
+      "relations": [
+        {
+          "kind": "belongsTo",
+          "model": "ProjectWork",
+          "key": "project_work_id"
+        },
+        {
+          "kind": "belongsTo",
+          "model": "User",
+          "key": "released_by_user_id"
+        }
+      ]
+    }
+  ],
+  "newFields": [
+    {
+      "action": "add",
+      "name": "",
+      "type": "",
+      "nullable": false,
+      "where": "",
+      "extra": ""
+    }
+  ],
+  "views": [
+    {
+      "name": "index",
+      "render": "livewire",
+      "behavior": "No es pantalla propia: la columna HE y el botón \"Liberar horas extra\" viven en la captura diaria (HR-024) cuando el día elegido es Ayer. El index redirige a Asistencias."
+    }
+  ],
+  "statuses": [
+    {
+      "value": "",
+      "label": "",
+      "to": ""
+    }
+  ],
+  "sources": [
+    {
+      "model": "",
+      "filter": "",
+      "fields": ""
+    }
+  ],
+  "indicators": [
+    {
+      "name": "",
+      "calc": "",
+      "group": "",
+      "period": "",
+      "show": ""
+    }
+  ],
+  "filters": [
+    {
+      "filter": "",
+      "default": ""
+    }
+  ],
+  "files": [
+    ""
+  ],
+  "keep": [
+    ""
+  ],
+  "risks": [
+    ""
+  ],
+  "cases": [
+    ""
+  ],
+  "rules": [
+    "Contexto adicional obligatorio: leer docs/rh-v6-plan-de-specs.md (glosario prototipo → ERP y orden de los specs RH v6), docs/roles-permissions-matrix.md y database/data/access_matrix.php, y los specs HR-018, HR-023 y HR-024. La referencia funcional es el prototipo RH v6 (js/rules.js); cada regla cita la función que la describe.",
+    "Ventana de captura (prototipo: `overtimeWindow`, V6.1): solo se capturan las HE del día anterior, hoy antes de la hora límite y mientras no se liberen. Fuera de eso la columna queda cerrada con su motivo: \"Solo se capturan las HE del día anterior, hasta las 10:00. Después se solicitan a RH por persona.\" · \"HE liberadas por {usuario}\" · \"Las HE de ayer se cerraron hoy a las 10:00. Solicítalas a RH por persona.\". Las del jueves se capturan el viernes con la misma regla.",
+    "Una habilitación de 24 h (HR-024) abre incidencias, no horas extra (D6-19).",
+    "Solo se capturan HE a personas con incidencia trabajada ese día en esa Obra. La Oficina no captura HE.",
+    "En bloque: mismas horas a la selección; registra NotificationService \"HE aplicadas en bloque: N h a M trabajador(es) · {Obra} dd/mm\".",
+    "Capturar 0 horas borra la captura de ese día (si no viene de RH o de una solicitud).",
+    "RH registra o cambia HE de cualquier día con motivo (source hr; la pantalla está en HR-033). Una solicitud fuera de plazo aprobada (HR-026) guarda source late.",
+    "Aviso para quien captura, antes de la hora límite: \"{Obra}: las HE de ayer se capturan hasta hoy a las 10:00; después se solicitan a RH por persona.\"",
+    "Obra de las HE: si la persona tiene apoyo ese día (HR-024), la celda de HE muestra un selector \"HE en {Obra}\" / \"HE en {Obra que apoyó}\" que fija charge_project_work_id; sin apoyo no hay selector y es la Obra del registro (prototipo attendance.js:136-140 y 409)."
+  ],
+  "validations": [
+    {
+      "field": "hours",
+      "rule": "captura de campo: required|numeric|min:0|max:12, en múltiplos de 0.5 (prototipo attendance.js:141); RH (source hr): required|numeric|min:0|max:16"
+    },
+    {
+      "field": "change_reason",
+      "rule": "required si source es hr o late|string|max:500"
+    }
+  ],
+  "questions": [
+    {
+      "q": "¿Quién y cuándo cambia la Obra a la que se cargan las HE (`charge_project_work_id`)? El prototipo la guarda pero no tiene pantalla para cambiarla.",
+      "a": "Quien captura las HE, y solo cuando la persona tiene apoyo ese día: el prototipo sí tiene pantalla, un selector \"HE en {Obra}\" / \"HE en {Obra que apoyó}\" en la celda de HE (attendance.js:136-140)."
+    },
+    {
+      "q": "Los incentivos con category = overtime (horas × tarifa) que existen hoy, ¿se migran a worker_overtimes o se quedan como histórico?",
+      "a": "No se migran: el RH anterior no se usa (decisión del equipo 2026-12-01); HR-049 borra los incentivos de HE y sus columnas. Desde este spec las HE solo viven en worker_overtimes."
+    }
+  ],
+  "exceptions": [
+    "No hay CRUD propio: las HE se capturan desde la captura diaria (HR-024) y desde la captura general de RH (HR-033). El único recurso con ruta es `overtime.release` (POST)."
+  ],
+  "oosOff": [],
+  "oosCustom": [
+    "HE fuera de plazo (HR-026).",
+    "Valor de la hora extra y su pago (HR-039, HR-040)."
+  ],
+  "docsOff": [
+    "docs/purchase-order-payment-health-flow.md",
+    "docs/supplier-account-statement.md",
+    "docs/checklist-de-hitos-autorizacion-de-pagos.md"
+  ]
+}

@@ -1,0 +1,220 @@
+{
+  "version": 3,
+  "type": "public",
+  "variant": "crud",
+  "meta": {
+    "id": "HR-047",
+    "title": "Bitácora de RH por rol",
+    "module": "Recursos Humanos",
+    "module_key": "human_resources",
+    "extends": "",
+    "author": "Jorge Peña",
+    "reviewers": "",
+    "status": "aprobado",
+    "branch": "",
+    "created": "2026-12-01",
+    "implemented": ""
+  },
+  "v": {
+    "goal": "Que cada acción de RH v6 se pueda consultar: quién, cuándo, qué, antes, después y motivo. RH ayudante y el Revisor ven la bitácora sin las entradas que traen montos (préstamos, forma de pago, nómina, ajustes, autorización) y RH ayudante tampoco ve las de incentivos.",
+    "flow": "1. Filtros: tipo de registro (Asignación, Asistencia, Horas extra, Descanso, Vacaciones, Préstamo, Forma de pago, Nómina…), usuario, rango de fechas y texto (persona, Obra).\n2. Tabla: fecha y hora, usuario, acción, registro y el texto con antes, después y motivo.",
+    "prefix": "",
+    "middleware": "auth + permission:hr_audit_log.view",
+    "search": "",
+    "uploads": false,
+    "disk": "public",
+    "uploads_notes": "",
+    "uploads_on_replace": "delete",
+    "uploads_on_delete": "keep",
+    "uploads_existing": "none",
+    "uploads_move": "",
+    "import_cfg": "",
+    "uri": "/human_resources/audit-log",
+    "route_name": "human_resources.audit-log",
+    "interactive": true,
+    "cache": false,
+    "cache_ttl": "",
+    "seo": true,
+    "seo_notes": "",
+    "access": "admin",
+    "location": "page",
+    "roles": "RH jefe, RH ayudante, Revisor de nómina, Dirección y admin (`hr_audit_log.view`)",
+    "host_view": "index",
+    "position": "",
+    "follow_filters": true,
+    "export_excel": false,
+    "export_pdf": false,
+    "target_ref": null,
+    "current": "",
+    "uses_livewire": false,
+    "table": "",
+    "strategy": "nullable",
+    "backfill": "",
+    "impact": {
+      "validation": true,
+      "forms": true,
+      "index": true,
+      "filters": false,
+      "show": true,
+      "import_export": false
+    },
+    "controller": "",
+    "method": "",
+    "verb": "POST",
+    "action_uri": "",
+    "action_route": "",
+    "who": "",
+    "input": "",
+    "response": "redirect",
+    "trigger": "",
+    "notify": true,
+    "notify_data": "",
+    "rule_current": "",
+    "rule_new": "",
+    "historic": "",
+    "enforce": "controller",
+    "parent": "",
+    "nesting": "shallow",
+    "placement": "tab",
+    "child_render": "blade",
+    "child_ops": {
+      "create": true,
+      "edit": true,
+      "delete": true,
+      "show": false
+    }
+  },
+  "models": [
+    {
+      "name": "",
+      "table": "",
+      "auditable": true,
+      "soft_deletes": false,
+      "fields": [
+        {
+          "name": "",
+          "type": "",
+          "nullable": false,
+          "extra": ""
+        }
+      ],
+      "relations": [
+        {
+          "kind": "belongsTo",
+          "model": "",
+          "key": ""
+        }
+      ]
+    }
+  ],
+  "newFields": [
+    {
+      "action": "add",
+      "name": "",
+      "type": "",
+      "nullable": false,
+      "where": "",
+      "extra": ""
+    }
+  ],
+  "views": [
+    {
+      "name": "index",
+      "render": "blade",
+      "behavior": "Listado con búsqueda. Crear vía modal."
+    },
+    {
+      "name": "show",
+      "render": "blade",
+      "behavior": "Detalle del registro."
+    },
+    {
+      "name": "edit",
+      "render": "blade",
+      "behavior": "Formulario de edición."
+    }
+  ],
+  "statuses": [
+    {
+      "value": "",
+      "label": "",
+      "to": ""
+    }
+  ],
+  "sources": [
+    {
+      "model": "Notification (NotificationService)",
+      "filter": "type en los modelos de RH v6 (HR-017 a HR-043) y los de RH existentes",
+      "fields": "created_at, action_by (usuario), model_action, type, model_id, data"
+    }
+  ],
+  "indicators": [
+    {
+      "name": "Entradas",
+      "calc": "Número de entradas que cumplen los filtros",
+      "group": "",
+      "period": "Rango elegido",
+      "show": "Encabezado"
+    }
+  ],
+  "filters": [
+    {
+      "filter": "Tipo",
+      "default": "Todos los permitidos para el rol"
+    },
+    {
+      "filter": "Usuario",
+      "default": "Todos"
+    },
+    {
+      "filter": "Desde / hasta",
+      "default": "Últimos 7 días"
+    },
+    {
+      "filter": "Texto",
+      "default": "vacío"
+    }
+  ],
+  "files": [
+    ""
+  ],
+  "keep": [
+    ""
+  ],
+  "risks": [
+    ""
+  ],
+  "cases": [
+    "RH jefe filtra préstamos, forma de pago, HE fuera de plazo y correcciones directas de RH: cada entrada dice quién, cuándo, antes, después y motivo (D6-36).",
+    "Como RH ayudante o Revisor no aparece ninguna entrada de préstamo, forma de pago, nómina, ajuste ni autorización (D6-22, D6-36)."
+  ],
+  "rules": [
+    "Contexto adicional obligatorio: leer docs/rh-v6-plan-de-specs.md (glosario prototipo → ERP y orden de los specs RH v6), docs/roles-permissions-matrix.md y database/data/access_matrix.php, y los specs HR-016. La referencia funcional es el prototipo RH v6 (js/rules.js); cada regla cita la función que la describe.",
+    "Además de los tipos, cualquier entrada cuyo texto `data` muestre un importe en pesos (un \"$\" seguido de un número) se oculta a quien no tiene `hr_amounts.view`, como hace el prototipo (`isSensitive`, audit.js:13-15). Así no se filtran entradas de otros tipos que mencionan dinero, como el sueldo acordado de un alta en obra o un cambio de sueldo.",
+    "Tipos con montos (solo con `hr_amounts.view`): WorkerLoan, WorkerLoanMovement, SavingsMovement, StandingDeduction, WorkerPayoutMethod, Payee, PayrollEntry, PayrollWorkerDeduction, PayrollProject (cierre y reapertura), PayrollAdjustment, PayrollPeriod (autorización y pago anticipado), PayrollSetting. Tipos de incentivo (solo con `hr_incentives.view` o `hr_payroll_review.view`, HR-016): Incentive.",
+    "Convención para el texto `data` que escriben los specs RH v6 (NotificationService no se modifica, es archivo protegido): \"{acción}: {antes} → {después} · Motivo: {motivo}\". Así la bitácora se lee sin columnas nuevas.",
+    "Pagina de 25 en 25, ordenada de la más reciente a la más antigua."
+  ],
+  "validations": [
+    {
+      "field": "",
+      "rule": ""
+    }
+  ],
+  "questions": [
+    {
+      "q": "¿La bitácora de RH reemplaza la consulta de Auditoría global para RH, o RH también debe ver la global?",
+      "a": "RH ve solo la bitácora de RH: en el prototipo es la única bitácora, y en el ERP la Auditoría global ya es solo de Dirección y admin (matriz, Fase 2 Configuración)."
+    }
+  ],
+  "exceptions": [
+    ""
+  ],
+  "oosOff": [],
+  "oosCustom": [],
+  "docsOff": [
+    "docs/purchase-order-payment-health-flow.md",
+    "docs/supplier-account-statement.md",
+    "docs/checklist-de-hitos-autorizacion-de-pagos.md"
+  ]
+}

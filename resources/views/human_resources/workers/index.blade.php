@@ -40,6 +40,9 @@
             @if($canExport)
             <a href="{{ route('human_resources.workers.export') }}" class="btn btn-outline-secondary btn-sm"><i class="ri-download-2-line me-1"></i> Exportar</a>
             @endif
+            @can('hr_worker_groups.view')
+            <a href="{{ route('human_resources.worker-groups.index') }}" class="btn btn-outline-secondary btn-sm"><i class="ri-team-line me-1"></i> Cuadrillas</a>
+            @endcan
             @can('hr_workers.create')
             <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#createWorkerModal"><i class="ri-user-add-line me-1"></i> Nuevo trabajador</button>
             @endcan
@@ -100,6 +103,7 @@
             @forelse($workers as $worker)
                 @php($badge = ['pre_registered' => ['Pre-registro', 'bg-warning-subtle text-warning'], 'active' => ['Activo', 'bg-success-subtle text-success'], 'terminated' => ['Baja', 'bg-danger-subtle text-danger']][$worker->status] ?? ['Sin definir', 'bg-secondary-subtle text-secondary'])
                 @php($currentGroup = $worker->groups->first())
+                @php($currentProjectWork = $worker->currentAssignment?->projectWork)
                 <tr>
                     <td>
                         <div class="d-flex align-items-center gap-2">
@@ -116,9 +120,19 @@
                     <td>{{ $worker->nickname ?: '—' }}</td>
                     <td>@if($currentGroup)<span class="fw-medium">{{ $currentGroup->name }}</span><div class="text-muted fs-12">{{ $currentGroup->projectWork?->name ?: '—' }}</div>@else<span class="text-muted">Sin cuadrilla</span>@endif</td>
                     <td>{{ $worker->positionCategory?->name ?: '—' }}</td>
-                    <td>{{ $currentGroup?->projectWork?->name ?: 'Sin asignar' }}</td>
+                    <td>{{ $currentProjectWork?->name ?: 'Sin asignar' }}</td>
                     <td><span class="badge {{ $badge[1] }}">{{ $badge[0] }}</span></td>
-                    <td class="text-end"><a href="{{ route('human_resources.workers.show', $worker) }}" class="btn btn-light btn-sm" title="Ver trabajador"><i class="ri-eye-line"></i></a>@can('hr_workers.update')<a href="{{ route('human_resources.workers.edit', $worker) }}" class="btn btn-light btn-sm" title="Editar"><i class="ri-edit-line"></i></a>@endcan</td>
+                    <td class="text-end">
+                        <a href="{{ route('human_resources.workers.show', $worker) }}" class="btn btn-light btn-sm" title="Ver trabajador"><i class="ri-eye-line"></i></a>
+                        @can('hr_workers.update')<a href="{{ route('human_resources.workers.edit', $worker) }}" class="btn btn-light btn-sm" title="Editar"><i class="ri-edit-line"></i></a>@endcan
+                        @can('hr_workers.cancel')
+                        <form method="POST" action="{{ route('human_resources.workers.destroy', $worker) }}" class="d-inline" onsubmit="return confirm('¿Eliminar este trabajador?')">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-soft-danger btn-sm" title="Eliminar trabajador"><i class="ri-delete-bin-line align-middle fs-18"></i></button>
+                        </form>
+                        @endcan
+                    </td>
                 </tr>
             @empty
                 <tr><td colspan="7" class="text-center text-muted py-4">No hay trabajadores registrados.</td></tr>

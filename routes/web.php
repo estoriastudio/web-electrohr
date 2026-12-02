@@ -7,18 +7,14 @@ use App\Http\Controllers\DirectionInboxController;
 use App\Http\Controllers\EngineerProjectController;
 use App\Http\Controllers\EventFollowupController;
 use App\Http\Controllers\GlobalSearchController;
-use App\Http\Controllers\IncentiveController;
 use App\Http\Controllers\MaintenanceLogController;
 use App\Http\Controllers\MaterialRequestController;
 use App\Http\Controllers\MaterialVoucherController;
 use App\Http\Controllers\MobileAssetController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PaymentController;
-use App\Http\Controllers\PayrollCostReportController;
-use App\Http\Controllers\PayrollFieldReportController;
-use App\Http\Controllers\PayrollLineController;
 use App\Http\Controllers\PayrollPeriodController;
-use App\Http\Controllers\PieceworkWeeklyEntryController;
+use App\Http\Controllers\PayrollSettingController;
 use App\Http\Controllers\PositionCategoryController;
 use App\Http\Controllers\ProjectAgreementController;
 use App\Http\Controllers\ProjectController;
@@ -48,7 +44,7 @@ use App\Http\Controllers\ToolCategoryController;
 use App\Http\Controllers\ToolControlController;
 use App\Http\Controllers\ToolController;
 use App\Http\Controllers\UserController;
-use App\Http\Controllers\WorkerAttendanceController;
+use App\Http\Controllers\WorkerAssignmentController;
 use App\Http\Controllers\WorkerController;
 use App\Http\Controllers\WorkerDc3Controller;
 use App\Http\Controllers\WorkerFileController;
@@ -332,13 +328,33 @@ Route::namespace('App\Http\Controllers')->group(function () {
         Route::prefix('human_resources')
             ->name('human_resources.')
             ->group(function () {
+                Route::get('payroll-settings', [PayrollSettingController::class, 'index'])
+                    ->name('payroll-settings.index')->middleware('permission:hr_payroll_settings.view');
+                Route::put('payroll-settings', [PayrollSettingController::class, 'update'])
+                    ->name('payroll-settings.update')->middleware('permission:hr_payroll_settings.update');
+
+                // Asignaciones de personal
+                Route::post('worker-assignments/assign', [WorkerAssignmentController::class, 'assign'])
+                    ->name('worker-assignments.assign')->middleware('permission:hr_assignments.update');
+                Route::post('worker-assignments/{workerAssignment}/reassign', [WorkerAssignmentController::class, 'reassign'])
+                    ->whereNumber('workerAssignment')->name('worker-assignments.reassign')->middleware('permission:hr_assignments.update');
+                Route::post('worker-assignments/{workerAssignment}/void', [WorkerAssignmentController::class, 'void'])
+                    ->whereNumber('workerAssignment')->name('worker-assignments.void')->middleware('permission:hr_assignments.update');
+                Route::post('workers/{worker}/office/add', [WorkerAssignmentController::class, 'addToOffice'])
+                    ->name('worker-assignments.office.add')->middleware('permission:hr_assignments.update');
+                Route::post('workers/{worker}/office/remove', [WorkerAssignmentController::class, 'removeFromOffice'])
+                    ->name('worker-assignments.office.remove')->middleware('permission:hr_assignments.update');
+                Route::resource('worker-assignments', WorkerAssignmentController::class)
+                    ->only(['index'])->middleware('permission:hr_assignments.view');
+
                 // Trabajadores
                 Route::get('workers/export', [WorkerController::class, 'export'])->name('workers.export')->middleware('permission:hr_workers.view');
                 Route::post('workers/import-payroll', [WorkerController::class, 'importPayroll'])->name('workers.import-payroll')->middleware('permission:hr_workers.create');
                 Route::post('workers/import-terminations', [WorkerController::class, 'importTerminations'])->name('workers.import-terminations')->middleware('permission:hr_terminations.create');
                 Route::resource('workers', WorkerController::class)->only(['create', 'store'])->middleware('permission:hr_workers.create');
                 Route::resource('workers', WorkerController::class)->only(['index', 'show'])->middleware('permission:hr_workers.view');
-                Route::resource('workers', WorkerController::class)->only(['edit', 'update', 'destroy'])->middleware('permission:hr_workers.update');
+                Route::resource('workers', WorkerController::class)->only(['edit', 'update'])->middleware('permission:hr_workers.update');
+                Route::delete('workers/{worker}', [WorkerController::class, 'destroy'])->name('workers.destroy')->middleware('permission:hr_workers.cancel');
                 Route::middleware('permission:hr_workers.view')->group(function () {
                     Route::get('workers/{worker}/profile-photo', [WorkerController::class, 'profilePhoto'])->name('workers.profile-photo');
                     Route::get('workers/{worker}/file', [WorkerFileController::class, 'show'])->name('workers.file.show');
@@ -354,8 +370,6 @@ Route::namespace('App\Http\Controllers')->group(function () {
                     Route::post('workers/{worker}/file/dc3', [WorkerDc3Controller::class, 'store'])->name('workers.file.dc3.store');
                     Route::delete('workers/{worker}/file/dc3/{dc3}', [WorkerDc3Controller::class, 'destroy'])->name('workers.file.dc3.destroy');
                 });
-                Route::get('workers/{worker}/payroll-lines/{payrollLine}/receipt', [WorkerController::class, 'downloadPayrollReceipt'])->name('workers.payroll-receipt.download')->middleware('permission:hr_payroll.view');
-
                 // Bajas
                 Route::post('workers/{worker}/terminate', [WorkerTerminationController::class, 'store'])->name('workers.terminate')->middleware('permission:hr_terminations.create');
                 Route::middleware('permission:hr_terminations.view')->group(function () {
@@ -366,30 +380,13 @@ Route::namespace('App\Http\Controllers')->group(function () {
                 // Cuadrillas
                 Route::resource('worker-groups', WorkerGroupController::class)->only(['create', 'store'])->middleware('permission:hr_worker_groups.create');
                 Route::resource('worker-groups', WorkerGroupController::class)->only(['index', 'show'])->middleware('permission:hr_worker_groups.view');
-                Route::resource('worker-groups', WorkerGroupController::class)->only(['edit', 'update', 'destroy'])->middleware('permission:hr_worker_groups.update');
+                Route::resource('worker-groups', WorkerGroupController::class)->only(['edit', 'update'])->middleware('permission:hr_worker_groups.update');
+                Route::delete('worker-groups/{worker_group}', [WorkerGroupController::class, 'destroy'])->name('worker-groups.destroy')->middleware('permission:hr_worker_groups.cancel');
                 Route::middleware('permission:hr_worker_groups.update')->group(function () {
-                    Route::post('worker-groups/{workerGroup}/relocate', [WorkerGroupController::class, 'relocate'])->name('worker-groups.relocate');
                     Route::get('worker-groups/{workerGroup}/members/search', [WorkerGroupController::class, 'searchEligibleMembers'])->name('worker-groups.members.search');
                     Route::post('worker-groups/{workerGroup}/members', [WorkerGroupController::class, 'addMember'])->name('worker-groups.members.add');
                     Route::delete('worker-groups/{workerGroup}/members/{worker}', [WorkerGroupController::class, 'removeMember'])->name('worker-groups.members.remove');
                 });
-
-                // Asistencias
-                Route::middleware('permission:hr_attendances.view')->group(function () {
-                    Route::get('worker-attendances/export', [WorkerAttendanceController::class, 'export'])->name('worker-attendances.export');
-                    Route::get('worker-groups/{workerGroup}/attendance', [WorkerAttendanceController::class, 'groupAttendance'])->name('worker-groups.attendance');
-                    Route::get('worker-attendances/{workerAttendance}/absence-document', [WorkerAttendanceController::class, 'downloadAbsenceDocument'])->name('worker-attendances.absence-document');
-                });
-                Route::post('worker-groups/{workerGroup}/attendance/{worker}', [WorkerAttendanceController::class, 'markGroupAttendance'])->name('worker-groups.attendance.mark')->middleware('permission:hr_attendances.create|hr_attendances.update');
-                Route::resource('worker-attendances', WorkerAttendanceController::class)->only(['create', 'store'])->middleware('permission:hr_attendances.create|hr_attendances.update');
-                Route::resource('worker-attendances', WorkerAttendanceController::class)->only(['index', 'show'])->middleware('permission:hr_attendances.view');
-                Route::resource('worker-attendances', WorkerAttendanceController::class)->only(['edit', 'update', 'destroy'])->middleware('permission:hr_attendances.update');
-
-                // Incentivos
-                Route::post('worker-groups/{workerGroup}/attendance/{worker}/incentives', [WorkerAttendanceController::class, 'storeGroupIncentive'])->name('worker-groups.attendance.incentives.store')->middleware('permission:hr_incentives.create');
-                Route::resource('incentives', IncentiveController::class)->only(['create', 'store'])->middleware('permission:hr_incentives.create');
-                Route::resource('incentives', IncentiveController::class)->only(['index', 'show'])->middleware('permission:hr_incentives.view');
-                Route::resource('incentives', IncentiveController::class)->only(['edit', 'update', 'destroy'])->middleware('permission:hr_incentives.update');
 
                 // Vacaciones
                 Route::resource('worker-vacations', WorkerVacationController::class)->only(['create', 'store'])->middleware('permission:hr_vacations.create');
@@ -404,33 +401,15 @@ Route::namespace('App\Http\Controllers')->group(function () {
                 Route::resource('position-categories', PositionCategoryController::class)->only(['edit', 'update', 'destroy'])->middleware('permission:hr_position_categories.update');
 
                 // Nómina
-                Route::middleware('permission:hr_payroll.view')->group(function () {
-                    Route::get('payroll-periods', [PayrollPeriodController::class, 'index'])->name('payroll-periods.index');
-                    Route::resource('payroll-lines', PayrollLineController::class)->only(['index', 'show']);
-                    Route::get('payroll/cost-by-project', [PayrollCostReportController::class, 'byProjectWork'])->name('payroll.cost-by-project');
-                    Route::get('payroll/cost-by-worker-group', [PayrollCostReportController::class, 'byWorkerGroup'])->name('payroll.cost-by-worker-group');
-                    Route::get('payroll/field-report', [PayrollFieldReportController::class, 'index'])->name('payroll.field-report');
-                });
-                Route::middleware('permission:hr_payroll.create')->group(function () {
-                    Route::post('payroll-periods', [PayrollPeriodController::class, 'store'])->name('payroll-periods.store');
-                    Route::post('payroll-periods/{payrollPeriod}/generate-lines', [PayrollLineController::class, 'generate'])->name('payroll-periods.generate-lines');
-                });
+                Route::get('payroll-periods', [PayrollPeriodController::class, 'index'])->name('payroll-periods.index')->middleware('permission:hr_payroll.view');
                 Route::middleware('permission:hr_payroll.update')->group(function () {
-                    Route::resource('payroll-periods', PayrollPeriodController::class)->only(['update', 'destroy']);
-                    Route::post('payroll-periods/{payrollPeriod}/close', [PayrollPeriodController::class, 'close'])->name('payroll-periods.close');
                     Route::post('payroll-periods/{payrollPeriod}/mark-paid', [PayrollPeriodController::class, 'markPaid'])->name('payroll-periods.mark-paid');
                 });
                 // Fase 4 (V-02): Dirección autoriza la nómina cerrada.
                 Route::middleware('permission:hr_payroll.authorize')->group(function () {
                     Route::post('payroll-periods/{payrollPeriod}/authorize', [PayrollPeriodController::class, 'authorizePayroll'])->name('payroll-periods.authorize');
-                    Route::resource('payroll-lines', PayrollLineController::class)->only(['update']);
-                    Route::post('payroll-lines/{payrollLine}/rebuild', [PayrollLineController::class, 'rebuild'])->name('payroll-lines.rebuild');
                 });
 
-                // Destajo
-                Route::resource('piecework-entries', PieceworkWeeklyEntryController::class)->only(['store'])->middleware('permission:hr_piecework.create');
-                Route::resource('piecework-entries', PieceworkWeeklyEntryController::class)->only(['index', 'show'])->middleware('permission:hr_piecework.view');
-                Route::resource('piecework-entries', PieceworkWeeklyEntryController::class)->only(['update', 'destroy'])->middleware('permission:hr_piecework.update');
             });
 
         // Conceptos (catálogo) — búsqueda JSON accesible a admin|Orden de compra

@@ -1,0 +1,355 @@
+{
+  "version": 3,
+  "type": "new",
+  "variant": "workflow",
+  "meta": {
+    "id": "HR-021",
+    "title": "Solicitud de personal y visto bueno de RH",
+    "module": "Recursos Humanos",
+    "module_key": "human_resources",
+    "extends": "",
+    "author": "Jorge Peña",
+    "reviewers": "",
+    "status": "aprobado",
+    "branch": "",
+    "created": "2026-12-01",
+    "implemented": ""
+  },
+  "v": {
+    "goal": "Que el Supervisor o el Gerente pida a RH la gente que necesita en su Obra, y que RH apruebe con un clic lo que no tiene conflicto. Un mismo trabajador pedido por dos Obras, o pedido estando asignado en otra, llega a RH como conflicto y se resuelve con un clic. Al aprobar se crea la asignación (HR-019).",
+    "flow": "Supervisor / Gerente (Solicitud de personal):\n1. Elige Proyecto y Obra (solo las suyas). Ve a todo el personal activo y en pre-registro con su situación: Sin asignación, Asignado en {Obra}, Solicitado por {Obra}, Ya está en esta Obra, Pre-registro.\n2. Filtra por nombre o apodo, cuadrilla (ej. OPERADORES), cargo, situación y ubicación; selecciona personas o \"Seleccionar cuadrilla\" y las agrega al borrador.\n3. Pone \"A partir de\" y pulsa \"Enviar solicitud a RH\". Puede retirar líneas pendientes.\n4. Si otra Obra está pidiendo a alguien de su gente, ve el aviso.\n\nRH (Bandeja de personal):\n5. Pestaña \"Pendientes\": una fila por solicitud (Obra, quién, cuántas personas, a partir de). \"Visto bueno\" aprueba todas las líneas sin conflicto; las que tienen conflicto pasan a \"Conflictos\". También \"Rechazar…\" por persona o la solicitud completa, con motivo.\n6. Pestaña \"Conflictos\": por persona, dónde está hoy y qué Obras la piden. Botones: \"Asignar aquí\" (en una de las Obras que la piden), \"Dejar donde está\", \"Otra Obra…\". Las demás solicitudes de esa persona se rechazan solas.",
+    "prefix": "/human_resources/staff-requests",
+    "middleware": "auth + permission:hr_staff_requests.{view|create|authorize}",
+    "search": "Supervisor: nombre o apodo, cuadrilla, cargo, situación y ubicación; muestra 100 filas y \"Ver más\". RH: búsqueda por Obra o solicitante",
+    "uploads": false,
+    "disk": "public",
+    "uploads_notes": "",
+    "uploads_on_replace": "delete",
+    "uploads_on_delete": "keep",
+    "uploads_existing": "none",
+    "uploads_move": "",
+    "import_cfg": "",
+    "uri": "",
+    "route_name": "",
+    "interactive": false,
+    "cache": false,
+    "cache_ttl": "",
+    "seo": true,
+    "seo_notes": "",
+    "access": "public",
+    "location": "page",
+    "roles": "",
+    "host_view": "index",
+    "position": "",
+    "follow_filters": true,
+    "export_excel": false,
+    "export_pdf": false,
+    "target_ref": null,
+    "current": "",
+    "uses_livewire": false,
+    "table": "",
+    "strategy": "nullable",
+    "backfill": "",
+    "impact": {
+      "validation": true,
+      "forms": true,
+      "index": true,
+      "filters": false,
+      "show": true,
+      "import_export": false
+    },
+    "controller": "",
+    "method": "",
+    "verb": "POST",
+    "action_uri": "",
+    "action_route": "",
+    "who": "",
+    "input": "",
+    "response": "redirect",
+    "trigger": "",
+    "notify": true,
+    "notify_data": "",
+    "rule_current": "",
+    "rule_new": "",
+    "historic": "",
+    "enforce": "controller",
+    "parent": "",
+    "nesting": "shallow",
+    "placement": "tab",
+    "child_render": "blade",
+    "child_ops": {
+      "create": true,
+      "edit": true,
+      "delete": true,
+      "show": false
+    }
+  },
+  "models": [
+    {
+      "name": "StaffRequest",
+      "table": "staff_requests",
+      "auditable": true,
+      "soft_deletes": false,
+      "fields": [
+        {
+          "name": "project_work_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": "Obra que pide."
+        },
+        {
+          "name": "requested_by_user_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": ""
+        },
+        {
+          "name": "start_date",
+          "type": "date",
+          "nullable": true,
+          "extra": "\"A partir de\". Al aprobar se usa el mayor entre esta fecha y la fecha mínima de HR-019."
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "nullable": false,
+          "extra": "draft | sent | closed. Default draft. Un borrador por usuario y Obra."
+        },
+        {
+          "name": "sent_at",
+          "type": "timestamp",
+          "nullable": true,
+          "extra": ""
+        }
+      ],
+      "relations": [
+        {
+          "kind": "belongsTo",
+          "model": "ProjectWork",
+          "key": "project_work_id"
+        },
+        {
+          "kind": "belongsTo",
+          "model": "User",
+          "key": "requested_by_user_id"
+        },
+        {
+          "kind": "hasMany",
+          "model": "StaffRequestLine",
+          "key": ""
+        }
+      ]
+    },
+    {
+      "name": "StaffRequestLine",
+      "table": "staff_request_lines",
+      "auditable": false,
+      "soft_deletes": false,
+      "fields": [
+        {
+          "name": "staff_request_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": "cascadeOnDelete."
+        },
+        {
+          "name": "worker_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": "Único por solicitud."
+        },
+        {
+          "name": "worker_group_id",
+          "type": "foreignId",
+          "nullable": true,
+          "extra": "Cuadrilla de la persona al pedirla."
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "nullable": false,
+          "extra": "pending | approved | rejected | withdrawn. Default pending."
+        },
+        {
+          "name": "effective_date",
+          "type": "date",
+          "nullable": true,
+          "extra": "Fecha con la que quedó asignada."
+        },
+        {
+          "name": "worker_assignment_id",
+          "type": "foreignId",
+          "nullable": true,
+          "extra": "Asignación que creó al aprobarse."
+        },
+        {
+          "name": "resolved_by_user_id",
+          "type": "foreignId",
+          "nullable": true,
+          "extra": ""
+        },
+        {
+          "name": "resolved_at",
+          "type": "timestamp",
+          "nullable": true,
+          "extra": ""
+        },
+        {
+          "name": "resolution",
+          "type": "text",
+          "nullable": true,
+          "extra": "Motivo del rechazo o nota (\"Visto bueno\", \"Ya estaba en esta Obra\", \"Resuelto por RH: asignado a SE Güemez\")."
+        }
+      ],
+      "relations": [
+        {
+          "kind": "belongsTo",
+          "model": "StaffRequest",
+          "key": "staff_request_id"
+        },
+        {
+          "kind": "belongsTo",
+          "model": "Worker",
+          "key": "worker_id"
+        },
+        {
+          "kind": "belongsTo",
+          "model": "WorkerGroup",
+          "key": "worker_group_id"
+        },
+        {
+          "kind": "belongsTo",
+          "model": "WorkerAssignment",
+          "key": "worker_assignment_id"
+        }
+      ]
+    }
+  ],
+  "newFields": [
+    {
+      "action": "add",
+      "name": "",
+      "type": "",
+      "nullable": false,
+      "where": "",
+      "extra": ""
+    }
+  ],
+  "views": [
+    {
+      "name": "index",
+      "render": "livewire",
+      "behavior": "Supervisor/Gerente: selector de Obra, tabla de personal con filtros y casillas, panel del borrador (\"A partir de\", quitar, Enviar a RH) y lista de sus solicitudes enviadas con el estatus de cada línea y \"Retirar\". RH: redirige a la Bandeja de personal (HR-019) en la pestaña Pendientes."
+    },
+    {
+      "name": "show",
+      "render": "blade",
+      "behavior": "Detalle de una solicitud: Obra, quién, cuándo, a partir de y cada línea con su estatus, fecha efectiva y resolución."
+    }
+  ],
+  "statuses": [
+    {
+      "value": "draft",
+      "label": "Borrador",
+      "to": "sent (Enviar a RH; necesita al menos una línea)"
+    },
+    {
+      "value": "sent",
+      "label": "Enviada a RH",
+      "to": "closed (sola, cuando ya no le quedan líneas pendientes)"
+    },
+    {
+      "value": "closed",
+      "label": "Cerrada",
+      "to": "—"
+    }
+  ],
+  "sources": [
+    {
+      "model": "",
+      "filter": "",
+      "fields": ""
+    }
+  ],
+  "indicators": [
+    {
+      "name": "",
+      "calc": "",
+      "group": "",
+      "period": "",
+      "show": ""
+    }
+  ],
+  "filters": [
+    {
+      "filter": "",
+      "default": ""
+    }
+  ],
+  "files": [
+    ""
+  ],
+  "keep": [
+    ""
+  ],
+  "risks": [
+    ""
+  ],
+  "cases": [
+    ""
+  ],
+  "rules": [
+    "Contexto adicional obligatorio: leer docs/rh-v6-plan-de-specs.md (glosario prototipo → ERP y orden de los specs RH v6), docs/roles-permissions-matrix.md y database/data/access_matrix.php, y los specs HR-016, HR-017 y HR-019. La referencia funcional es el prototipo RH v6 (js/rules.js); cada regla cita la función que la describe.",
+    "El Supervisor o Gerente solo pide para Obras que tiene a su cargo (`assignedProjectWorkIds`). En la tabla no se pueden seleccionar quienes \"Ya están en esta Obra\".",
+    "Una línea tiene conflicto si la persona tiene asignación vigente en otra Obra, o si otra Obra distinta tiene una línea pendiente por ella en una solicitud enviada (status sent). Las líneas de borradores no cuentan, ni para conflictos ni para la situación \"Solicitado por {Obra}\" ni para el aviso \"Otra Obra está solicitando…\" (prototipo: `lineConflict` y `pendingLines`, que solo toma solicitudes SENT, rules.js:172-187).",
+    "Visto bueno: aprueba todas las líneas pendientes sin conflicto con fecha = mayor entre \"A partir de\" y la fecha mínima de HR-019; crea la asignación (source request) y activa a quien está en pre-registro. Si la persona ya estaba en esa Obra, la línea se aprueba con la nota \"Ya estaba en esta Obra\" sin crear nada. Las líneas con conflicto no se tocan y aparecen en Conflictos. Registra \"Visto bueno de solicitud: N aprobado(s), M a Conflictos\" (prototipo: `approveRequest`, D6-10).",
+    "Resolver conflicto (prototipo: `resolveConflict`, D6-11): \"Asignar aquí\" aprueba esa línea; \"Otra Obra…\" reasigna con Obra y fecha elegidas (HR-019); \"Dejar donde está\" no mueve a nadie. En los tres casos las demás líneas pendientes de esa persona se rechazan con \"Resuelto por RH: {se queda en | asignado a} {Obra}\".",
+    "Rechazar una línea o la solicitud completa pide motivo. Retirar (solicitante) solo aplica a líneas pendientes y queda como withdrawn.",
+    "La solicitud pasa a closed sola cuando ninguna línea queda pendiente.",
+    "Aviso al Supervisor/Gerente: \"Otra Obra está solicitando a N trabajador(es) de tu personal\" mientras exista una línea pendiente de otra Obra por alguien asignado a sus Obras (prototipo: `requestedAway`).",
+    "Contador de RH: \"N solicitud(es) de personal pendientes en la bandeja\" (solicitudes en sent).",
+    "Bandeja personal (decisión de HR-024): al resolver las líneas de una solicitud (visto bueno, rechazo o conflicto resuelto), el resultado se envía a la bandeja personal de quien la pidió con `NotificationService::sendToRecipients`: \"Solicitud {folio} · {Obra}: N aprobada(s) desde dd/mm, M rechazada(s) (motivo)\". En una resolución en bloque o un visto bueno, un solo mensaje por solicitante con el resumen agrupado por resultado (como agrupa el prototipo sus avisos, `notifications`, rules.js:2528-2540).",
+    "Una salida de Obra pendiente (HR-022) de una persona que se movió por aquí queda como \"Ya se movió por otra vía\"."
+  ],
+  "validations": [
+    {
+      "field": "project_work_id",
+      "rule": "required|exists:project_works,id; dentro de las Obras del usuario"
+    },
+    {
+      "field": "worker_ids",
+      "rule": "required|array|min:1; cada uno activo o en pre-registro"
+    },
+    {
+      "field": "start_date",
+      "rule": "required|date; dentro del periodo de nómina en curso (viernes a jueves); por omisión hoy (prototipo assignment.js:61 y 97)"
+    },
+    {
+      "field": "resolution",
+      "rule": "required al rechazar|string|max:500"
+    }
+  ],
+  "questions": [
+    {
+      "q": "¿\"A partir de\" puede ser una fecha pasada de la semana en curso (el prototipo lo acepta y la topa con la fecha mínima)?",
+      "a": "Sí, cualquier día del periodo en curso (viernes a jueves), pasado o futuro; por omisión hoy. El campo del prototipo tiene min = inicio y max = fin de la semana activa (assignment.js:61 y 97) y al aprobar se usa el mayor entre esa fecha y la fecha mínima (`approveRequest`)."
+    },
+    {
+      "q": "¿El Gerente puede pedir para cualquier Obra de su Proyecto aunque no sea supervisor de captura de ella? (en el prototipo sí)",
+      "a": "Sí: en el prototipo las Obras del Gerente son todas las de los Proyectos que gerencia (`sitesOfUser` para MANAGER, store.js) y las mismas aparecen en su Solicitud de personal."
+    }
+  ],
+  "exceptions": [
+    "No hay vista edit: el borrador se edita en el index (componente Livewire) y una solicitud enviada ya no se edita, solo se retiran líneas.",
+    "Las pestañas Pendientes y Conflictos viven en la Bandeja de personal de HR-019 (resources/views/human_resources/worker-assignments/), no en una vista propia de este módulo."
+  ],
+  "oosOff": [],
+  "oosCustom": [
+    "Notificaciones por correo o push (los avisos se calculan en pantalla)."
+  ],
+  "docsOff": [
+    "docs/purchase-order-payment-health-flow.md",
+    "docs/supplier-account-statement.md",
+    "docs/checklist-de-hitos-autorizacion-de-pagos.md"
+  ]
+}

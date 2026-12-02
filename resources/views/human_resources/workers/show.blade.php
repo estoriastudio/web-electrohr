@@ -16,7 +16,7 @@
         'active' => ['Activo', 'bg-success-subtle text-success'],
         'terminated' => ['Baja', 'bg-danger-subtle text-danger'],
     ][$worker->status] ?? ['Sin definir', 'bg-secondary-subtle text-secondary'];
-    $paymentType = $worker->payment_type === 'piecework' ? 'Destajo' : 'Sueldo semanal';
+    $paymentType = 'Sueldo semanal';
     $workerFile = $worker->file;
     $isFileComplete = $workerFile?->isComplete() ?? false;
     $documents = [
@@ -39,7 +39,6 @@
         'taken' => ['Tomada', 'bg-primary-subtle text-primary'],
         'cancelled' => ['Cancelada', 'bg-secondary-subtle text-secondary'],
     ];
-    $incentiveLabels = ['incentive' => 'Incentivo', 'overtime' => 'Horas extra', 'day_off_exchange' => 'Libranza', 'emergency' => 'Emergencia'];
 @endphp
 
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
@@ -75,10 +74,10 @@
                 <div class="row g-4">
                     <div class="col-sm-6 col-lg-3"><span class="text-muted d-block fs-12 mb-1">Puesto</span><span class="text-dark fw-medium">{{ $worker->positionCategory?->name ?: 'Sin asignar' }}</span></div>
                     <div class="col-sm-6 col-lg-3"><span class="text-muted d-block fs-12 mb-1">Obra actual</span><span class="text-dark fw-medium">{{ $worker->currentProjectWork()?->name ?: 'Sin asignar' }}</span></div>
-                    @if($canSeeSalary)
-                        <div class="col-sm-6 col-lg-3"><span class="text-muted d-block fs-12 mb-1">Esquema de pago</span><span class="text-dark fw-medium">{{ $paymentType }}</span></div>
+                    <div class="col-sm-6 col-lg-3"><span class="text-muted d-block fs-12 mb-1">Esquema de pago</span><span class="text-dark fw-medium">{{ $paymentType }}</span></div>
+                    @can('hr_amounts.view')
                         <div class="col-sm-6 col-lg-3"><span class="text-muted d-block fs-12 mb-1">Sueldo semanal</span><span class="text-dark fw-medium">${{ number_format((float) $worker->weekly_salary, 2) }}</span></div>
-                    @endif
+                    @endcan
                     <div class="col-sm-6 col-lg-3"><span class="text-muted d-block fs-12 mb-1">Fecha de alta</span><span class="text-dark fw-medium">{{ $worker->hire_date?->format('d/m/Y') ?: 'Pendiente' }}</span></div>
                     <div class="col-sm-6 col-lg-3"><span class="text-muted d-block fs-12 mb-1">Perfil</span><span class="text-dark fw-medium">{{ $worker->is_dc5 ? 'DC5 - Agente capacitado' : 'Sin DC5' }}</span></div>
                 </div>
@@ -122,6 +121,13 @@
                 @if ($worker->status !== 'terminated')
                     <button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#terminateWorkerModal"><i class="ri-user-unfollow-line me-1"></i>Registrar baja</button>
                 @endif
+                @can('hr_assignments.update')
+                    @if($worker->status !== 'terminated' && $worker->currentAssignment?->projectWork?->is_office)
+                        <form method="POST" action="{{ route('human_resources.worker-assignments.office.remove', $worker) }}">@csrf<button class="btn btn-outline-secondary w-100" type="submit"><i class="ri-building-line me-1"></i>Quitar de Oficina</button></form>
+                    @elseif($worker->status !== 'terminated')
+                        <form method="POST" action="{{ route('human_resources.worker-assignments.office.add', $worker) }}" onsubmit="return confirm('¿Agregar a este trabajador a Oficina?')">@csrf<button class="btn btn-outline-primary w-100" type="submit"><i class="ri-building-line me-1"></i>Agregar a Oficina</button></form>
+                    @endif
+                @endcan
             </div>
         </div>
         @endif
@@ -161,35 +167,6 @@
     </div>
 </div>
 
-@can('hr_payroll.view')
-<div class="card mt-3">
-    <div class="card-header border-bottom d-flex justify-content-between align-items-center">
-        <div><h4 class="card-title mb-0"><i class="ri-file-text-line me-2 text-primary"></i>Recibos de nómina</h4><span class="text-muted fs-12">Pagos semanales realizados.</span></div>
-        <span class="badge bg-success-subtle text-success py-1 px-2 fs-12">{{ $worker->payrollLines->count() }}</span>
-    </div>
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table align-middle text-nowrap table-hover table-centered mb-0">
-                <thead class="bg-light-subtle"><tr><th>Semana</th><th>Periodo</th><th>Obra</th><th class="text-end">Pago realizado</th><th class="text-end">Recibo</th></tr></thead>
-                <tbody>
-                    @forelse($worker->payrollLines as $payrollLine)
-                        <tr>
-                            <td class="fw-medium">{{ $payrollLine->payrollPeriod->week_number }}/{{ $payrollLine->payrollPeriod->year }}</td>
-                            <td>{{ $payrollLine->payrollPeriod->start_date->format('d/m/Y') }} - {{ $payrollLine->payrollPeriod->end_date->format('d/m/Y') }}</td>
-                            <td>{{ $payrollLine->projectWork?->name ?: 'Sin obra asignada' }}</td>
-                            <td class="text-end fw-semibold">${{ number_format((float) $payrollLine->total_amount, 2) }}</td>
-                            <td class="text-end"><a href="{{ route('human_resources.workers.payroll-receipt.download', [$worker, $payrollLine]) }}" class="btn btn-light btn-sm" title="Descargar recibo PDF"><i class="ri-download-2-line"></i></a></td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="5" class="text-center text-muted py-4"><i class="ri-inbox-line fs-24 d-block mb-1"></i>No hay pagos de nómina realizados.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
-@endcan
-
 @if($canManageWorker)
 <div class="card mt-3">
     <div class="card-header border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -199,16 +176,6 @@
     <div class="card-body p-0"><div class="table-responsive"><table class="table align-middle text-nowrap table-hover table-centered mb-0"><thead class="bg-light-subtle"><tr><th>Cuadrilla</th><th>Obra</th><th>Ingreso</th><th>Salida</th></tr></thead><tbody>@forelse($worker->groups as $group)<tr><td class="fw-medium">{{ $group->name }}</td><td>{{ $group->projectWork?->name ?: '—' }}</td><td>{{ $group->pivot->joined_at?->format('d/m/Y') }}</td><td>@if($group->pivot->left_at){{ $group->pivot->left_at->format('d/m/Y') }}@else<span class="badge bg-success-subtle text-success py-1 px-2 fs-12">Actual</span>@endif</td></tr>@empty<tr><td colspan="4" class="text-center text-muted py-4"><i class="ri-inbox-line fs-24 d-block mb-1"></i>Sin historial de cuadrillas.</td></tr>@endforelse</tbody></table></div></div>
 </div>
 @endif
-
-@can('hr_incentives.view')
-<div class="card mt-3">
-    <div class="card-header border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <div><h4 class="card-title mb-0"><i class="ri-medal-line me-2 text-primary"></i>Incentivos</h4><span class="text-muted fs-12">Se incluyen automáticamente en la nómina de la semana correspondiente.</span></div>
-        @if($worker->status !== 'terminated' && auth()->user()->can('hr_incentives.create'))<button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#createWorkerIncentiveModal"><i class="ri-add-line me-1"></i>Registrar incentivo</button>@endif
-    </div>
-    <div class="card-body p-0"><div class="table-responsive"><table class="table align-middle text-nowrap table-hover table-centered mb-0"><thead class="bg-light-subtle"><tr><th>Fecha</th><th>Concepto</th><th>Tipo</th><th>Estatus</th><th>Notas</th><th class="text-end">Acciones</th></tr></thead><tbody>@forelse($worker->incentives as $incentive)<tr><td>{{ $incentive->incentive_date->format('d/m/Y') }}</td><td>{{ $incentiveLabels[$incentive->category] ?? $incentive->category }}</td><td>@if($incentive->category === 'overtime' && $incentive->overtime_hours !== null)<span class="badge bg-info-subtle text-info py-1 px-2 fs-12">{{ $incentive->overtime_hours }} h x ${{ number_format((float) $incentive->overtime_hourly_rate, 2) }}</span>@else<span class="badge bg-info-subtle text-info py-1 px-2 fs-12">{{ $incentive->rate_type }}</span>@endif</td><td><span class="badge {{ $incentive->status === 'active' ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' }} py-1 px-2 fs-12">{{ $incentive->status === 'active' ? 'Activo' : 'Cancelado' }}</span></td><td class="text-muted text-wrap">{{ $incentive->notes ?: '—' }}</td><td class="text-end">@if($worker->status !== 'terminated' && auth()->user()->can('hr_incentives.update'))<form method="POST" action="{{ route('human_resources.incentives.destroy', $incentive) }}" class="d-inline" onsubmit="return confirm('¿Eliminar este incentivo?')">@csrf @method('DELETE')<input type="hidden" name="return_to_worker" value="1"><button class="btn btn-soft-danger btn-sm" title="Eliminar"><i class="ri-delete-bin-line align-middle fs-18"></i></button></form>@endif</td></tr>@empty<tr><td colspan="6" class="text-center text-muted py-4"><i class="ri-inbox-line fs-24 d-block mb-1"></i>No hay incentivos registrados.</td></tr>@endforelse</tbody></table></div></div>
-</div>
-@endcan
 
 <div class="card mt-3">
     <div class="card-header border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -261,105 +228,6 @@
     <div class="modal fade" id="createWorkerVacationModal" tabindex="-1" aria-labelledby="createWorkerVacationModalLabel" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><form method="POST" action="{{ route('human_resources.worker-vacations.store') }}">@csrf<input type="hidden" name="worker_id" value="{{ $worker->id }}"><input type="hidden" name="return_to_worker" value="1"><div class="modal-header"><h5 class="modal-title" id="createWorkerVacationModalLabel">Nueva solicitud de vacaciones</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="row g-3"><div class="col-md-6"><label class="form-label" for="workerVacationRequestDate">Fecha de solicitud</label><input id="workerVacationRequestDate" name="request_date" type="date" class="form-control" value="{{ old('request_date', now()->format('Y-m-d')) }}" required></div><div class="col-md-6"><label class="form-label" for="workerVacationStartDate">Inicio</label><input id="workerVacationStartDate" name="start_date" type="date" class="form-control" value="{{ old('start_date') }}" required></div><div class="col-md-6"><label class="form-label" for="workerVacationEndDate">Fin</label><input id="workerVacationEndDate" name="end_date" type="date" class="form-control" value="{{ old('end_date') }}" required></div><div class="col-12"><label class="form-label" for="workerVacationNotes">Notas</label><textarea id="workerVacationNotes" name="notes" class="form-control" rows="3">{{ old('notes') }}</textarea></div></div></div><div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-primary">Guardar solicitud</button></div></form></div></div></div>
     @endcan
 
-    @can('hr_incentives.create')
-    <div class="modal fade" id="createWorkerIncentiveModal" tabindex="-1" aria-labelledby="createWorkerIncentiveModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <form method="POST" action="{{ route('human_resources.incentives.store') }}" data-incentive-form>
-                    @csrf
-                    <input type="hidden" name="worker_id" value="{{ $worker->id }}">
-                    <input type="hidden" name="return_to_worker" value="1">
-                    <div class="modal-header">
-                        <h5 class="modal-title" id="createWorkerIncentiveModalLabel">Registrar incentivo</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body">
-                        <div class="row g-3">
-                            <div class="col-12">
-                                <label class="form-label" for="workerIncentiveCategory">Concepto <span class="text-danger">*</span></label>
-                                <select id="workerIncentiveCategory" class="form-select @error('category') is-invalid @enderror" name="category" required>
-                                    <option value="">Selecciona un concepto</option>
-                                    <option value="incentive" @selected(old('category') === 'incentive')>Incentivo</option>
-                                    <option value="overtime" @selected(old('category') === 'overtime')>Horas extra</option>
-                                    <option value="day_off_exchange" @selected(old('category') === 'day_off_exchange')>Libranza</option>
-                                </select>
-                                @error('category')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                            </div>
-                            <div class="col-md-5 d-none" data-incentive-rate-field>
-                                <label class="form-label" for="workerIncentiveRateType">Tipo <span class="text-danger">*</span></label>
-                                <select id="workerIncentiveRateType" class="form-select @error('rate_type') is-invalid @enderror" name="rate_type" required>
-                                    @foreach(['A', 'B', 'C', 'D'] as $rateType)
-                                        <option value="{{ $rateType }}" @selected(old('rate_type') === $rateType)>{{ $rateType }}</option>
-                                    @endforeach
-                                </select>
-                                @error('rate_type')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                            </div>
-                            <div class="col-md-6 d-none" data-overtime-field>
-                                <label class="form-label" for="workerIncentiveOvertimeHours">Cantidad de horas extra <span class="text-danger">*</span></label>
-                                <input id="workerIncentiveOvertimeHours" class="form-control @error('overtime_hours') is-invalid @enderror" name="overtime_hours" type="number" min="0.01" max="99.99" step="0.01" value="{{ old('overtime_hours') }}">
-                                @error('overtime_hours')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                            </div>
-                            <div class="col-md-6 d-none" data-overtime-field>
-                                <label class="form-label" for="workerIncentiveOvertimeHourlyRate">Valor de la hora extra <span class="text-danger">*</span></label>
-                                <input id="workerIncentiveOvertimeHourlyRate" class="form-control @error('overtime_hourly_rate') is-invalid @enderror" name="overtime_hourly_rate" type="number" min="0.01" max="99999.99" step="0.01" value="{{ old('overtime_hourly_rate') }}">
-                                @error('overtime_hourly_rate')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                            </div>
-                            <div class="col-md-7 d-none" data-incentive-details-field>
-                                <label class="form-label" for="workerIncentiveDate">Fecha <span class="text-danger">*</span></label>
-                                <input id="workerIncentiveDate" class="form-control @error('incentive_date') is-invalid @enderror" name="incentive_date" type="date" value="{{ old('incentive_date', now()->format('Y-m-d')) }}" required>
-                                @error('incentive_date')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                            </div>
-                            <div class="col-12 d-none" data-incentive-details-field>
-                                <label class="form-label" for="workerIncentiveNotes">Notas</label>
-                                <textarea id="workerIncentiveNotes" class="form-control" name="notes" rows="3">{{ old('notes') }}</textarea>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="submit" class="btn btn-primary">Guardar incentivo</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    @push('scripts')
-    <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const form = document.querySelector('#createWorkerIncentiveModal [data-incentive-form]');
-        const category = form.querySelector('[name="category"]');
-        const rateField = form.querySelector('[data-incentive-rate-field]');
-        const rateType = form.querySelector('[name="rate_type"]');
-        const overtimeFields = form.querySelectorAll('[data-overtime-field]');
-        const detailFields = form.querySelectorAll('[data-incentive-details-field]');
-
-        const updateFields = function () {
-            const hasCategory = category.value !== '';
-            const isOvertime = category.value === 'overtime';
-            const allowedTypes = category.value === 'day_off_exchange' ? ['A', 'B', 'C'] : ['A', 'B', 'C', 'D'];
-
-            rateField.classList.toggle('d-none', !hasCategory || isOvertime);
-            rateType.disabled = !hasCategory || isOvertime;
-            overtimeFields.forEach(function (field) { field.classList.toggle('d-none', !isOvertime); });
-            detailFields.forEach(function (field) { field.classList.toggle('d-none', !hasCategory); });
-
-            Array.from(rateType.options).forEach(function (option) {
-                option.hidden = !allowedTypes.includes(option.value);
-            });
-
-            if (!allowedTypes.includes(rateType.value)) {
-                rateType.value = allowedTypes[0];
-            }
-        };
-
-        category.addEventListener('change', updateFields);
-        updateFields();
-    });
-    </script>
-    @endpush
-    @endcan
-
     @can('hr_terminations.create')
     <div class="modal fade" id="terminateWorkerModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><form method="POST" action="{{ route('human_resources.workers.terminate', $worker) }}">@csrf<div class="modal-header"><h5 class="modal-title">Registrar baja</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="row g-3"><div class="col-12"><label class="form-label" for="termination_type">Tipo</label><select id="termination_type" class="form-select" name="termination_type" required><option value="resignation">Renuncia</option><option value="dismissal">Despido</option><option value="rest">Descanso</option></select></div><div class="col-12"><label class="form-label" for="termination_date">Fecha</label><input id="termination_date" class="form-control" type="date" name="termination_date" value="{{ now()->format('Y-m-d') }}" required></div><div class="col-12"><label class="form-label" for="termination_reason">Motivo</label><input id="termination_reason" class="form-control" type="text" name="reason"></div></div></div><div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-danger" type="submit">Registrar baja</button></div></form></div></div></div>
     @endcan
@@ -375,13 +243,4 @@
     @endpush
 @endif
 
-@if ($worker->status !== 'terminated' && ($errors->has('category') || $errors->has('rate_type') || $errors->has('overtime_hours') || $errors->has('overtime_hourly_rate') || $errors->has('incentive_date')))
-    @push('scripts')
-    <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        new bootstrap.Modal(document.getElementById('createWorkerIncentiveModal')).show();
-    });
-    </script>
-    @endpush
-@endif
 @endsection

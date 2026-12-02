@@ -8,7 +8,6 @@ use App\Models\Worker;
 use App\Models\WorkerGroup;
 use App\Services\NotificationService;
 use App\Services\WorkerGroupMembershipService;
-use App\Services\WorkerGroupRelocationService;
 use Carbon\Carbon;
 use DomainException;
 use Illuminate\Http\JsonResponse;
@@ -71,31 +70,11 @@ class WorkerGroupController extends Controller
     public function show(WorkerGroup $workerGroup): View
     {
         $this->authorizeAccess($workerGroup, 'hr_worker_groups');
-        $workerGroup->load(['projectWork', 'activeMembers.positionCategory', 'attendances.worker']);
-
-        $attendanceDate = today()->toDateString();
-        $attendanceSummary = [
-            'date' => $attendanceDate,
-            'assigned' => $workerGroup->activeMembers->count(),
-            'present' => $workerGroup->attendances()->whereDate('date', $attendanceDate)->where('attended', true)->count(),
-            'absent' => $workerGroup->attendances()->whereDate('date', $attendanceDate)->where('attended', false)->count(),
-        ];
-        $attendanceSummary['recorded'] = $attendanceSummary['present'] + $attendanceSummary['absent'];
-        $attendanceSummary['pending'] = max(0, $attendanceSummary['assigned'] - $attendanceSummary['recorded']);
-        $attendanceSummary['rate'] = $attendanceSummary['assigned'] > 0
-            ? round(($attendanceSummary['present'] / $attendanceSummary['assigned']) * 100)
-            : 0;
+        $workerGroup->load(['projectWork', 'activeMembers.positionCategory']);
 
         $canManageWorkerGroup = $workerGroup->isVisibleTo(Auth::user(), 'hr_worker_groups', 'update');
-        $projectWorks = $this->visibleProjectWorks('hr_worker_groups', 'update')
-            ->orderBy('name')
-            ->get();
-        $projects = Project::query()
-            ->whereIn('id', $projectWorks->pluck('project_id'))
-            ->orderBy('name')
-            ->get();
 
-        return view('human_resources.worker-groups.show', compact('workerGroup', 'projects', 'projectWorks', 'canManageWorkerGroup', 'attendanceSummary'));
+        return view('human_resources.worker-groups.show', compact('workerGroup', 'canManageWorkerGroup'));
     }
 
     public function edit(WorkerGroup $workerGroup): View
@@ -121,7 +100,7 @@ class WorkerGroupController extends Controller
 
     public function destroy(WorkerGroup $workerGroup): RedirectResponse
     {
-        $this->authorizeAccess($workerGroup, 'hr_worker_groups', 'update');
+        $this->authorizeAccess($workerGroup, 'hr_worker_groups', 'cancel');
 
         if ($workerGroup->activeMembers()->exists()) {
             return redirect()->route('human_resources.worker-groups.show', $workerGroup)
@@ -135,36 +114,6 @@ class WorkerGroupController extends Controller
 
         return redirect()->route('human_resources.worker-groups.index')
             ->with('success', 'Cuadrilla eliminada correctamente.');
-    }
-
-    public function relocate(Request $request, WorkerGroup $workerGroup, WorkerGroupRelocationService $relocationService): RedirectResponse
-    {
-        $this->authorizeAccess($workerGroup, 'hr_worker_groups', 'update');
-
-        $data = $request->validate([
-            'project_id' => 'required|exists:projects,id',
-            'project_work_id' => 'required|exists:project_works,id',
-        ]);
-
-        $belongsToProject = ProjectWork::query()
-            ->whereKey($data['project_work_id'])
-            ->where('project_id', $data['project_id'])
-            ->exists();
-
-        if (! $belongsToProject) {
-            throw ValidationException::withMessages([
-                'project_work_id' => 'La obra seleccionada no pertenece al proyecto indicado.',
-            ]);
-        }
-
-        $this->ensureProjectWorkAllowed((int) $data['project_work_id'], 'update');
-
-        $relocationService->relocate($workerGroup, (int) $data['project_work_id']);
-
-        $this->notify($workerGroup, 'update', "reubicó la cuadrilla {$workerGroup->name}.");
-
-        return redirect()->route('human_resources.worker-groups.show', $workerGroup)
-            ->with('success', 'Cuadrilla reubicada correctamente.');
     }
 
     public function searchEligibleMembers(Request $request, WorkerGroup $workerGroup): JsonResponse

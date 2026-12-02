@@ -5,13 +5,11 @@ namespace App\Http\Controllers;
 use App\Exports\WorkerExport;
 use App\Imports\WorkerPayrollImport;
 use App\Imports\WorkerTerminationImport;
-use App\Models\PayrollLine;
 use App\Models\PositionCategory;
 use App\Models\Worker;
 use App\Services\AccessMatrix;
 use App\Services\NotificationService;
 use App\Services\WorkerTerminationService;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -37,6 +35,7 @@ class WorkerController extends Controller
         }
 
         $user = Auth::user();
+        $canSeeAmounts = $user->can('hr_amounts.view');
         $statusCounts = Worker::query()
             ->visibleTo($user, 'hr_workers')
             ->selectRaw('status, COUNT(*) as total')
@@ -47,7 +46,7 @@ class WorkerController extends Controller
             'active' => (int) ($statusCounts['active'] ?? 0),
             'pre_registered' => (int) ($statusCounts['pre_registered'] ?? 0),
             'terminated' => (int) ($statusCounts['terminated'] ?? 0),
-            'without_project' => Worker::query()->visibleTo($user, 'hr_workers')->whereDoesntHave('groups', fn ($query) => $query->whereNull('worker_group_members.left_at'))->count(),
+            'without_project' => Worker::query()->visibleTo($user, 'hr_workers')->whereDoesntHave('currentAssignment')->count(),
         ];
 
         $workers = Worker::query()
@@ -55,16 +54,20 @@ class WorkerController extends Controller
             ->with([
                 'projectWork',
                 'positionCategory',
+                'currentAssignment.projectWork',
                 'groups' => fn ($query) => $query->wherePivotNull('left_at')->with('projectWork'),
             ])
-            ->when($search, function ($query) use ($search) {
-                $query->where(function ($workerQuery) use ($search) {
-                    $workerQuery->where('employee_code', 'like', "%{$search}%")
-                        ->orWhere('nss', 'like', "%{$search}%")
+            ->when($search, function ($query) use ($search, $canSeeAmounts) {
+                $query->where(function ($workerQuery) use ($search, $canSeeAmounts) {
+                    $workerQuery->where('nss', 'like', "%{$search}%")
                         ->orWhere('first_name', 'like', "%{$search}%")
                         ->orWhere('last_name', 'like', "%{$search}%")
                         ->orWhere('nickname', 'like', "%{$search}%")
                         ->orWhereHas('positionCategory', fn ($categoryQuery) => $categoryQuery->where('name', 'like', "%{$search}%"));
+
+                    if ($canSeeAmounts) {
+                        $workerQuery->orWhere('employee_code', 'like', "%{$search}%");
+                    }
 
                     $workerQuery->orWhereHas('groups', function ($groupQuery) use ($search) {
                         $groupQuery->whereNull('worker_group_members.left_at')
@@ -73,9 +76,8 @@ class WorkerController extends Controller
                 });
             })
             ->where('status', $section)
-            ->when($projectWorkId, fn ($query) => $query->whereHas('groups', fn ($groupQuery) => $groupQuery
-                ->whereNull('worker_group_members.left_at')
-                ->where('worker_groups.project_work_id', $projectWorkId)))
+            ->when($projectWorkId, fn ($query) => $query->whereHas('currentAssignment', fn ($assignmentQuery) => $assignmentQuery
+                ->where('worker_assignments.project_work_id', $projectWorkId)))
             ->orderBy('last_name')
             ->orderBy('first_name')
             ->paginate(25)
@@ -107,7 +109,7 @@ class WorkerController extends Controller
     {
         abort_unless(app(AccessMatrix::class)->hasFullScope(Auth::user(), 'hr_workers'), 403);
 
-        return Excel::download(new WorkerExport, 'trabajadores.xlsx');
+        return Excel::download(new WorkerExport(Auth::user()->can('hr_amounts.view')), 'trabajadores.xlsx');
     }
 
     public function importPayroll(Request $request): RedirectResponse
@@ -171,45 +173,20 @@ class WorkerController extends Controller
     {
         $this->authorizeAccess($worker, 'hr_workers');
         $canManageWorker = $this->canManageWorkers();
-        $canSeeSalary = ! app(AccessMatrix::class)->hidesField(Auth::user(), 'hr_workers', 'salary');
-
-        $worker->load([
+        $relations = [
             'positionCategory',
+            'currentAssignment.projectWork',
             'file',
             'dc3s',
             'groups.projectWork',
             'terminations.projectWork',
             'terminations.positionCategory',
             'vacations' => fn ($query) => $query->orderByDesc('start_date'),
-            'incentives' => fn ($query) => $query->orderByDesc('incentive_date'),
-            'attendances.workerGroup.projectWork',
-            'payrollLines' => fn ($query) => $query
-                ->with('payrollPeriod')
-                ->whereHas('payrollPeriod', fn ($periodQuery) => $periodQuery->where('status', 'paid'))
-                ->orderByDesc('payroll_period_id'),
-        ]);
+        ];
 
-        return view('human_resources.workers.show', compact('worker', 'canManageWorker', 'canSeeSalary'));
-    }
+        $worker->load($relations);
 
-    public function downloadPayrollReceipt(Worker $worker, PayrollLine $payrollLine)
-    {
-        $this->authorizeAccess($worker, 'hr_workers');
-
-        abort_unless(
-            (int) $payrollLine->worker_id === (int) $worker->id
-                && $payrollLine->payrollPeriod()->where('status', 'paid')->exists(),
-            404
-        );
-
-        $payrollLine->load(['payrollPeriod', 'worker', 'projectWork', 'workerGroup', 'positionCategory']);
-
-        $pdf = Pdf::loadView('human_resources.workers.payroll_receipt_pdf', compact('worker', 'payrollLine'))
-            ->setPaper('letter', 'portrait');
-        $period = $payrollLine->payrollPeriod;
-        $filename = sprintf('RECIBO-NOMINA-%s-SEMANA-%s-%s.pdf', $worker->nss ?: $worker->id, $period->week_number, $period->year);
-
-        return $pdf->download($filename);
+        return view('human_resources.workers.show', compact('worker', 'canManageWorker'));
     }
 
     public function edit(Worker $worker): View
@@ -306,8 +283,9 @@ class WorkerController extends Controller
 
     private function validatedData(Request $request, ?Worker $worker = null): array
     {
+        $canExcludeAmounts = $worker !== null && ! Auth::user()->can('hr_amounts.view');
         $data = $request->validate([
-            'employee_code' => [
+            'employee_code' => $canExcludeAmounts ? 'exclude' : [
                 'nullable',
                 'string',
                 'max:255',
@@ -320,8 +298,8 @@ class WorkerController extends Controller
             'birth_date' => 'nullable|date',
             'hire_date' => 'required|date',
             'position_category_id' => 'nullable|exists:position_categories,id',
-            'weekly_salary' => 'required|numeric|min:0',
-            'payment_type' => 'required|in:salaried,piecework',
+            'weekly_salary' => $canExcludeAmounts ? 'exclude' : 'required|numeric|min:0',
+            'payment_type' => 'required|in:salaried',
             'profile_photo' => 'nullable|image|mimes:jpg,jpeg,png|max:10240',
             'is_dc5' => 'nullable|boolean',
             'emergency_contact_name' => 'nullable|string|max:255',

@@ -190,9 +190,15 @@
             </li>
             @endcan
 
-            @canany(['hr_workers.view', 'hr_worker_groups.view', 'hr_attendances.view', 'hr_vacations.view', 'hr_terminations.view', 'hr_position_categories.view', 'hr_payroll.view', 'hr_piecework.view', 'hr_incentives.view'])
+            @php
+                $hrMenuUser = auth()->user();
+                $hrMenuAdmin = $hrMenuUser->hasRole('admin');
+                $hrMenuWorkers = $hrMenuAdmin || $hrMenuUser->hasAnyRole(['Supervisor', 'Gerente de Proyecto', 'Recursos Humanos', 'RH Ayudante']);
+            @endphp
+            @if(($hrMenuWorkers && $hrMenuUser->can('hr_workers.view')) || ($hrMenuAdmin && $hrMenuUser->canAny(['hr_worker_groups.view', 'hr_vacations.view', 'hr_terminations.view', 'hr_position_categories.view'])) || $hrMenuUser->canAny(['hr_payroll_settings.view', 'hr_assignments.view']))
             <li class="menu-title">Recursos Humanos</li>
 
+            @if($hrMenuWorkers)
             @can('hr_workers.view')
             <li class="nav-item">
                 <a class="nav-link {{ request()->routeIs('human_resources.workers.*') ? 'active' : '' }}" href="{{ route('human_resources.workers.index') }}">
@@ -203,7 +209,18 @@
                 </a>
             </li>
             @endcan
+            @endif
 
+            @can('hr_assignments.view')
+            <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('human_resources.worker-assignments.*') ? 'active' : '' }}" href="{{ route('human_resources.worker-assignments.index') }}">
+                    <span class="nav-icon"><i class="ri-user-location-line"></i></span>
+                    <span class="nav-text">Bandeja de personal</span>
+                </a>
+            </li>
+            @endcan
+
+            @if($hrMenuAdmin)
             @can('hr_worker_groups.view')
             <li class="nav-item">
                 <a class="nav-link {{ request()->routeIs('human_resources.worker-groups.*') ? 'active' : '' }}" href="{{ route('human_resources.worker-groups.index') }}">
@@ -214,18 +231,9 @@
                 </a>
             </li>
             @endcan
+            @endif
 
-            @can('hr_attendances.view')
-            <li class="nav-item">
-                <a class="nav-link {{ request()->routeIs('human_resources.worker-attendances.*') ? 'active' : '' }}" href="{{ route('human_resources.worker-attendances.index') }}">
-                    <span class="nav-icon">
-                        <i class="ri-calendar-check-line"></i>
-                    </span>
-                    <span class="nav-text">Asistencias</span>
-                </a>
-            </li>
-            @endcan
-
+            @if($hrMenuAdmin)
             @can('hr_vacations.view')
             <li class="nav-item">
                 <a class="nav-link {{ request()->routeIs('human_resources.worker-vacations.*') ? 'active' : '' }}" href="{{ route('human_resources.worker-vacations.index') }}">
@@ -258,40 +266,18 @@
                 </a>
             </li>
             @endcan
+            @endif
 
-            @can('hr_payroll.view')
+            @can('hr_payroll_settings.view')
             <li class="nav-item">
-                <a class="nav-link {{ request()->routeIs('human_resources.payroll-periods.*') || request()->routeIs('human_resources.payroll-lines.*') || request()->routeIs('human_resources.payroll.*') ? 'active' : '' }}" href="{{ route('human_resources.payroll-periods.index') }}">
-                    <span class="nav-icon">
-                        <i class="ri-money-dollar-circle-line"></i>
-                    </span>
-                    <span class="nav-text">Nómina</span>
+                <a class="nav-link {{ request()->routeIs('human_resources.payroll-settings.*') ? 'active' : '' }}" href="{{ route('human_resources.payroll-settings.index') }}">
+                    <span class="nav-icon"><i class="ri-settings-3-line"></i></span>
+                    <span class="nav-text">Configuración de nómina</span>
                 </a>
             </li>
             @endcan
 
-            @can('hr_piecework.view')
-            <li class="nav-item">
-                <a class="nav-link {{ request()->routeIs('human_resources.piecework-entries.*') ? 'active' : '' }}" href="{{ route('human_resources.piecework-entries.index') }}">
-                    <span class="nav-icon">
-                        <i class="ri-hammer-line"></i>
-                    </span>
-                    <span class="nav-text">Destajo</span>
-                </a>
-            </li>
-            @endcan
-
-            @can('hr_incentives.view')
-            <li class="nav-item">
-                <a class="nav-link {{ request()->routeIs('human_resources.incentives.*') ? 'active' : '' }}" href="{{ route('human_resources.incentives.index') }}">
-                    <span class="nav-icon">
-                        <i class="ri-medal-line"></i>
-                    </span>
-                    <span class="nav-text">Incentivos</span>
-                </a>
-            </li>
-            @endcan
-            @endcanany
+            @endif
 
             @canany(['material_requests.view', 'material_vouchers.view', 'material_voucher_authorizations.authorize', 'material_request_changes.view', 'material_request_queue.view'])
             <li class="menu-title">Almacén</li>

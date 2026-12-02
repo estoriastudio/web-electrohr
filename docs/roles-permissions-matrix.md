@@ -37,9 +37,9 @@ El CSV incluye nombres y correos; no se versiona.
 
 Contenido:
 
-- 13 perfiles de usuario, cada uno con su rol de Spatie (tabla de abajo).
-- 47 vistas: 42 existentes y 5 nuevas que exige el proceso.
-- 234 celdas perfil × vista. Cada celda trae el texto original del Excel, las acciones permitidas y, cuando aplica, su alcance, los campos ocultos, si solo recibe notificación y las acciones que el ERP aún no soporta.
+- 15 perfiles de usuario, cada uno con su rol de Spatie (tabla de abajo).
+- 60 vistas: 41 existentes y 19 nuevas; 13 de las nuevas son pantallas RH v6 y `hr_amounts` es un permiso transversal sin pantalla.
+- 297 celdas perfil × vista. Cada celda trae el texto original del Excel, las acciones permitidas y, cuando aplica, su alcance, los campos ocultos, si solo recibe notificación y las acciones que el ERP aún no soporta.
 - Permisos con el formato `{vista}.{acción}`. Acciones: `view`, `create`, `update`, `cancel`, `authorize`, `register`, `download`. La N del Excel no es un permiso: es la lista de quién recibe notificación.
 - Alcances: `assigned_projects`, `assigned_works`, `assigned_workers`, `own_buyer`, `own_supplier`.
 
@@ -58,6 +58,8 @@ Contenido:
 | PAG | `Pagos` | existe | — |
 | PRV | `supplier_portal_access` | existe | — |
 | RH | `Recursos Humanos` | existe | — |
+| RH-A | `RH Ayudante` | nuevo | — |
+| REV | `Revisor de Nómina` | nuevo | — |
 | MOV | `Moviles` | existe | — |
 | REC | `Recepción` | existe | — (permisos por definir) |
 
@@ -122,7 +124,7 @@ Cambios de comportamiento:
 - **Gerente y Supervisor** ven solo los trabajadores, cuadrillas, asistencias, vacaciones e incentivos de sus obras. El Gerente también ve las obras de los proyectos que gerencia; antes solo contaban supervisor y residente.
 - **Gerente** puede crear y editar cuadrillas, pero solo en sus obras (permiso nuevo de la matriz).
 - **Gerente y Supervisor** ya no ven el sueldo, el historial de nómina ni los recibos de nómina. Antes un `Engineer` podía descargar los recibos.
-- **Dirección** consulta todo RRHH, incluido el sueldo, sin botones de edición. Destajo queda solo para RRHH, como dice la matriz.
+- **Dirección** consulta todo RRHH, incluido el sueldo, sin botones de edición. El destajo se retiró con HR-049.
 - **Exportar trabajadores** solo está disponible para quien ve a todos los trabajadores (RRHH, Dirección y admin).
 - Se corrigió un 403: el comprobante de una falta capturada en la vista de cuadrilla no se podía abrir desde un usuario de obra.
 
@@ -133,6 +135,57 @@ Criterios aplicados al traducir rutas a permisos:
 - **Marcar nómina como pagada** usa editar nómina, no registrar (R), porque RRHH no tiene R. La autorización de nómina por Dirección (V-02) se construye en la Fase 4.
 - **Expediente y DC3:** quien puede ver al trabajador también descarga sus documentos; la D de la matriz no se exige aquí.
 - **Incentivos de Gerente y Supervisor** quedaron con alcance `assigned_workers`: proponen incentivos solo para su gente. El Excel no decía el alcance.
+
+### RH v6 (HR-016)
+
+La matriz agrega los perfiles `RH Ayudante` (RH-A) y `Revisor de Nómina` (REV). Los usuarios actuales con `Recursos Humanos` siguen siendo RH jefe; admin asigna a mano los roles nuevos. No hay migración de datos históricos.
+
+V = consultar, C = crear, E = editar, A = autorizar/resolver. Cuando se indica `assigned_works`, el acceso de Gerente y Supervisor se limita a sus obras.
+
+| Vista / permiso | Acceso RH v6 |
+|---|---|
+| `hr_staff_requests` · Solicitud de personal | SUP/GER V C (`assigned_works`); RH/RH-A V A; DIR V |
+| `hr_assignments` · Asignaciones y Bandeja de personal | RH/RH-A V E; DIR V |
+| `hr_release_requests` · Salidas de Obra | SUP/GER V C (`assigned_works`); RH/RH-A V A; DIR V |
+| `hr_rest_requests` · Descansos | SUP/GER V C (`assigned_works`); RH/RH-A V A; DIR V |
+| `hr_overtime` · Horas extra | SUP/GER V C (`assigned_works`); RH/RH-A V C E A; DIR V |
+| `hr_corrections` · Correcciones | SUP/GER V C (`assigned_works`); RH/RH-A V A; DIR V |
+| `hr_controls` · Incongruencias y controles semanales | RH/RH-A V E |
+| `hr_payroll_review` · Revisión de incidencias | REV V E A |
+| `hr_loans` · Préstamos, caja de ahorro, beneficiarios y forma de pago | RH V C E; DIR V |
+| `hr_payroll_settings` · Configuración de nómina | RH V E |
+| `hr_reports` · Por persona, Costos e Integridad | RH/DIR V |
+| `hr_movements_report` · Altas y bajas | RH/RH-A/DIR V |
+| `hr_audit_log` · Bitácora de RH | RH/RH-A/REV/DIR V |
+| `hr_amounts` · Montos (permiso transversal, sin pantalla propia) | RH/DIR V; admin conserva todos los permisos |
+
+Cambios en vistas existentes:
+
+- `hr_workers`: RH-A V E; RH agrega X para borrar. Se quita `hidden: salary` de GER/SUP; los montos se controlan con `hr_amounts.view`.
+- `hr_worker_groups`: RH-A V C E; RH agrega X. GER conserva lo actual hasta que HR-020 cambie su celda.
+- `hr_attendances`: RH pasa a V C E A; RH-A recibe V C E.
+- `hr_vacations`: GER/SUP reciben C con alcance `assigned_workers`; RH-A recibe V C E A.
+- `hr_terminations`: RH-A recibe V C.
+- `hr_payroll` y `hr_incentives` conservan las acciones de RH jefe y Dirección; RH-A y REV no reciben celdas en esas vistas.
+
+`hr_amounts.view` solo se concede a RH jefe, Dirección y admin. Las vistas y exportaciones de RH ocultan sueldo, importes de nómina, préstamos, caja de ahorro, descuentos, cuenta bancaria y datos de pago a quien no tiene el permiso; los controladores protegen también los endpoints que entregan esos datos. En el formulario de trabajador, RH-A no recibe `weekly_salary` ni `employee_code` y una actualización sin permiso excluye ambos campos para conservar los valores guardados. `payment_type` (esquema de pago) no es un monto y RH-A sí puede verlo y editarlo.
+
+La letra del incentivo requiere `hr_incentives.view` o `hr_payroll_review.view`; RH-A no recibe ninguno. El Revisor no tiene celdas en las vistas existentes de RRHH: su menú se limita a Revisión de incidencias y Bitácora cuando esas pantallas estén implementadas.
+
+El mapa objetivo del menú RH v6 muestra solo ventanas correspondientes al rol. SUP/GER ven Asistencias, Solicitud de personal y Mis trabajadores; RH jefe ve Bandeja de personal, Asistencias, Incongruencias, Controles semanales, Trabajadores, Nómina de RH jefe, Préstamos y caja de ahorro, Por persona, Costos, Autorización de dispersión, Altas y bajas, Integridad, Configuración de nómina y Bitácora; RH-A ve Bandeja de personal, Asistencias, Incongruencias, Controles semanales, Trabajadores, Altas y bajas y Bitácora; REV ve Revisión de incidencias y Bitácora; Dirección ve Autorización de dispersión, Por persona, Costos, Préstamos (consulta), Altas y bajas, Integridad y Bitácora. El menú existente limita las ventanas RH heredadas por rol; los enlaces de las pantallas nuevas se agregan en sus respectivos specs.
+
+### Retiro de RH heredado (HR-049, 2026-12-01)
+
+- Se elimina `hr_piecework` de la matriz; ya no se generan permisos de destajo.
+- `hr_attendances` permanece para la captura nueva de HR-023 y HR-024. Se retiran la captura diaria anterior por cuadrilla y sus campos `attended`, `overtime_hours`, comprobante y enlace a nómina; `worker_attendances` conserva sus datos de trabajador, cuadrilla, fecha, semana, año, puesto y notas.
+- `hr_incentives` permanece como referencia para la letra semanal de HR-024. Se retira su CRUD anterior; de `incentives` solo se conservan registros `incentive` con tipos A–D y sus tasas configuradas.
+- `hr_payroll` permanece mientras HR-039 y HR-043 reemplazan el flujo: por ahora solo siguen disponibles la consulta de periodos, su autorización y el registro de pago.
+- `hr_workers`, `hr_worker_groups`, `hr_vacations`, `hr_terminations` y `hr_position_categories` conservan sus flujos; las cuadrillas ya no se reubican. También se conserva la importación de trabajadores.
+- Se retiran las líneas de nómina, los reportes heredados, la captura y exportación de asistencia anterior, y el destajo. No se conservan datos de esos flujos.
+
+Borrar trabajadores y cuadrillas requiere `hr_workers.cancel` y `hr_worker_groups.cancel` (X), no editar. Los botones se muestran con esos permisos y las rutas responden 403 sin ellos. Esta excepción sustituye para estas dos vistas el criterio general de borrar sin X.
+
+Antes de desplegar, ejecutar `php artisan db:seed --class=AccessMatrixSeeder` para crear/sincronizar permisos y roles. admin asigna manualmente los dos roles nuevos; no se migran datos históricos ni usuarios existentes de RH.
 
 ### Fase 2: Proyectos
 
@@ -350,6 +403,7 @@ Usa esta seccion para mantener clara la relacion entre modulo funcional y rol es
 
 Agrega una linea por cambio para trazabilidad.
 
+- 2026-12-01: Fase 2, RH v6 (HR-016): roles RH Ayudante y Revisor de Nómina, 13 permisos de vista RH v6 y permiso transversal `hr_amounts.view`; controles de montos en vistas, exportaciones y endpoints, botones/rutas de cancelación y menú RH por rol. Requiere correr `AccessMatrixSeeder` y asignar manualmente los roles nuevos; sin migración de datos históricos.
 - 2026-11-19: Compras (rol Orden de compra) registra entregas físicas y cumplimientos de hito, y confirma o revoca la entrega, en las OC donde es el comprador (`purchase_order_receipts.register` y `milestone_validations.authorize` con alcance `own_buyer`); restaura HR-002 y sustituye «Compras ya no valida» (HR-011). Requiere sincronizar los roles con `AccessMatrixSeeder` en cada entorno autorizado.
 - 2026-11-19: Almacén, Dirección y Pagos descargan el PDF de todas las OC, con y sin anexos (`purchase_orders.download` sin alcance); Compras conserva solo sus OC. Requiere sincronizar los roles con `AccessMatrixSeeder` en cada entorno autorizado.
 - 2026-11-18: Almacén puede editar y eliminar entradas y salidas, incluidos ajustes manuales al eliminar; crear ajustes sigue reservado para admin. Requiere sincronizar los roles con `AccessMatrixSeeder` en cada entorno autorizado.

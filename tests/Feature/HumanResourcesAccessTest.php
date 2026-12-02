@@ -2,8 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\PayrollLine;
-use App\Models\PayrollPeriod;
 use App\Models\Project;
 use App\Models\ProjectWork;
 use App\Models\User;
@@ -80,13 +78,10 @@ class HumanResourcesAccessTest extends TestCase
 
         $this->get(route('human_resources.worker-groups.show', $this->ownGroup))->assertOk();
         $this->get(route('human_resources.worker-groups.show', $this->otherGroup))->assertForbidden();
-        $this->get(route('human_resources.worker-groups.attendance', $this->otherGroup))->assertForbidden();
     }
 
-    public function test_supervisor_does_not_see_salary_nor_payroll_receipts(): void
+    public function test_supervisor_does_not_see_salary_or_legacy_payroll_data(): void
     {
-        $line = $this->paidPayrollLineFor($this->ownWorker);
-
         $this->actingAs($this->supervisor);
 
         $this->get(route('human_resources.workers.show', $this->ownWorker))
@@ -94,17 +89,7 @@ class HumanResourcesAccessTest extends TestCase
             ->assertDontSee('Sueldo semanal')
             ->assertDontSee('Recibos de nómina');
 
-        $this->get(route('human_resources.workers.payroll-receipt.download', [$this->ownWorker, $line]))->assertForbidden();
         $this->get(route('human_resources.workers.export'))->assertForbidden();
-    }
-
-    public function test_supervisor_records_attendance_only_in_their_works(): void
-    {
-        $this->actingAs($this->supervisor);
-        $payload = ['date' => today()->toDateString(), 'attended' => 1];
-
-        $this->postJson(route('human_resources.worker-groups.attendance.mark', [$this->ownGroup, $this->ownWorker]), $payload)->assertSuccessful();
-        $this->postJson(route('human_resources.worker-groups.attendance.mark', [$this->otherGroup, $this->otherWorker]), $payload)->assertForbidden();
     }
 
     public function test_supervisor_cannot_manage_groups_or_open_rh_only_screens(): void
@@ -117,7 +102,7 @@ class HumanResourcesAccessTest extends TestCase
         $this->get(route('human_resources.worker-terminations.index'))->assertForbidden();
 
         $this->get(route('human_resources.worker-groups.index'))
-            ->assertSee('Asistencias')
+            ->assertDontSee('Asistencias')
             ->assertDontSee('Nómina')
             ->assertDontSee('Nueva cuadrilla');
     }
@@ -151,8 +136,6 @@ class HumanResourcesAccessTest extends TestCase
 
         $this->post(route('human_resources.workers.store'), [])->assertForbidden();
         $this->post(route('human_resources.worker-groups.store'), $this->groupPayload($this->ownWork))->assertForbidden();
-        $this->post(route('human_resources.payroll-periods.store'), [])->assertForbidden();
-        $this->postJson(route('human_resources.worker-groups.attendance.mark', [$this->ownGroup, $this->ownWorker]), ['date' => today()->toDateString(), 'attended' => 1])->assertForbidden();
     }
 
     public function test_human_resources_and_admin_keep_full_access(): void
@@ -163,8 +146,7 @@ class HumanResourcesAccessTest extends TestCase
             $this->get(route('human_resources.workers.index'))->assertOk()->assertSee('Propio')->assertSee('Ajeno');
             $this->get(route('human_resources.workers.show', $this->otherWorker))->assertOk()->assertSee('Sueldo semanal');
             $this->get(route('human_resources.worker-groups.show', $this->otherGroup))->assertOk();
-            $this->get(route('human_resources.payroll-periods.index'))->assertOk()->assertSee('Crear periodo');
-            $this->get(route('human_resources.piecework-entries.index'))->assertOk();
+            $this->get(route('human_resources.payroll-periods.index'))->assertOk()->assertDontSee('Crear periodo');
             $this->post(route('human_resources.worker-groups.store'), $this->groupPayload($this->otherWork, "Cuadrilla {$role}"))
                 ->assertRedirect(route('human_resources.worker-groups.index'));
         }
@@ -199,24 +181,6 @@ class HumanResourcesAccessTest extends TestCase
         $group->members()->attach($worker->id, ['joined_at' => today()->subMonth()->toDateString()]);
 
         return $worker;
-    }
-
-    private function paidPayrollLineFor(Worker $worker): PayrollLine
-    {
-        $period = PayrollPeriod::create([
-            'week_number' => 1,
-            'year' => 2026,
-            'start_date' => '2026-01-02',
-            'end_date' => '2026-01-08',
-            'cutoff_date' => '2026-01-08',
-            'status' => 'paid',
-        ]);
-
-        return PayrollLine::forceCreate([
-            'payroll_period_id' => $period->id,
-            'worker_id' => $worker->id,
-            'base_salary' => 2500,
-        ]);
     }
 
     /** @return array<string, mixed> */

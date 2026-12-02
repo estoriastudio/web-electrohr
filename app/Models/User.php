@@ -49,11 +49,16 @@ class User extends Authenticatable
         return $this->hasMany(PurchaseOrder::class, 'buyer_id');
     }
 
+    public function captureProjectWorks(): BelongsToMany
+    {
+        return $this->belongsToMany(ProjectWork::class, 'project_work_supervisors');
+    }
+
     /** @var list<int>|null */
     private ?array $assignedProjectWorkIds = null;
 
     /**
-     * Obras a su cargo: es supervisor o residente, o gerente del proyecto.
+     * Obras a su cargo: es supervisor, residente, gerente del proyecto o supervisor de captura.
      * Es el alcance `assigned_works` de la matriz de acceso.
      *
      * @return list<int>
@@ -64,7 +69,8 @@ class User extends Authenticatable
             ->where(fn ($works) => $works
                 ->where('supervisor_user_id', $this->id)
                 ->orWhere('resident_user_id', $this->id)
-                ->orWhereHas('project', fn ($projects) => $projects->where('manager_user_id', $this->id)))
+                ->orWhereHas('project', fn ($projects) => $projects->where('manager_user_id', $this->id))
+                ->orWhereHas('captureSupervisors', fn ($users) => $users->whereKey($this->id)))
             ->pluck('id')
             ->map(fn ($id) => (int) $id)
             ->all();

@@ -1,0 +1,302 @@
+{
+  "version": 3,
+  "type": "new",
+  "variant": "workflow",
+  "meta": {
+    "id": "HR-029",
+    "title": "Correcciones de días cerrados y capturas retroactivas",
+    "module": "Recursos Humanos",
+    "module_key": "human_resources",
+    "extends": "",
+    "author": "Jorge Peña",
+    "reviewers": "",
+    "status": "aprobado",
+    "branch": "",
+    "created": "2026-12-01",
+    "implemented": ""
+  },
+  "v": {
+    "goal": "Que un día ya cerrado no se cambie desde campo sin que RH lo apruebe. El Supervisor o el Gerente pide la corrección de un día (cambio de incidencia) o el registro retroactivo de alguien que trabajó y no estaba en su padrón; RH aprueba o rechaza y la bitácora guarda quién pidió y quién aprobó.",
+    "flow": "Supervisor / Gerente:\n1. En un día cerrado o bloqueado, fila de la persona → \"Solicitar corrección…\": incidencia nueva y motivo.\n2. \"Registrar a alguien que no estaba en mi padrón…\": persona, días e incidencia, con motivo.\n\nRH (Bandeja de personal → Conflictos, e Incongruencias → Corrección pendiente):\n3. Ve la incidencia actual y la pedida, días, Obra, motivo y quién pidió.\n4. Aprueba o rechaza con nota.",
+    "prefix": "/human_resources/attendance-corrections",
+    "middleware": "auth + permission:hr_corrections.{view|create|authorize}",
+    "search": "RH: Proyecto, Obra, tipo (cambio, retroactiva) y nombre",
+    "uploads": false,
+    "disk": "public",
+    "uploads_notes": "",
+    "uploads_on_replace": "delete",
+    "uploads_on_delete": "keep",
+    "uploads_existing": "none",
+    "uploads_move": "",
+    "import_cfg": "",
+    "uri": "",
+    "route_name": "",
+    "interactive": false,
+    "cache": false,
+    "cache_ttl": "",
+    "seo": true,
+    "seo_notes": "",
+    "access": "public",
+    "location": "page",
+    "roles": "",
+    "host_view": "index",
+    "position": "",
+    "follow_filters": true,
+    "export_excel": false,
+    "export_pdf": false,
+    "target_ref": null,
+    "current": "",
+    "uses_livewire": false,
+    "table": "",
+    "strategy": "nullable",
+    "backfill": "",
+    "impact": {
+      "validation": true,
+      "forms": true,
+      "index": true,
+      "filters": false,
+      "show": true,
+      "import_export": false
+    },
+    "controller": "",
+    "method": "",
+    "verb": "POST",
+    "action_uri": "",
+    "action_route": "",
+    "who": "",
+    "input": "",
+    "response": "redirect",
+    "trigger": "",
+    "notify": true,
+    "notify_data": "",
+    "rule_current": "",
+    "rule_new": "",
+    "historic": "",
+    "enforce": "controller",
+    "parent": "",
+    "nesting": "shallow",
+    "placement": "tab",
+    "child_render": "blade",
+    "child_ops": {
+      "create": true,
+      "edit": true,
+      "delete": true,
+      "show": false
+    }
+  },
+  "models": [
+    {
+      "name": "AttendanceCorrection",
+      "table": "attendance_corrections",
+      "auditable": true,
+      "soft_deletes": false,
+      "fields": [
+        {
+          "name": "type",
+          "type": "string",
+          "nullable": false,
+          "extra": "change | retro."
+        },
+        {
+          "name": "worker_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": ""
+        },
+        {
+          "name": "project_work_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": "Obra que pide."
+        },
+        {
+          "name": "dates",
+          "type": "json",
+          "nullable": false,
+          "extra": "Un día en change; uno o varios en retro."
+        },
+        {
+          "name": "current_incident",
+          "type": "string",
+          "nullable": true,
+          "extra": "Incidencia al pedir (null = sin captura)."
+        },
+        {
+          "name": "new_incident",
+          "type": "string",
+          "nullable": false,
+          "extra": ""
+        },
+        {
+          "name": "reason",
+          "type": "text",
+          "nullable": false,
+          "extra": ""
+        },
+        {
+          "name": "requested_by_user_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": ""
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "nullable": false,
+          "extra": "pending | approved | rejected. Default pending."
+        },
+        {
+          "name": "resolved_by_user_id",
+          "type": "foreignId",
+          "nullable": true,
+          "extra": ""
+        },
+        {
+          "name": "resolved_at",
+          "type": "timestamp",
+          "nullable": true,
+          "extra": ""
+        },
+        {
+          "name": "resolution",
+          "type": "text",
+          "nullable": true,
+          "extra": ""
+        }
+      ],
+      "relations": [
+        {
+          "kind": "belongsTo",
+          "model": "Worker",
+          "key": "worker_id"
+        },
+        {
+          "kind": "belongsTo",
+          "model": "ProjectWork",
+          "key": "project_work_id"
+        },
+        {
+          "kind": "belongsTo",
+          "model": "User",
+          "key": "requested_by_user_id"
+        }
+      ]
+    }
+  ],
+  "newFields": [
+    {
+      "action": "add",
+      "name": "",
+      "type": "",
+      "nullable": false,
+      "where": "",
+      "extra": ""
+    }
+  ],
+  "views": [
+    {
+      "name": "index",
+      "render": "blade",
+      "behavior": "Para RH redirige a la Bandeja de personal, pestaña \"Conflictos\" (las correcciones se listan debajo de los conflictos de personal, con Aprobar / Rechazar). Para Supervisor/Gerente, sus solicitudes con estatus."
+    }
+  ],
+  "statuses": [
+    {
+      "value": "pending",
+      "label": "Pendiente",
+      "to": "approved, rejected"
+    },
+    {
+      "value": "approved",
+      "label": "Aprobada",
+      "to": "—"
+    },
+    {
+      "value": "rejected",
+      "label": "Rechazada",
+      "to": "—"
+    }
+  ],
+  "sources": [
+    {
+      "model": "",
+      "filter": "",
+      "fields": ""
+    }
+  ],
+  "indicators": [
+    {
+      "name": "",
+      "calc": "",
+      "group": "",
+      "period": "",
+      "show": ""
+    }
+  ],
+  "filters": [
+    {
+      "filter": "",
+      "default": ""
+    }
+  ],
+  "files": [
+    ""
+  ],
+  "keep": [
+    ""
+  ],
+  "risks": [
+    ""
+  ],
+  "cases": [
+    ""
+  ],
+  "rules": [
+    "Contexto adicional obligatorio: leer docs/rh-v6-plan-de-specs.md (glosario prototipo → ERP y orden de los specs RH v6), docs/roles-permissions-matrix.md y database/data/access_matrix.php, y los specs HR-016, HR-019, HR-023 y HR-024. La referencia funcional es el prototipo RH v6 (js/rules.js); cada regla cita la función que la describe.",
+    "Cambio (change): se pide para un día de la persona en esa Obra que ya no se puede capturar (día liberado, otro día, descanso rechazado). Guarda la incidencia actual (prototipo: `requestCorrection`).",
+    "Retroactiva (retro): uno o varios días pasados de una persona que no estaba en el padrón (prototipo: `requestRetro`). Alta en obra con fecha de inicio pasada la crea sola (HR-030).",
+    "Aprobar (prototipo: `resolveCorrection`, D6-17): en retro, si ese día la persona no estaba asignada a esa Obra, se cierra su asignación anterior y se crea una nueva desde el primer día (source retroactive, HR-019); luego, en ambos tipos, se registra la incidencia en cada día sin importar bloqueos (source correction) con change_reason \"Solicitada por {usuario}: {motivo}. Aprobó RH: {nota}\". Rechazar no cambia nada.",
+    "Mientras haya una corrección pendiente, el día se marca \"Corrección pendiente\" en la captura y en la nómina (HR-039).",
+    "Avisos: al solicitante, las resueltas de los últimos 2 días: \"Corrección aprobada: {nombre} dd/mm.\" / \"Corrección rechazada: …\".",
+    "Bandeja personal (decisión de HR-024): al aprobar o rechazar una corrección o retroactiva, RH envía el resultado a la bandeja personal de quien la pidió con `NotificationService::sendToRecipients`, con el mismo texto del aviso. En una resolución en bloque se manda un solo mensaje por solicitante con el resumen agrupado por resultado, como agrupa los avisos el prototipo (`notifications`, rules.js:2528-2540).",
+    "Las correcciones pendientes son uno de los tres tipos de Incongruencias (HR-034)."
+  ],
+  "validations": [
+    {
+      "field": "type",
+      "rule": "required|in:change,retro"
+    },
+    {
+      "field": "dates",
+      "rule": "required|array|min:1; cada uno date|before_or_equal:today"
+    },
+    {
+      "field": "new_incident",
+      "rule": "required|in:(catálogo de HR-023)"
+    },
+    {
+      "field": "reason",
+      "rule": "required|string|max:500"
+    },
+    {
+      "field": "resolution",
+      "rule": "required|string|max:500"
+    }
+  ],
+  "questions": [
+    {
+      "q": "¿Una corrección de un periodo ya autorizado por Dirección se permite (genera ajuste en el siguiente periodo, HR-042) o se bloquea?",
+      "a": "Se permite y genera ajuste en el siguiente periodo abierto: en el prototipo `requestCorrection` y `resolveCorrection` no ven el estado del periodo y `autoAdjust` crea el ajuste para todo Proyecto cerrado, autorizado o no (rules.js:988-1024 y 2183). La demo D6-29 lo prueba con un periodo cerrado por RH."
+    }
+  ],
+  "exceptions": [
+    "No hay vistas show ni edit: se solicita en modales de la captura diaria y se resuelve en la Bandeja de personal."
+  ],
+  "oosOff": [],
+  "oosCustom": [],
+  "docsOff": [
+    "docs/purchase-order-payment-health-flow.md",
+    "docs/supplier-account-statement.md",
+    "docs/checklist-de-hitos-autorizacion-de-pagos.md"
+  ]
+}

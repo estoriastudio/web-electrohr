@@ -84,24 +84,23 @@ class Worker extends Model
         return $this->hasMany(WorkerAttendance::class);
     }
 
-    public function payrollLines(): HasMany
+    public function assignments(): HasMany
     {
-        return $this->hasMany(PayrollLine::class);
+        return $this->hasMany(WorkerAssignment::class);
+    }
+
+    public function currentAssignment(): HasOne
+    {
+        return $this->hasOne(WorkerAssignment::class)
+            ->where('status', 'active')
+            ->whereNull('end_date')
+            ->orderByDesc('start_date')
+            ->orderByDesc('id');
     }
 
     public function incentives(): HasMany
     {
         return $this->hasMany(Incentive::class);
-    }
-
-    public function pieceworkWeeklyEntries(): HasMany
-    {
-        return $this->hasMany(PieceworkWeeklyEntry::class);
-    }
-
-    public function foremanPieceworkWeeklyEntries(): HasMany
-    {
-        return $this->hasMany(PieceworkWeeklyEntry::class, 'foreman_worker_id');
     }
 
     public function groups(): BelongsToMany
@@ -119,15 +118,14 @@ class Worker extends Model
 
     public function currentProjectWork(): ?ProjectWork
     {
-        return $this->currentGroup()?->projectWork;
+        return $this->currentAssignment?->projectWork;
     }
 
     public function applyAccessScope(Builder $query, string $scope, User $user): void
     {
         match ($scope) {
-            'assigned_workers' => $query->whereHas('groups', fn (Builder $groups) => $groups
-                ->whereNull('worker_group_members.left_at')
-                ->whereIn('worker_groups.project_work_id', $user->assignedProjectWorkIds())),
+            'assigned_workers' => $query->whereHas('currentAssignment', fn (Builder $assignments) => $assignments
+                ->whereIn('worker_assignments.project_work_id', $user->assignedProjectWorkIds())),
             default => $this->unsupportedAccessScope($scope),
         };
     }

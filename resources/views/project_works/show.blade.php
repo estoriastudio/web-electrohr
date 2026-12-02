@@ -68,7 +68,7 @@
 ══════════════════════════════════════════════════════════════════ --}}
 @if ($projectWork->supervisorUser || $projectWork->residentUser || $projectWork->supervisor || $projectWork->resident || $projectWork->contract_number ||
      $projectWork->contract_start_date || $projectWork->contract_end_date ||
-     $projectWork->contract_value || $projectWork->currency)
+     $projectWork->contract_value || $projectWork->currency || ! $projectWork->is_office)
 <div class="card mb-3">
     <div class="card-header d-flex justify-content-between align-items-center border-bottom">
         <h5 class="card-title mb-0">
@@ -89,6 +89,14 @@
                 <div class="fw-medium fs-14"><i class="ri-user-line me-1 text-info"></i>{{ $projectWork->residentUser?->name ?? $projectWork->resident }}</div>
             </div>
             @endif
+            @unless ($projectWork->is_office)
+            <div class="col-md-6 col-xl-3">
+                <div class="text-muted fs-12 mb-1">Supervisores de captura</div>
+                <div class="fw-medium fs-14">
+                    {{ $projectWork->captureSupervisors->pluck('name')->join(', ') ?: 'Sin asignar' }}
+                </div>
+            </div>
+            @endunless
             @if ($projectWork->contract_number)
             <div class="col-md-6 col-xl-3">
                 <div class="text-muted fs-12 mb-1">Número de Contrato</div>

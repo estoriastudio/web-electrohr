@@ -1,0 +1,239 @@
+{
+  "version": 3,
+  "type": "ext-fields",
+  "variant": "crud",
+  "meta": {
+    "id": "HR-017",
+    "title": "Obras para RH: Oficina y supervisores de captura",
+    "module": "Obras",
+    "module_key": "project_works",
+    "extends": "",
+    "author": "Jorge Peña",
+    "reviewers": "",
+    "status": "aprobado",
+    "branch": "",
+    "created": "2026-12-01",
+    "implemented": ""
+  },
+  "v": {
+    "goal": "Que RH sepa qué Obras capturan asistencia y quién las captura. En el prototipo una Obra puede tener varios Supervisores que comparten el mismo padrón (Proyecto Microsoft tiene cuatro) y existe una unidad especial, Oficina, para el personal que no está en obra (almacenistas, veladores). Hoy una Obra tiene un solo `supervisor_user_id` y un `resident_user_id`, y no hay Oficina.",
+    "flow": "1. Contratos (o admin) edita una Obra y marca a uno o varios usuarios como \"Supervisores de captura\".\n2. Esos usuarios ven la Obra en Asistencias, Solicitud de personal y Mis trabajadores.\n3. La migración crea el Proyecto \"Oficina\" con la Obra \"Oficina central\" (is_office). La Oficina queda fuera de los listados de Obras de RH para captura por Obra; la capturan RH jefe y RH ayudante.",
+    "prefix": "",
+    "middleware": "",
+    "search": "",
+    "uploads": false,
+    "disk": "public",
+    "uploads_notes": "",
+    "uploads_on_replace": "delete",
+    "uploads_on_delete": "keep",
+    "uploads_existing": "none",
+    "uploads_move": "",
+    "import_cfg": "",
+    "uri": "",
+    "route_name": "",
+    "interactive": false,
+    "cache": false,
+    "cache_ttl": "",
+    "seo": true,
+    "seo_notes": "",
+    "access": "public",
+    "location": "page",
+    "roles": "",
+    "host_view": "index",
+    "position": "",
+    "follow_filters": true,
+    "export_excel": false,
+    "export_pdf": false,
+    "target_ref": {
+      "key": "project_works",
+      "name": "Project Works",
+      "controllers": [
+        "ProjectWorkController"
+      ],
+      "models": [
+        {
+          "name": "ProjectWork",
+          "table": "project_works",
+          "file": "app/Models/ProjectWork.php"
+        }
+      ]
+    },
+    "current": "project_works tiene `supervisor_user_id` y `resident_user_id` (un usuario cada uno). `User::assignedProjectWorkIds()` da las obras donde el usuario es supervisor o residente, más las de los proyectos que gerencia.",
+    "uses_livewire": false,
+    "table": "project_works",
+    "strategy": "migration",
+    "backfill": "Crear la tabla pivote `project_work_supervisors` y llenarla con `supervisor_user_id` y `resident_user_id` de cada Obra (sin duplicar). `is_office` queda en false para todas. Crear, si no existe, el Proyecto \"Oficina\" (client_name \"Interno\", status active, sin gerente) con la Obra \"Oficina central\" (is_office true, status active). Idempotente.",
+    "impact": {
+      "validation": true,
+      "forms": true,
+      "index": false,
+      "filters": false,
+      "show": true,
+      "import_export": false
+    },
+    "controller": "",
+    "method": "",
+    "verb": "POST",
+    "action_uri": "",
+    "action_route": "",
+    "who": "",
+    "input": "",
+    "response": "redirect",
+    "trigger": "",
+    "notify": true,
+    "notify_data": "",
+    "rule_current": "",
+    "rule_new": "",
+    "historic": "",
+    "enforce": "controller",
+    "parent": "",
+    "nesting": "shallow",
+    "placement": "tab",
+    "child_render": "blade",
+    "child_ops": {
+      "create": true,
+      "edit": true,
+      "delete": true,
+      "show": false
+    }
+  },
+  "models": [
+    {
+      "name": "",
+      "table": "",
+      "auditable": true,
+      "soft_deletes": false,
+      "fields": [
+        {
+          "name": "",
+          "type": "",
+          "nullable": false,
+          "extra": ""
+        }
+      ],
+      "relations": [
+        {
+          "kind": "belongsTo",
+          "model": "",
+          "key": ""
+        }
+      ]
+    }
+  ],
+  "newFields": [
+    {
+      "action": "add",
+      "name": "is_office",
+      "type": "boolean",
+      "nullable": false,
+      "where": "",
+      "extra": "Default false. Solo la Obra \"Oficina central\" que crea la migración lo tiene en true; no se muestra ni se edita en el formulario de Obra."
+    }
+  ],
+  "views": [
+    {
+      "name": "index",
+      "render": "blade",
+      "behavior": "Listado con búsqueda. Crear vía modal."
+    },
+    {
+      "name": "show",
+      "render": "blade",
+      "behavior": "Detalle del registro."
+    },
+    {
+      "name": "edit",
+      "render": "blade",
+      "behavior": "Formulario de edición."
+    }
+  ],
+  "statuses": [
+    {
+      "value": "",
+      "label": "",
+      "to": ""
+    }
+  ],
+  "sources": [
+    {
+      "model": "",
+      "filter": "",
+      "fields": ""
+    }
+  ],
+  "indicators": [
+    {
+      "name": "",
+      "calc": "",
+      "group": "",
+      "period": "",
+      "show": ""
+    }
+  ],
+  "filters": [
+    {
+      "filter": "",
+      "default": ""
+    }
+  ],
+  "files": [
+    "database/migrations/xxxx_add_is_office_and_capture_supervisors_to_project_works.php",
+    "app/Models/ProjectWork.php",
+    "app/Models/User.php (assignedProjectWorkIds)",
+    "app/Http/Controllers/ProjectWorkController.php",
+    "resources/views/projects/ (formulario y detalle de Obra)"
+  ],
+  "keep": [
+    "`supervisor_user_id` y `resident_user_id` siguen existiendo y se ven igual en Proyectos y Mis Proyectos.",
+    "El alcance `assigned_works` de los demás módulos (Almacén, Compras, Obra) da las mismas obras que hoy, más las del pivote."
+  ],
+  "risks": [
+    "`assignedProjectWorkIds()` lo usan varios módulos: agregar el pivote amplía lo que ven esos usuarios en Almacén y Compras si se les agrega como supervisores de captura."
+  ],
+  "cases": [
+    ""
+  ],
+  "rules": [
+    "Contexto adicional obligatorio: leer docs/rh-v6-plan-de-specs.md (glosario prototipo → ERP y orden de los specs RH v6), docs/roles-permissions-matrix.md y database/data/access_matrix.php. La referencia funcional es el prototipo RH v6 (js/rules.js); cada regla cita la función que la describe.",
+    "Pivote sin columnas extra `project_work_supervisors` (`project_work_id`, `user_id`, únicos juntos): `ProjectWork::captureSupervisors()` es `belongsToMany(User::class, 'project_work_supervisors')` y `User::captureProjectWorks()` la inversa.",
+    "Borrado: las dos llaves del pivote son `foreignId(...)->constrained()->cascadeOnDelete()`. Borrar una Obra (`ProjectWorkController::destroy`) o un usuario (`UserController`, borrado definitivo) quita solo sus filas del pivote y no bloquea el borrado; no toca otras Obras, usuarios ni las columnas `supervisor_user_id` y `resident_user_id`. (Sin respaldo en el prototipo, que no borra Obras ni usuarios: es la regla de integridad para que los borrados actuales sigan funcionando.)",
+    "Supervisores de captura (campo \"Supervisores de captura\" del formulario de Obra, selección múltiple): solo usuarios con rol Gerente de Proyecto o Supervisor (`User::projectStaff()`, igual que `ensureEngineerResponsibles` para supervisor y residente; en el prototipo los supervisores de cada Obra son usuarios con perfil Supervisor, seed-zero.js SITES y USERS); otro usuario se rechaza con \"Selecciona usuarios con rol Gerente de Proyecto o Supervisor.\". Lo mantiene quien edita Obras (`projects.update`: Contratos, Dirección, admin).",
+    "Sincronía con supervisor y residente: el formulario de Obra muestra la selección múltiple con el pivote actual, y al guardar el pivote queda = usuarios seleccionados ∪ {`supervisor_user_id`, `resident_user_id`} (los que estén llenos). Si se cambia el supervisor o el residente, el nuevo entra solo al pivote; el anterior sale si no está marcado en la selección. El pivote es la única fuente de quién captura; las dos columnas siguen siendo los responsables que se muestran en Proyectos.",
+    "Los supervisores de captura de una Obra comparten el mismo padrón: cualquiera de ellos captura, libera y solicita para esa Obra (prototipo: `sitesOfUser`, `roster`).",
+    "El Gerente del Proyecto (`projects.manager_user_id`) ve todas las Obras de sus proyectos sin estar en el pivote (prototipo: `sitesOfUser` para MANAGER).",
+    "`User::assignedProjectWorkIds()` suma las obras del pivote a las que ya regresa.",
+    "La Oficina (is_office = true) no usa el pivote: la capturan RH jefe y RH ayudante por su alcance completo de `hr_attendances` (HR-016). En el prototipo la Oficina es \"personal de oficina, capturado por RH\" (attendance.js:42) y se captura y libera desde la Captura general de RH con el botón \"Liberar Oficina central\" (attendance.js:556-631), que tienen RH jefe y RH ayudante; así así ningún usuario de RH gana alcance `assigned_works` en otros módulos. No se le capturan horas extra ni incentivo (siempre N/A) y su descanso semanal incluye el sábado (prototipo seed-demo6: `s.office && wd === 6`).",
+    "El Proyecto \"Oficina\" y su Obra aparecen en el módulo de Proyectos como cualquier otro; solo las pantallas de RH los tratan aparte (prototipo: `workProjects()` y `workSites()` excluyen la Oficina; la nómina y los costos sí la incluyen)."
+  ],
+  "validations": [
+    {
+      "field": "capture_supervisor_ids",
+      "rule": "nullable|array; cada uno exists:users,id y con rol Gerente de Proyecto o Supervisor"
+    }
+  ],
+  "questions": [
+    {
+      "q": "¿El residente de obra (`resident_user_id`) también captura asistencia, o solo el supervisor? (el backfill hoy los incluye a los dos)",
+      "a": "Sí, los dos. Sin respaldo en el prototipo: no tiene residentes (cada Obra solo tiene `supervisorIds`, seed-zero.js SITES). Se incluye al residente porque hoy ya tiene la Obra a su cargo (`assigned_works`) y en el prototipo todos los supervisores de una Obra comparten el padrón (`roster`)."
+    },
+    {
+      "q": "¿La Oficina se registra como una Obra dentro de un Proyecto \"Oficina\", o RH prefiere que no aparezca en el módulo de Proyectos?",
+      "a": "Proyecto \"Oficina\" con la Obra \"Oficina central\", creados por la migración. En el prototipo la Oficina es un Proyecto más (`OFICINA`, office: true) que RH excluye de las Obras de captura pero que sí entra en nómina y costos."
+    },
+    {
+      "q": "¿Quién mantiene los supervisores de captura: Contratos (como hoy las Obras) o RH?",
+      "a": "Quien edita Obras (Contratos, Dirección, admin). En el prototipo Proyectos, Obras y supervisores son catálogo maestro que RH solo lee."
+    }
+  ],
+  "exceptions": [
+    "Además de la columna, la migración crea la tabla pivote `project_work_supervisors` (sin modelo propio, solo `belongsToMany`) e inserta el Proyecto y la Obra de Oficina.",
+    "Este spec también modifica `app/Models/User.php`: agrega la relación `captureProjectWorks()` y amplía `assignedProjectWorkIds()` para sumar las Obras del pivote. No cambia la tabla `users` ni ningún otro método de `User`."
+  ],
+  "oosOff": [],
+  "oosCustom": [],
+  "docsOff": [
+    "docs/purchase-order-payment-health-flow.md",
+    "docs/supplier-account-statement.md",
+    "docs/checklist-de-hitos-autorizacion-de-pagos.md"
+  ]
+}

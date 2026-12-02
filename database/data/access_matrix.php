@@ -109,6 +109,16 @@ return [
             'status' => 'existing',
             'description' => 'Trabajadores, cuadrillas, asistencias, nómina e incentivos.',
         ],
+        'RH-A' => [
+            'name' => 'RH Ayudante',
+            'status' => 'new',
+            'description' => 'Opera la captura y bandejas de Recursos Humanos sin acceso a montos.',
+        ],
+        'REV' => [
+            'name' => 'Revisor de Nómina',
+            'status' => 'new',
+            'description' => 'Revisa incidencias y consulta la bitácora de RH sin acceso a montos.',
+        ],
         'MOV' => [
             'name' => 'Moviles',
             'status' => 'existing',
@@ -163,7 +173,7 @@ return [
     ],
 
     /*
-    | Vistas: 42 existentes (hoja «admin») y 5 nuevas (hoja «Vistas que faltan»).
+    | Vistas: 41 existentes (hoja «admin») y 5 nuevas (hoja «Vistas que faltan»).
     | status: existing = la pantalla existe; new = la exige el proceso y no existe.
     */
     'views' => [
@@ -415,24 +425,26 @@ return [
             'status' => 'existing',
             'access' => [
                 'GER' => [
-                    'raw' => 'V (su gente, sin sueldo)',
+                    'raw' => 'V (su gente)',
                     'actions' => ['view'],
                     'scope' => 'assigned_workers',
-                    'hidden' => ['salary'],
                 ],
                 'SUP' => [
-                    'raw' => 'V (su gente, sin sueldo)',
+                    'raw' => 'V (su gente)',
                     'actions' => ['view'],
                     'scope' => 'assigned_workers',
-                    'hidden' => ['salary'],
                 ],
                 'DIR' => [
                     'raw' => 'V',
                     'actions' => ['view'],
                 ],
                 'RH' => [
-                    'raw' => 'V C E',
-                    'actions' => ['view', 'create', 'update'],
+                    'raw' => 'V C E X',
+                    'actions' => ['view', 'create', 'update', 'cancel'],
+                ],
+                'RH-A' => [
+                    'raw' => 'V E (sin montos)',
+                    'actions' => ['view', 'update'],
                 ],
                 'ADM' => [
                     'raw' => 'V C E X A R D',
@@ -459,8 +471,12 @@ return [
                     'actions' => ['view'],
                 ],
                 'RH' => [
-                    'raw' => 'V C E A',
-                    'actions' => ['view', 'create', 'update', 'authorize'],
+                    'raw' => 'V C E A X',
+                    'actions' => ['view', 'create', 'update', 'authorize', 'cancel'],
+                ],
+                'RH-A' => [
+                    'raw' => 'V C E',
+                    'actions' => ['view', 'create', 'update'],
                 ],
                 'ADM' => [
                     'raw' => 'V C E X A R D',
@@ -487,8 +503,12 @@ return [
                     'actions' => ['view'],
                 ],
                 'RH' => [
-                    'raw' => 'V E A',
-                    'actions' => ['view', 'update', 'authorize'],
+                    'raw' => 'V C E A',
+                    'actions' => ['view', 'create', 'update', 'authorize'],
+                ],
+                'RH-A' => [
+                    'raw' => 'V C E',
+                    'actions' => ['view', 'create', 'update'],
                 ],
                 'ADM' => [
                     'raw' => 'V C E X A R D',
@@ -501,13 +521,13 @@ return [
             'status' => 'existing',
             'access' => [
                 'GER' => [
-                    'raw' => 'V (su gente)',
-                    'actions' => ['view'],
+                    'raw' => 'V C (su gente)',
+                    'actions' => ['view', 'create'],
                     'scope' => 'assigned_workers',
                 ],
                 'SUP' => [
-                    'raw' => 'V (su gente)',
-                    'actions' => ['view'],
+                    'raw' => 'V C (su gente)',
+                    'actions' => ['view', 'create'],
                     'scope' => 'assigned_workers',
                 ],
                 'DIR' => [
@@ -515,6 +535,10 @@ return [
                     'actions' => ['view'],
                 ],
                 'RH' => [
+                    'raw' => 'V C E A',
+                    'actions' => ['view', 'create', 'update', 'authorize'],
+                ],
+                'RH-A' => [
                     'raw' => 'V C E A',
                     'actions' => ['view', 'create', 'update', 'authorize'],
                 ],
@@ -543,6 +567,10 @@ return [
                     'actions' => ['view'],
                 ],
                 'RH' => [
+                    'raw' => 'V C',
+                    'actions' => ['view', 'create'],
+                ],
+                'RH-A' => [
                     'raw' => 'V C',
                     'actions' => ['view', 'create'],
                 ],
@@ -589,21 +617,6 @@ return [
                 ],
             ],
         ],
-        'hr_piecework' => [
-            'label' => 'RRHH: Destajo',
-            'status' => 'existing',
-            'note' => 'Destajo está fuera de alcance en el prototipo RH.',
-            'access' => [
-                'RH' => [
-                    'raw' => 'V C E',
-                    'actions' => ['view', 'create', 'update'],
-                ],
-                'ADM' => [
-                    'raw' => 'V C E X A R D',
-                    'actions' => ['view', 'create', 'update', 'cancel', 'authorize', 'register', 'download'],
-                ],
-            ],
-        ],
         'hr_incentives' => [
             'label' => 'RRHH: Incentivos',
             'status' => 'existing',
@@ -629,6 +642,337 @@ return [
                 'RH' => [
                     'raw' => 'V C E',
                     'actions' => ['view', 'create', 'update'],
+                ],
+                'ADM' => [
+                    'raw' => 'V C E X A R D',
+                    'actions' => ['view', 'create', 'update', 'cancel', 'authorize', 'register', 'download'],
+                ],
+            ],
+        ],
+        'hr_amounts' => [
+            'label' => 'RRHH: Montos (sueldos, nómina, préstamos, cuentas)',
+            'status' => 'new',
+            'note' => 'Permiso transversal de visualización; no tiene pantalla ni rutas propias.',
+            'access' => [
+                'DIR' => [
+                    'raw' => 'V',
+                    'actions' => ['view'],
+                ],
+                'RH' => [
+                    'raw' => 'V',
+                    'actions' => ['view'],
+                ],
+                'ADM' => [
+                    'raw' => 'V C E X A R D',
+                    'actions' => ['view', 'create', 'update', 'cancel', 'authorize', 'register', 'download'],
+                ],
+            ],
+        ],
+        'hr_staff_requests' => [
+            'label' => 'RRHH: Solicitud de personal',
+            'status' => 'new',
+            'access' => [
+                'GER' => [
+                    'raw' => 'V C',
+                    'actions' => ['view', 'create'],
+                    'scope' => 'assigned_works',
+                ],
+                'SUP' => [
+                    'raw' => 'V C',
+                    'actions' => ['view', 'create'],
+                    'scope' => 'assigned_works',
+                ],
+                'DIR' => [
+                    'raw' => 'V',
+                    'actions' => ['view'],
+                ],
+                'RH' => [
+                    'raw' => 'V A',
+                    'actions' => ['view', 'authorize'],
+                ],
+                'RH-A' => [
+                    'raw' => 'V A',
+                    'actions' => ['view', 'authorize'],
+                ],
+                'ADM' => [
+                    'raw' => 'V C E X A R D',
+                    'actions' => ['view', 'create', 'update', 'cancel', 'authorize', 'register', 'download'],
+                ],
+            ],
+        ],
+        'hr_assignments' => [
+            'label' => 'RRHH: Asignaciones y Bandeja de personal',
+            'status' => 'new',
+            'access' => [
+                'DIR' => [
+                    'raw' => 'V',
+                    'actions' => ['view'],
+                ],
+                'RH' => [
+                    'raw' => 'V E',
+                    'actions' => ['view', 'update'],
+                ],
+                'RH-A' => [
+                    'raw' => 'V E',
+                    'actions' => ['view', 'update'],
+                ],
+                'ADM' => [
+                    'raw' => 'V C E X A R D',
+                    'actions' => ['view', 'create', 'update', 'cancel', 'authorize', 'register', 'download'],
+                ],
+            ],
+        ],
+        'hr_release_requests' => [
+            'label' => 'RRHH: Salidas de Obra',
+            'status' => 'new',
+            'access' => [
+                'GER' => [
+                    'raw' => 'V C',
+                    'actions' => ['view', 'create'],
+                    'scope' => 'assigned_works',
+                ],
+                'SUP' => [
+                    'raw' => 'V C',
+                    'actions' => ['view', 'create'],
+                    'scope' => 'assigned_works',
+                ],
+                'DIR' => [
+                    'raw' => 'V',
+                    'actions' => ['view'],
+                ],
+                'RH' => [
+                    'raw' => 'V A',
+                    'actions' => ['view', 'authorize'],
+                ],
+                'RH-A' => [
+                    'raw' => 'V A',
+                    'actions' => ['view', 'authorize'],
+                ],
+                'ADM' => [
+                    'raw' => 'V C E X A R D',
+                    'actions' => ['view', 'create', 'update', 'cancel', 'authorize', 'register', 'download'],
+                ],
+            ],
+        ],
+        'hr_rest_requests' => [
+            'label' => 'RRHH: Descansos',
+            'status' => 'new',
+            'access' => [
+                'GER' => [
+                    'raw' => 'V C',
+                    'actions' => ['view', 'create'],
+                    'scope' => 'assigned_works',
+                ],
+                'SUP' => [
+                    'raw' => 'V C',
+                    'actions' => ['view', 'create'],
+                    'scope' => 'assigned_works',
+                ],
+                'DIR' => [
+                    'raw' => 'V',
+                    'actions' => ['view'],
+                ],
+                'RH' => [
+                    'raw' => 'V A',
+                    'actions' => ['view', 'authorize'],
+                ],
+                'RH-A' => [
+                    'raw' => 'V A',
+                    'actions' => ['view', 'authorize'],
+                ],
+                'ADM' => [
+                    'raw' => 'V C E X A R D',
+                    'actions' => ['view', 'create', 'update', 'cancel', 'authorize', 'register', 'download'],
+                ],
+            ],
+        ],
+        'hr_overtime' => [
+            'label' => 'RRHH: Horas extra',
+            'status' => 'new',
+            'access' => [
+                'GER' => [
+                    'raw' => 'V C',
+                    'actions' => ['view', 'create'],
+                    'scope' => 'assigned_works',
+                ],
+                'SUP' => [
+                    'raw' => 'V C',
+                    'actions' => ['view', 'create'],
+                    'scope' => 'assigned_works',
+                ],
+                'DIR' => [
+                    'raw' => 'V',
+                    'actions' => ['view'],
+                ],
+                'RH' => [
+                    'raw' => 'V C E A',
+                    'actions' => ['view', 'create', 'update', 'authorize'],
+                ],
+                'RH-A' => [
+                    'raw' => 'V C E A',
+                    'actions' => ['view', 'create', 'update', 'authorize'],
+                ],
+                'ADM' => [
+                    'raw' => 'V C E X A R D',
+                    'actions' => ['view', 'create', 'update', 'cancel', 'authorize', 'register', 'download'],
+                ],
+            ],
+        ],
+        'hr_corrections' => [
+            'label' => 'RRHH: Correcciones',
+            'status' => 'new',
+            'access' => [
+                'GER' => [
+                    'raw' => 'V C',
+                    'actions' => ['view', 'create'],
+                    'scope' => 'assigned_works',
+                ],
+                'SUP' => [
+                    'raw' => 'V C',
+                    'actions' => ['view', 'create'],
+                    'scope' => 'assigned_works',
+                ],
+                'DIR' => [
+                    'raw' => 'V',
+                    'actions' => ['view'],
+                ],
+                'RH' => [
+                    'raw' => 'V A',
+                    'actions' => ['view', 'authorize'],
+                ],
+                'RH-A' => [
+                    'raw' => 'V A',
+                    'actions' => ['view', 'authorize'],
+                ],
+                'ADM' => [
+                    'raw' => 'V C E X A R D',
+                    'actions' => ['view', 'create', 'update', 'cancel', 'authorize', 'register', 'download'],
+                ],
+            ],
+        ],
+        'hr_controls' => [
+            'label' => 'RRHH: Incongruencias y controles semanales',
+            'status' => 'new',
+            'access' => [
+                'RH' => [
+                    'raw' => 'V E',
+                    'actions' => ['view', 'update'],
+                ],
+                'RH-A' => [
+                    'raw' => 'V E',
+                    'actions' => ['view', 'update'],
+                ],
+                'ADM' => [
+                    'raw' => 'V C E X A R D',
+                    'actions' => ['view', 'create', 'update', 'cancel', 'authorize', 'register', 'download'],
+                ],
+            ],
+        ],
+        'hr_payroll_review' => [
+            'label' => 'RRHH: Revisión de incidencias',
+            'status' => 'new',
+            'access' => [
+                'REV' => [
+                    'raw' => 'V E A',
+                    'actions' => ['view', 'update', 'authorize'],
+                ],
+                'ADM' => [
+                    'raw' => 'V C E X A R D',
+                    'actions' => ['view', 'create', 'update', 'cancel', 'authorize', 'register', 'download'],
+                ],
+            ],
+        ],
+        'hr_loans' => [
+            'label' => 'RRHH: Préstamos, caja de ahorro, beneficiarios y forma de pago',
+            'status' => 'new',
+            'access' => [
+                'DIR' => [
+                    'raw' => 'V',
+                    'actions' => ['view'],
+                ],
+                'RH' => [
+                    'raw' => 'V C E',
+                    'actions' => ['view', 'create', 'update'],
+                ],
+                'ADM' => [
+                    'raw' => 'V C E X A R D',
+                    'actions' => ['view', 'create', 'update', 'cancel', 'authorize', 'register', 'download'],
+                ],
+            ],
+        ],
+        'hr_payroll_settings' => [
+            'label' => 'RRHH: Configuración de nómina',
+            'status' => 'new',
+            'access' => [
+                'RH' => [
+                    'raw' => 'V E',
+                    'actions' => ['view', 'update'],
+                ],
+                'ADM' => [
+                    'raw' => 'V C E X A R D',
+                    'actions' => ['view', 'create', 'update', 'cancel', 'authorize', 'register', 'download'],
+                ],
+            ],
+        ],
+        'hr_reports' => [
+            'label' => 'RRHH: Por persona, Costos e Integridad',
+            'status' => 'new',
+            'access' => [
+                'DIR' => [
+                    'raw' => 'V',
+                    'actions' => ['view'],
+                ],
+                'RH' => [
+                    'raw' => 'V',
+                    'actions' => ['view'],
+                ],
+                'ADM' => [
+                    'raw' => 'V C E X A R D',
+                    'actions' => ['view', 'create', 'update', 'cancel', 'authorize', 'register', 'download'],
+                ],
+            ],
+        ],
+        'hr_movements_report' => [
+            'label' => 'RRHH: Altas y bajas',
+            'status' => 'new',
+            'access' => [
+                'DIR' => [
+                    'raw' => 'V',
+                    'actions' => ['view'],
+                ],
+                'RH' => [
+                    'raw' => 'V',
+                    'actions' => ['view'],
+                ],
+                'RH-A' => [
+                    'raw' => 'V',
+                    'actions' => ['view'],
+                ],
+                'ADM' => [
+                    'raw' => 'V C E X A R D',
+                    'actions' => ['view', 'create', 'update', 'cancel', 'authorize', 'register', 'download'],
+                ],
+            ],
+        ],
+        'hr_audit_log' => [
+            'label' => 'RRHH: Bitácora',
+            'status' => 'new',
+            'access' => [
+                'DIR' => [
+                    'raw' => 'V',
+                    'actions' => ['view'],
+                ],
+                'RH' => [
+                    'raw' => 'V',
+                    'actions' => ['view'],
+                ],
+                'RH-A' => [
+                    'raw' => 'V',
+                    'actions' => ['view'],
+                ],
+                'REV' => [
+                    'raw' => 'V',
+                    'actions' => ['view'],
                 ],
                 'ADM' => [
                     'raw' => 'V C E X A R D',

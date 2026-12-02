@@ -1,0 +1,258 @@
+{
+  "version": 3,
+  "type": "new",
+  "variant": "listing",
+  "meta": {
+    "id": "HR-035",
+    "title": "Captura sin conexión desde el celular",
+    "module": "Recursos Humanos",
+    "module_key": "human_resources",
+    "extends": "",
+    "author": "Jorge Peña",
+    "reviewers": "",
+    "status": "borrador",
+    "branch": "",
+    "created": "2026-12-01",
+    "implemented": ""
+  },
+  "v": {
+    "goal": "POSPUESTO (decisión del equipo 2026-12-01): queda fuera del paquete RH v6; por ahora la captura requiere señal. No implementar ni aprobar hasta retomarlo. Objetivo cuando se retome: que el Supervisor capture aunque en la Obra no haya señal: el celular guarda las capturas y las envía cuando vuelve la conexión. Lo que llega tarde (más de 48 horas), choca con otro registro o no está permitido ese día se rechaza en el servidor y el Supervisor lo ve en sus avisos para pedir corrección. Nada se aplica en silencio.",
+    "flow": "1. Sin señal, el Supervisor captura en Asistencias como siempre; la pantalla muestra \"Sin conexión: N captura(s) por enviar\".\n2. Al volver la señal, el celular envía la cola.\n3. El servidor aplica las válidas y rechaza las demás con su motivo.\n4. El Supervisor ve en Avisos cada captura no aplicada y pide corrección (HR-029).",
+    "prefix": "/human_resources/attendance-sync-rejections",
+    "middleware": "auth + permission:hr_attendances.create",
+    "search": "Para RH: Obra, usuario y fecha",
+    "uploads": false,
+    "disk": "public",
+    "uploads_notes": "",
+    "uploads_on_replace": "delete",
+    "uploads_on_delete": "keep",
+    "uploads_existing": "none",
+    "uploads_move": "",
+    "import_cfg": "",
+    "uri": "",
+    "route_name": "",
+    "interactive": false,
+    "cache": false,
+    "cache_ttl": "",
+    "seo": true,
+    "seo_notes": "",
+    "access": "public",
+    "location": "page",
+    "roles": "",
+    "host_view": "index",
+    "position": "",
+    "follow_filters": true,
+    "export_excel": false,
+    "export_pdf": false,
+    "target_ref": null,
+    "current": "",
+    "uses_livewire": false,
+    "table": "",
+    "strategy": "nullable",
+    "backfill": "",
+    "impact": {
+      "validation": true,
+      "forms": true,
+      "index": true,
+      "filters": false,
+      "show": true,
+      "import_export": false
+    },
+    "controller": "",
+    "method": "",
+    "verb": "POST",
+    "action_uri": "",
+    "action_route": "",
+    "who": "",
+    "input": "",
+    "response": "redirect",
+    "trigger": "",
+    "notify": true,
+    "notify_data": "",
+    "rule_current": "",
+    "rule_new": "",
+    "historic": "",
+    "enforce": "controller",
+    "parent": "",
+    "nesting": "shallow",
+    "placement": "tab",
+    "child_render": "blade",
+    "child_ops": {
+      "create": true,
+      "edit": true,
+      "delete": true,
+      "show": false
+    }
+  },
+  "models": [
+    {
+      "name": "AttendanceSyncRejection",
+      "table": "attendance_sync_rejections",
+      "auditable": false,
+      "soft_deletes": false,
+      "fields": [
+        {
+          "name": "worker_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": ""
+        },
+        {
+          "name": "date",
+          "type": "date",
+          "nullable": false,
+          "extra": ""
+        },
+        {
+          "name": "project_work_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": ""
+        },
+        {
+          "name": "incident",
+          "type": "string",
+          "nullable": false,
+          "extra": ""
+        },
+        {
+          "name": "captured_by_user_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": ""
+        },
+        {
+          "name": "captured_at",
+          "type": "timestamp",
+          "nullable": false,
+          "extra": "Hora de captura en el celular."
+        },
+        {
+          "name": "reason",
+          "type": "text",
+          "nullable": false,
+          "extra": "Motivo del rechazo."
+        }
+      ],
+      "relations": [
+        {
+          "kind": "belongsTo",
+          "model": "Worker",
+          "key": "worker_id"
+        },
+        {
+          "kind": "belongsTo",
+          "model": "ProjectWork",
+          "key": "project_work_id"
+        },
+        {
+          "kind": "belongsTo",
+          "model": "User",
+          "key": "captured_by_user_id"
+        }
+      ]
+    }
+  ],
+  "newFields": [
+    {
+      "action": "add",
+      "name": "",
+      "type": "",
+      "nullable": false,
+      "where": "",
+      "extra": ""
+    }
+  ],
+  "views": [
+    {
+      "name": "index",
+      "render": "blade",
+      "behavior": "Para RH: capturas sin conexión rechazadas con persona, día, Obra, incidencia, quién y cuándo capturó, cuándo llegó y motivo."
+    }
+  ],
+  "statuses": [
+    {
+      "value": "",
+      "label": "",
+      "to": ""
+    }
+  ],
+  "sources": [
+    {
+      "model": "",
+      "filter": "",
+      "fields": ""
+    }
+  ],
+  "indicators": [
+    {
+      "name": "",
+      "calc": "",
+      "group": "",
+      "period": "",
+      "show": ""
+    }
+  ],
+  "filters": [
+    {
+      "filter": "",
+      "default": ""
+    }
+  ],
+  "files": [
+    ""
+  ],
+  "keep": [
+    ""
+  ],
+  "risks": [
+    ""
+  ],
+  "cases": [
+    ""
+  ],
+  "rules": [
+    "Contexto adicional obligatorio: leer docs/rh-v6-plan-de-specs.md (glosario prototipo → ERP y orden de los specs RH v6), docs/roles-permissions-matrix.md y database/data/access_matrix.php, y los specs HR-023, HR-024 y HR-029. La referencia funcional es el prototipo RH v6 (js/rules.js); cada regla cita la función que la describe.",
+    "Endpoint POST /human_resources/daily-attendance/sync con la lista de capturas {worker_id, date, project_work_id, incident, captured_at}. Usa la sesión del usuario (no API).",
+    "Por captura, en este orden (prototipo: `ingestOfflineCaptures`, D6-25): más de 48 h entre captured_at y la llegada → \"Llegó N h después de capturarse (máximo 48 h)\"; ya hay otro registro con otra Obra o incidencia → \"Ya había otro registro ({Obra}: {incidencia}, por {usuario})\"; la incidencia no está permitida ese día → \"Día con descanso aprobado por RH: solo Descanso o Descanso trabajado\" (o vacaciones, o descanso rechazado, o \"Incidencia no permitida en un día normal\"). Si es igual a la existente no hace nada.",
+    "Las válidas se guardan con source offline y captured_at del celular. Un solo registro de bitácora \"Sincronización sin conexión: N aplicada(s), M rechazada(s)\".",
+    "Aviso al Supervisor por cada rechazo: \"Captura sin conexión no aplicada ({nombre}, dd/mm): {motivo}. Solicita corrección.\"",
+    "El celular guarda la cola en el navegador (IndexedDB o localStorage) y la envía sola al recuperar la conexión; no se pierde al cerrar la pestaña."
+  ],
+  "validations": [
+    {
+      "field": "captures",
+      "rule": "required|array|max:500"
+    },
+    {
+      "field": "captures.*.captured_at",
+      "rule": "required|date"
+    }
+  ],
+  "questions": [
+    {
+      "q": "¿Cuánto trabajo sin señal se espera en obra? Esto define si basta con una cola en la página de captura o se necesita una app instalable (PWA con service worker).",
+      "a": ""
+    },
+    {
+      "q": "El perfil excluye cambios a vite.config.js / package.json. Si se necesita un service worker o una librería de IndexedDB, ¿se autoriza?",
+      "a": ""
+    },
+    {
+      "q": "¿Qué pasa si la sesión del celular expiró cuando vuelve la señal (Fortify)? ¿Se guarda la cola hasta que el usuario vuelva a entrar?",
+      "a": ""
+    }
+  ],
+  "exceptions": [
+    ""
+  ],
+  "oosOff": [],
+  "oosCustom": [
+    "App nativa de celular."
+  ],
+  "docsOff": [
+    "docs/purchase-order-payment-health-flow.md",
+    "docs/supplier-account-statement.md",
+    "docs/checklist-de-hitos-autorizacion-de-pagos.md"
+  ]
+}

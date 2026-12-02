@@ -1,0 +1,334 @@
+{
+  "version": 3,
+  "type": "new",
+  "variant": "workflow",
+  "meta": {
+    "id": "HR-019",
+    "title": "Asignaciones de personal a Obra y Bandeja de personal",
+    "module": "Recursos Humanos",
+    "module_key": "human_resources",
+    "extends": "",
+    "author": "Jorge Peña",
+    "reviewers": "",
+    "status": "aprobado",
+    "branch": "",
+    "created": "2026-12-01",
+    "implemented": ""
+  },
+  "v": {
+    "goal": "Saber en qué Obra trabaja cada persona cada día. Una asignación dice desde y hasta cuándo una persona está en el padrón de una Obra (o de la Oficina); el padrón de un día es la base de la captura, de la nómina por Proyecto y de los costos. RH reasigna, anula una asignación hecha por error y ve a quién le falta Obra. Este spec también crea la \"Bandeja de personal\" de RH: la pantalla con pestañas donde los specs siguientes agregan Pendientes, Conflictos, Salidas de Obra, Descansos, Vacaciones, HE fuera de plazo y Altas en obra.",
+    "flow": "1. RH abre Recursos Humanos → Bandeja de personal. Pestañas de este spec: \"Sin asignación\" e \"Historial\".\n2. \"Sin asignación\": activos sin Obra ni Oficina; acción \"Asignar…\" (Obra y fecha).\n3. \"Historial\": todas las asignaciones con búsqueda por persona, Obra, cuadrilla y estatus; por fila \"Reasignar…\" (Obra destino y fecha) y \"Anular…\" (motivo; avisa cuántos días capturados se anulan).\n4. Desde el perfil del trabajador: \"Agregar a Oficina\" / \"Quitar de Oficina\".\n5. La persona aparece en el padrón de la Obra desde la fecha de inicio.",
+    "prefix": "/human_resources/worker-assignments",
+    "middleware": "auth + permission:hr_assignments.{view|update}",
+    "search": "Historial: búsqueda por nombre o apodo; filtros Proyecto, Obra, cuadrilla, estatus (vigente, cerrada, anulada) y rango de fechas. Sin asignación: búsqueda y filtro por cargo y cuadrilla",
+    "uploads": false,
+    "disk": "public",
+    "uploads_notes": "",
+    "uploads_on_replace": "delete",
+    "uploads_on_delete": "keep",
+    "uploads_existing": "none",
+    "uploads_move": "",
+    "import_cfg": "",
+    "uri": "",
+    "route_name": "",
+    "interactive": false,
+    "cache": false,
+    "cache_ttl": "",
+    "seo": true,
+    "seo_notes": "",
+    "access": "public",
+    "location": "page",
+    "roles": "",
+    "host_view": "index",
+    "position": "",
+    "follow_filters": true,
+    "export_excel": false,
+    "export_pdf": false,
+    "target_ref": null,
+    "current": "",
+    "uses_livewire": false,
+    "table": "",
+    "strategy": "nullable",
+    "backfill": "",
+    "impact": {
+      "validation": true,
+      "forms": true,
+      "index": true,
+      "filters": false,
+      "show": true,
+      "import_export": false
+    },
+    "controller": "",
+    "method": "",
+    "verb": "POST",
+    "action_uri": "",
+    "action_route": "",
+    "who": "",
+    "input": "",
+    "response": "redirect",
+    "trigger": "",
+    "notify": true,
+    "notify_data": "",
+    "rule_current": "",
+    "rule_new": "",
+    "historic": "",
+    "enforce": "controller",
+    "parent": "",
+    "nesting": "shallow",
+    "placement": "tab",
+    "child_render": "blade",
+    "child_ops": {
+      "create": true,
+      "edit": true,
+      "delete": true,
+      "show": false
+    }
+  },
+  "models": [
+    {
+      "name": "WorkerAssignment",
+      "table": "worker_assignments",
+      "auditable": true,
+      "soft_deletes": false,
+      "fields": [
+        {
+          "name": "worker_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": "cascadeOnDelete no: restrictOnDelete."
+        },
+        {
+          "name": "project_work_id",
+          "type": "foreignId",
+          "nullable": false,
+          "extra": "Obra (o la Oficina, HR-017)."
+        },
+        {
+          "name": "worker_group_id",
+          "type": "foreignId",
+          "nullable": true,
+          "extra": "Cuadrilla de la persona al asignarla; solo historial."
+        },
+        {
+          "name": "start_date",
+          "type": "date",
+          "nullable": false,
+          "extra": "Primer día en el padrón."
+        },
+        {
+          "name": "end_date",
+          "type": "date",
+          "nullable": true,
+          "extra": "Último día. Null = vigente."
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "nullable": false,
+          "extra": "active | closed | voided. Default active. closed cuando tiene end_date; voided al anularla."
+        },
+        {
+          "name": "is_provisional",
+          "type": "boolean",
+          "nullable": false,
+          "extra": "Default false. True en la asignación que crea un Alta en obra hasta que RH activa a la persona (HR-030)."
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "nullable": false,
+          "extra": "request | reassignment | retroactive | field_registration | office. De dónde salió."
+        },
+        {
+          "name": "replaced_assignment_id",
+          "type": "foreignId",
+          "nullable": true,
+          "extra": "La asignación que cerró al crearse (se restaura si esta se anula). FK a worker_assignments."
+        },
+        {
+          "name": "closed_reason",
+          "type": "string",
+          "nullable": true,
+          "extra": "Ej. \"Reasignación de RH\", \"Baja (Renuncia voluntaria)\", \"Salida de Obra SL-12\"."
+        },
+        {
+          "name": "approved_by_user_id",
+          "type": "foreignId",
+          "nullable": true,
+          "extra": "Quién la creó o aprobó."
+        },
+        {
+          "name": "approved_at",
+          "type": "timestamp",
+          "nullable": true,
+          "extra": ""
+        },
+        {
+          "name": "voided_by_user_id",
+          "type": "foreignId",
+          "nullable": true,
+          "extra": ""
+        },
+        {
+          "name": "voided_at",
+          "type": "timestamp",
+          "nullable": true,
+          "extra": ""
+        },
+        {
+          "name": "void_reason",
+          "type": "text",
+          "nullable": true,
+          "extra": ""
+        }
+      ],
+      "relations": [
+        {
+          "kind": "belongsTo",
+          "model": "Worker",
+          "key": "worker_id"
+        },
+        {
+          "kind": "belongsTo",
+          "model": "ProjectWork",
+          "key": "project_work_id"
+        },
+        {
+          "kind": "belongsTo",
+          "model": "WorkerGroup",
+          "key": "worker_group_id"
+        },
+        {
+          "kind": "belongsTo",
+          "model": "User",
+          "key": "approved_by_user_id"
+        }
+      ]
+    }
+  ],
+  "newFields": [
+    {
+      "action": "add",
+      "name": "",
+      "type": "",
+      "nullable": false,
+      "where": "",
+      "extra": ""
+    }
+  ],
+  "views": [
+    {
+      "name": "index",
+      "render": "blade",
+      "behavior": "Bandeja de personal: encabezado con el contador de cada pestaña y pestañas como subnavegación (?tab=). Este spec entrega \"Sin asignación\" (tabla con Asignar…) e \"Historial\" (tabla con Reasignar… y Anular… por fila, en modales). Las demás pestañas las agregan HR-021, HR-022, HR-026, HR-027, HR-028 y HR-030."
+    }
+  ],
+  "statuses": [
+    {
+      "value": "active",
+      "label": "Vigente",
+      "to": "closed, voided"
+    },
+    {
+      "value": "closed",
+      "label": "Cerrada",
+      "to": "active (solo al anular la que la reemplazó), voided"
+    },
+    {
+      "value": "voided",
+      "label": "Anulada",
+      "to": "—"
+    }
+  ],
+  "sources": [
+    {
+      "model": "",
+      "filter": "",
+      "fields": ""
+    }
+  ],
+  "indicators": [
+    {
+      "name": "",
+      "calc": "",
+      "group": "",
+      "period": "",
+      "show": ""
+    }
+  ],
+  "filters": [
+    {
+      "filter": "",
+      "default": ""
+    }
+  ],
+  "files": [
+    ""
+  ],
+  "keep": [
+    ""
+  ],
+  "risks": [
+    ""
+  ],
+  "cases": [
+    ""
+  ],
+  "rules": [
+    "Contexto adicional obligatorio: leer docs/rh-v6-plan-de-specs.md (glosario prototipo → ERP y orden de los specs RH v6), docs/roles-permissions-matrix.md y database/data/access_matrix.php, y los specs HR-016 y HR-017. La referencia funcional es el prototipo RH v6 (js/rules.js); cada regla cita la función que la describe.",
+    "Una persona tiene a lo más una asignación vigente (status active, end_date null). Toda creación pasa por un solo servicio `WorkerAssignmentService` que cierra la anterior y crea la nueva en una transacción (prototipo: `reassign`, `newAssignment`, `closePrevious`).",
+    "Padrón de una Obra en una fecha: asignaciones no anuladas con start_date ≤ fecha y (end_date null o ≥ fecha), de personas que no están fusionadas; ordenado por nombre. Lo comparten todos los supervisores de captura de la Obra (prototipo: `roster`).",
+    "Fecha mínima de una asignación nueva: el inicio del periodo de nómina en curso (viernes) y nunca antes del día siguiente al último día ya capturado en otra Obra. Una fecha anterior se rechaza con \"La fecha no puede ser anterior al dd/mm (semana activa y días ya capturados en otra Obra)\" (prototipo: `minStartDate`).",
+    "Al crear una asignación, la anterior se cierra con end_date = inicio nuevo − 1 día (si eso queda antes de su inicio, end_date = su inicio) y closed_reason; la nueva guarda replaced_assignment_id. Asignar a la misma Obra donde ya está se rechaza: \"Ya está asignado a esa Obra\".",
+    "Una persona en pre-registro que recibe una asignación de RH o de una solicitud aprobada pasa a activa (prototipo: `activatePre`).",
+    "Anular: la asignación queda como si no hubiera existido. En el mismo paso se anulan sus días capturados y sus horas extra en esa Obra (cuando existan HR-023 y HR-025); si la persona no tiene otra vigente, se restaura la asignación que reemplazó (end_date y closed_reason en null). El modal avisa \"También se anulan sus N días capturados\" antes de confirmar (prototipo: `voidAssignment`, D6-18).",
+    "Oficina: \"Agregar a Oficina\" asigna a la Obra de Oficina desde hoy con source office; \"Quitar de Oficina\" cierra la asignación de Oficina hoy (prototipo: `addOfficeMember`, `removeOfficeMember`).",
+    "`Worker::currentProjectWork()` y el alcance `assigned_workers` de Worker leen la asignación vigente (no la cuadrilla). `workers.project_work_id` se actualiza en cada alta, cierre o anulación como copia de la Obra vigente, para que las vistas y exportaciones actuales sigan igual.",
+    "Lo que un usuario de obra ve de \"su gente\" = personas con asignación vigente en sus Obras (`assignedProjectWorkIds`).",
+    "El filtro por Obra del listado de Trabajadores (`WorkerController::index`, parámetro `project_work_id`) deja de buscar por la cuadrilla vigente (`worker_groups.project_work_id`) y filtra por la asignación vigente en esa Obra, igual que el alcance. La búsqueda por nombre de cuadrilla no cambia.",
+    "Cada alta, cierre, reasignación y anulación registra NotificationService con antes (\"Proyecto / Obra\" o \"Sin asignación\") y después (\"Proyecto / Obra desde dd/mm\") y el motivo."
+  ],
+  "validations": [
+    {
+      "field": "worker_id",
+      "rule": "required|exists:workers,id; status pre_registered o active"
+    },
+    {
+      "field": "project_work_id",
+      "rule": "required|exists:project_works,id"
+    },
+    {
+      "field": "start_date",
+      "rule": "required|date; ≥ fecha mínima (regla de negocio)"
+    },
+    {
+      "field": "void_reason",
+      "rule": "required al anular|string|max:500"
+    }
+  ],
+  "questions": [
+    {
+      "q": "Backfill: ¿desde qué fecha arrancan las asignaciones de la gente que ya está en obra (inicio del periodo en curso, fecha de alta, otra)?",
+      "a": "No hay backfill: el RH anterior no se usa (decisión del equipo 2026-12-01). Todos los trabajadores arrancan en \"Sin asignación\" y RH los asigna, como el arranque \"Prueba desde ceros\" del prototipo (300 trabajadores sin asignar, seed-zero.js)."
+    },
+    {
+      "q": "¿RH ayudante también puede anular asignaciones, o solo RH jefe? (en el prototipo ambos)",
+      "a": "Ambos: en el prototipo los botones \"Reasignar…\" y \"Anular…\" del Historial (assignment.js:478) están en la vista de RH (`renderHR`, assignment.js:653), que abren RH jefe y RH ayudante (router.js NAV). HR-016 da `hr_assignments` V E a los dos."
+    }
+  ],
+  "exceptions": [
+    "Además del módulo nuevo, este spec cambia `WorkerController::index` (filtro por Obra) y `Worker` (`currentProjectWork()` y alcance `assigned_workers`), según las reglas.",
+    "La creación no es con modal \"Nuevo\": se crea desde \"Asignar…\" (Sin asignación), \"Reasignar…\" (Historial), Oficina (perfil) y, en specs posteriores, desde Solicitud de personal y Alta en obra. No hay vistas show ni edit: los datos de una asignación no se editan, se cierra o se anula.",
+    "La ruta resource se limita a index; las acciones son rutas POST propias: `assign`, `reassign`, `void`, `office.add`, `office.remove`."
+  ],
+  "oosOff": [],
+  "oosCustom": [
+    "Las pestañas de la Bandeja que pertenecen a otros specs.",
+    "Mover cuadrillas completas de Obra (se hace seleccionando la cuadrilla en Solicitud de personal, HR-021)."
+  ],
+  "docsOff": [
+    "docs/purchase-order-payment-health-flow.md",
+    "docs/supplier-account-statement.md",
+    "docs/checklist-de-hitos-autorizacion-de-pagos.md"
+  ]
+}
