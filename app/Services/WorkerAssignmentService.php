@@ -9,6 +9,7 @@ use App\Models\Worker;
 use App\Models\WorkerAssignment;
 use App\Models\WorkerAttendance;
 use App\Models\WorkerGroupMember;
+use App\Models\WorkerSupport;
 use Carbon\Carbon;
 use DomainException;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,7 +20,10 @@ class WorkerAssignmentService
 {
     private const SOURCES = ['request', 'reassignment', 'retroactive', 'field_registration', 'office'];
 
-    public function __construct(private readonly NotificationService $notification) {}
+    public function __construct(
+        private readonly NotificationService $notification,
+        private readonly DailyAttendanceService $daily_attendance,
+    ) {}
 
     public function assign(
         Worker $worker,
@@ -92,6 +96,21 @@ class WorkerAssignmentService
             $this->notify($newAssignment, $actor, 'update', $before, $this->workLabel($projectWork), $start, $reason, $verb);
 
             return $newAssignment;
+        });
+    }
+
+    public function closeForRelease(WorkerAssignment $assignment, Carbon $end_date, string $reason): void
+    {
+        DB::transaction(function () use ($assignment, $end_date, $reason): void {
+            $worker = Worker::query()->lockForUpdate()->findOrFail($assignment->worker_id);
+            $current = $this->currentAssignment($worker);
+
+            if ($current?->id !== $assignment->id || $worker->status === 'terminated') {
+                throw new DomainException('La asignación ya no está vigente.');
+            }
+
+            $current->update(['status' => 'closed', 'end_date' => $end_date, 'closed_reason' => $reason]);
+            $this->syncWorkerProjectWork($worker);
         });
     }
 
@@ -277,7 +296,7 @@ class WorkerAssignmentService
             ->where('worker_groups.project_work_id', $projectWork->id)
             ->value('worker_group_members.worker_group_id');
 
-        return WorkerAssignment::create([
+        $assignment = WorkerAssignment::create([
             'worker_id' => $worker->id,
             'project_work_id' => $projectWork->id,
             'worker_group_id' => $workerGroupId,
@@ -289,6 +308,9 @@ class WorkerAssignmentService
             'approved_by_user_id' => $actor->id,
             'approved_at' => now(),
         ]);
+        $this->daily_attendance->grantForAssignment($projectWork, $worker, $startDate);
+
+        return $assignment;
     }
 
     private function closePrevious(WorkerAssignment $assignment, Carbon $newStartDate, string $reason): void
@@ -358,6 +380,11 @@ class WorkerAssignmentService
                 ->whereDate('date', '>=', $assignment->start_date)
                 ->when($assignment->end_date, fn (Builder $query) => $query->whereDate('date', '<=', $assignment->end_date))
                 ->whereNull('voided_at');
+            if (Schema::hasTable('worker_supports')) {
+                $supports = WorkerSupport::query()->where('worker_id', $assignment->worker_id)
+                    ->where('from_project_work_id', $assignment->project_work_id)->whereIn('date', (clone $attendance)->select('date'));
+                $this->daily_attendance->removeSupports($supports, $actor, "Asignación anulada: {$reason}");
+            }
             $updates = ['voided_at' => now()];
             if (Schema::hasColumn('worker_attendances', 'voided_by_user_id')) {
                 $updates['voided_by_user_id'] = $actor->id;

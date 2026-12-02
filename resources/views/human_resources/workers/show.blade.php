@@ -54,17 +54,27 @@
             <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
                 <h4 class="mb-0">{{ $worker->first_name }} {{ $worker->last_name }}</h4>
                 <span class="badge {{ $workerStatus[1] }} py-1 px-2 fs-12">{{ $workerStatus[0] }}</span>
+                @if($worker->status !== 'terminated' && $worker->currentAssignment?->pendingReleaseRequest)
+                    <span class="badge bg-warning-subtle text-warning py-1 px-2 fs-12">Salida en RH</span>
+                @endif
             </div>
             <span class="text-muted fs-13">No. de empleado (NSS): {{ $worker->nss }}</span>
         </div>
     </div>
     <div class="d-flex flex-wrap gap-2">
+        @if($can_report_release && ! $worker->currentAssignment->pendingReleaseRequest)
+            <button type="button" class="btn btn-soft-warning" data-bs-toggle="modal" data-bs-target="#createReleaseModal">Ya no está en mi Obra…</button>
+        @endif
         <a class="btn btn-light" href="{{ route('human_resources.workers.file.show', $worker) }}"><i class="ri-folder-line me-1"></i>Expediente</a>
         @if($canManageWorker)
             <a class="btn btn-primary" href="{{ route('human_resources.workers.edit', $worker) }}"><i class="ri-edit-line me-1"></i>Editar</a>
         @endif
     </div>
 </div>
+
+@if($can_report_release && (! $worker->currentAssignment->pendingReleaseRequest || $errors->getBag('releaseRequest')->any()))
+    @include('human_resources.release-requests._create-modal', ['release_worker' => $worker])
+@endif
 
 <div class="row g-3">
     <div class="col-xl-8">

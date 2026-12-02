@@ -128,6 +128,8 @@ Carpeta: `resources/views/human_resources/staff-requests` · layout: `layouts.ap
 - Contador de RH: "N solicitud(es) de personal pendientes en la bandeja" (solicitudes en sent).
 - Bandeja personal (decisión de HR-024): al resolver las líneas de una solicitud (visto bueno, rechazo o conflicto resuelto), el resultado se envía a la bandeja personal de quien la pidió con `NotificationService::sendToRecipients`: "Solicitud {folio} · {Obra}: N aprobada(s) desde dd/mm, M rechazada(s) (motivo)". En una resolución en bloque o un visto bueno, un solo mensaje por solicitante con el resumen agrupado por resultado (como agrupa el prototipo sus avisos, `notifications`, rules.js:2528-2540).
 - Una salida de Obra pendiente (HR-022) de una persona que se movió por aquí queda como "Ya se movió por otra vía".
+- Dirección consulta en solo lectura, como da la matriz implementada en HR-016 (`hr_staff_requests`: DIR V): ve la pestaña "Pendientes" de la Bandeja de personal con todas las solicitudes y su resolución, sin casillas ni botones. (Sin respaldo en el prototipo, donde Dirección no abre la Bandeja de personal; se respeta la matriz vigente.)
+- Eliminar solo aplica al borrador: su autor lo descarta con confirmación ("Descartar solicitud: los trabajadores regresarán a la lista.") y se borra junto con sus líneas; dentro del borrador se quitan personas o una cuadrilla. Una solicitud enviada nunca se borra: el solicitante retira sus líneas pendientes ("Retirar…", status withdrawn, con registro en la bitácora) y RH rechaza con motivo (prototipo: assignment.js:149-151 y 116, `withdrawRequestLines`).
 
 ## 7. Validaciones
 
@@ -142,6 +144,7 @@ Carpeta: `resources/views/human_resources/staff-requests` · layout: `layouts.ap
 
 Estas reglas de este spec **sustituyen** a las de docs/ solo para este cambio:
 
+- Eliminar: la ruta destroy solo acepta solicitudes en draft de su autor (regla de borrador) y no registra NotificationService, porque el borrador no se envió (prototipo assignment.js:151); con una solicitud enviada responde con flash error.
 - No hay vista edit: el borrador se edita en el index (componente Livewire) y una solicitud enviada ya no se edita, solo se retiran líneas.
 - Las pestañas Pendientes y Conflictos viven en la Bandeja de personal de HR-019 (resources/views/human_resources/worker-assignments/), no en una vista propia de este módulo.
 

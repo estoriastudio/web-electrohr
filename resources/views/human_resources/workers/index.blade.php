@@ -9,6 +9,7 @@
 
 @section('content')
 @include('human_resources.partials.flash')
+@php($show_release_selection = $release_work_ids !== [] && $section !== 'terminated')
 <div class="row g-3 mb-3">
     <div class="col-sm-6 col-xl">
         <div class="card h-100"><div class="card-body d-flex align-items-center justify-content-between"><div><span class="text-muted fs-12">Base total</span><h3 class="mb-0 mt-1">{{ $workerStats['total'] }}</h3></div><i class="ri-team-line fs-28 text-primary"></i></div></div>
@@ -33,6 +34,9 @@
             <span class="text-muted fs-12">{{ $workers->total() }} registro(s) en la bandeja actual</span>
         </div>
         <div class="d-flex flex-wrap gap-2">
+            @if($show_release_selection)
+                <button type="button" class="btn btn-soft-warning btn-sm" data-bs-toggle="modal" data-bs-target="#createReleaseModal">Ya no está en mi Obra…</button>
+            @endif
             @can('hr_workers.create')
             <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#importPayrollModal"><i class="ri-upload-2-line me-1"></i> Importar Trabajadores</button>
             @endcan
@@ -98,13 +102,20 @@
     </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
-            <thead class="bg-light-subtle"><tr><th>Trabajador</th><th>Apodo</th><th>Cuadrilla actual</th><th>Puesto</th><th>Obra</th><th>Estatus</th><th class="text-end">Acciones</th></tr></thead>
+            <thead class="bg-light-subtle"><tr>@if($show_release_selection)<th>Seleccionar</th>@endif<th>Trabajador</th><th>Apodo</th><th>Cuadrilla actual</th><th>Puesto</th><th>Obra</th><th>Estatus</th><th class="text-end">Acciones</th></tr></thead>
             <tbody>
             @forelse($workers as $worker)
                 @php($badge = ['pre_registered' => ['Pre-registro', 'bg-warning-subtle text-warning'], 'active' => ['Activo', 'bg-success-subtle text-success'], 'terminated' => ['Baja', 'bg-danger-subtle text-danger']][$worker->status] ?? ['Sin definir', 'bg-secondary-subtle text-secondary'])
                 @php($currentGroup = $worker->groups->first())
                 @php($currentProjectWork = $worker->currentAssignment?->projectWork)
                 <tr>
+                    @if($show_release_selection)
+                        <td>
+                            @if(in_array($currentProjectWork?->id, $release_work_ids, true) && ! $worker->currentAssignment->pendingReleaseRequest)
+                                <input form="create-release-form" class="form-check-input" type="checkbox" name="worker_ids[]" value="{{ $worker->id }}" aria-label="Seleccionar {{ $worker->first_name }} {{ $worker->last_name }}" @checked(in_array($worker->id, (array) old('worker_ids', [])))>
+                            @endif
+                        </td>
+                    @endif
                     <td>
                         <div class="d-flex align-items-center gap-2">
                             <div class="avatar-sm bg-primary-subtle text-primary rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 overflow-hidden">
@@ -121,7 +132,12 @@
                     <td>@if($currentGroup)<span class="fw-medium">{{ $currentGroup->name }}</span><div class="text-muted fs-12">{{ $currentGroup->projectWork?->name ?: '—' }}</div>@else<span class="text-muted">Sin cuadrilla</span>@endif</td>
                     <td>{{ $worker->positionCategory?->name ?: '—' }}</td>
                     <td>{{ $currentProjectWork?->name ?: 'Sin asignar' }}</td>
-                    <td><span class="badge {{ $badge[1] }}">{{ $badge[0] }}</span></td>
+                    <td>
+                        <span class="badge {{ $badge[1] }}">{{ $badge[0] }}</span>
+                        @if($section !== 'terminated' && $worker->currentAssignment?->pendingReleaseRequest)
+                            <span class="badge bg-warning-subtle text-warning py-1 px-2 fs-12">Salida en RH</span>
+                        @endif
+                    </td>
                     <td class="text-end">
                         <a href="{{ route('human_resources.workers.show', $worker) }}" class="btn btn-light btn-sm" title="Ver trabajador"><i class="ri-eye-line"></i></a>
                         @can('hr_workers.update')<a href="{{ route('human_resources.workers.edit', $worker) }}" class="btn btn-light btn-sm" title="Editar"><i class="ri-edit-line"></i></a>@endcan
@@ -135,13 +151,17 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="7" class="text-center text-muted py-4">No hay trabajadores registrados.</td></tr>
+                <tr><td colspan="{{ $show_release_selection ? 8 : 7 }}" class="text-center text-muted py-4">No hay trabajadores registrados.</td></tr>
             @endforelse
             </tbody>
         </table>
     </div>
     @if($workers->hasPages())<div class="card-footer d-flex justify-content-end">{{ $workers->links('pagination::bootstrap-5') }}</div>@endif
 </div>
+
+@if($show_release_selection)
+    @include('human_resources.release-requests._create-modal')
+@endif
 
 @can('hr_workers.create')
 <div class="modal fade" id="createWorkerModal" tabindex="-1" aria-labelledby="createWorkerModalLabel" aria-hidden="true">

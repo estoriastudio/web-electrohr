@@ -44,6 +44,13 @@
                     </a>
                 </li>
             @endcan
+            @can('hr_release_requests.view')
+                <li class="nav-item">
+                    <a class="nav-link {{ $tab === 'releases' ? 'active' : '' }}" href="{{ route('human_resources.worker-assignments.index', ['tab' => 'releases']) }}">
+                        Salidas de Obra <span class="badge rounded-pill bg-warning-subtle text-warning ms-1" title="{{ $release_count }} salida(s) de Obra por resolver en la bandeja">{{ $release_count }}</span>
+                    </a>
+                </li>
+            @endcan
         </ul>
     </div>
 
@@ -265,6 +272,8 @@
         @if($pendingRequests->hasPages())
             <div class="card-footer border-top d-flex justify-content-end">{{ $pendingRequests->links('pagination::bootstrap-5') }}</div>
         @endif
+    @elseif($tab === 'releases')
+        @include('human_resources.release-requests._inbox')
     @else
         <div class="card-body border-bottom py-3">
             <form method="GET" class="row g-2 align-items-end">

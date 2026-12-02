@@ -1,6 +1,7 @@
 <?php
 
 /* Controladores */
+use App\Http\Controllers\AttendanceDayReleaseController;
 use App\Http\Controllers\ConceptCategoryController;
 use App\Http\Controllers\ConceptController;
 use App\Http\Controllers\DirectionInboxController;
@@ -46,6 +47,7 @@ use App\Http\Controllers\ToolControlController;
 use App\Http\Controllers\ToolController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WorkerAssignmentController;
+use App\Http\Controllers\WorkerReleaseRequestController;
 use App\Http\Controllers\WorkerController;
 use App\Http\Controllers\WorkerDc3Controller;
 use App\Http\Controllers\WorkerFileController;
@@ -329,6 +331,15 @@ Route::namespace('App\Http\Controllers')->group(function () {
         Route::prefix('human_resources')
             ->name('human_resources.')
             ->group(function () {
+                Route::resource('daily-attendance', AttendanceDayReleaseController::class)
+                    ->only(['index'])->middleware('permission:hr_attendances.view');
+                Route::post('daily-attendance/{projectWork}/unlock', [AttendanceDayReleaseController::class, 'unlock'])
+                    ->whereNumber('projectWork')->name('daily-attendance.unlock')
+                    ->middleware(['permission:hr_attendances.update', 'permission:hr_attendances.authorize']);
+                Route::post('daily-attendance/unlocks/{attendanceUnlock}/revoke', [AttendanceDayReleaseController::class, 'revoke'])
+                    ->whereNumber('attendanceUnlock')->name('daily-attendance.unlock.revoke')
+                    ->middleware(['permission:hr_attendances.update', 'permission:hr_attendances.authorize']);
+
                 Route::get('payroll-settings', [PayrollSettingController::class, 'index'])
                     ->name('payroll-settings.index')->middleware('permission:hr_payroll_settings.view');
                 Route::put('payroll-settings', [PayrollSettingController::class, 'update'])
@@ -347,6 +358,13 @@ Route::namespace('App\Http\Controllers')->group(function () {
                     ->name('worker-assignments.office.remove')->middleware('permission:hr_assignments.update');
                 Route::resource('worker-assignments', WorkerAssignmentController::class)
                     ->only(['index'])->middleware('permission:hr_assignments.view');
+
+                Route::patch('release-requests/resolve', [WorkerReleaseRequestController::class, 'resolve'])
+                    ->name('release-requests.resolve')->middleware('permission:hr_release_requests.authorize');
+                Route::resource('release-requests', WorkerReleaseRequestController::class)
+                    ->only(['create', 'store'])->middleware('permission:hr_release_requests.create');
+                Route::resource('release-requests', WorkerReleaseRequestController::class)
+                    ->only(['index'])->middleware('permission:hr_release_requests.view');
 
                 Route::get('staff-requests/create', [StaffRequestController::class, 'create'])
                     ->name('staff-requests.create')->middleware('permission:hr_staff_requests.create');

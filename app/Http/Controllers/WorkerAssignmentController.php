@@ -9,8 +9,10 @@ use App\Models\StaffRequestLine;
 use App\Models\Worker;
 use App\Models\WorkerAssignment;
 use App\Models\WorkerGroup;
+use App\Models\WorkerReleaseRequest;
 use App\Services\WorkerAssignmentService;
 use App\Services\StaffRequestService;
+use App\Services\WorkerReleaseRequestService;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,11 +22,11 @@ use Illuminate\View\View;
 
 class WorkerAssignmentController extends Controller
 {
-    public function index(Request $request, WorkerAssignmentService $assignmentService, StaffRequestService $staffRequestService): View
+    public function index(Request $request, WorkerAssignmentService $assignmentService, StaffRequestService $staffRequestService, WorkerReleaseRequestService $release_service): View
     {
         $user = Auth::user();
         $filters = $request->validate([
-            'tab' => 'nullable|in:unassigned,history,pending,conflicts',
+            'tab' => 'nullable|in:unassigned,history,pending,conflicts,releases',
             'search' => 'nullable|string|max:255',
             'project_id' => 'nullable|exists:projects,id',
             'project_work_id' => 'nullable|exists:project_works,id',
@@ -33,9 +35,11 @@ class WorkerAssignmentController extends Controller
             'position_category_id' => 'nullable|exists:position_categories,id',
             'date_from' => 'nullable|date',
             'date_to' => 'nullable|date|after_or_equal:date_from',
+            'release_reason' => 'nullable|in:moved,quit,other',
         ]);
         $tab = $filters['tab'] ?? 'unassigned';
         abort_if(in_array($tab, ['pending', 'conflicts'], true) && ! $user->can('hr_staff_requests.view'), 403);
+        abort_if($tab === 'releases' && ! $user->can('hr_release_requests.view'), 403);
 
         $search = trim($filters['search'] ?? '');
         $projectId = $filters['project_id'] ?? '';
@@ -175,6 +179,35 @@ class WorkerAssignmentController extends Controller
             ? Worker::query()->find(old('worker_id'))
             : null;
 
+        $release_count = 0;
+        $releases = null;
+        $release_close_dates = [];
+        $release_reason = $filters['release_reason'] ?? '';
+        if ($user->can('hr_release_requests.view')) {
+            $release_query = WorkerReleaseRequest::query()->visibleTo($user, 'hr_release_requests');
+            $release_count = (clone $release_query)->actionable()->count();
+
+            if ($tab === 'releases') {
+                $releases = $release_query->with(['worker.currentAssignment', 'projectWork.project', 'requestedBy'])
+                    ->when($projectId, fn ($query) => $query->whereHas('projectWork', fn ($works) => $works->where('project_id', $projectId)))
+                    ->when($projectWorkId, fn ($query) => $query->where('project_work_id', $projectWorkId))
+                    ->when($release_reason, fn ($query) => $query->where('reason', $release_reason))
+                    ->when($search !== '', fn ($query) => $query->whereHas('worker', function ($workers) use ($search): void {
+                        foreach (str($search)->squish()->explode(' ') as $term) {
+                            $workers->where(fn ($names) => $names->where('first_name', 'like', "%{$term}%")
+                                ->orWhere('last_name', 'like', "%{$term}%")->orWhere('nickname', 'like', "%{$term}%"));
+                        }
+                    }))
+                    ->latest('id')->paginate(25, ['*'], 'releases_page')->withQueryString();
+
+                foreach ($releases as $release) {
+                    if ($release->isActionable()) {
+                        $release_close_dates[$release->id] = $release_service->closeDate($release);
+                    }
+                }
+            }
+        }
+
         return view('human_resources.worker-assignments.index', compact(
             'assignmentWorker',
             'assignments',
@@ -190,6 +223,10 @@ class WorkerAssignmentController extends Controller
             'projectWorkId',
             'projectWorks',
             'projects',
+            'release_close_dates',
+            'release_count',
+            'release_reason',
+            'releases',
             'search',
             'status',
             'tab',

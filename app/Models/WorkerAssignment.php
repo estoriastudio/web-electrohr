@@ -6,6 +6,7 @@ use App\Models\Concerns\HasAccessScope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class WorkerAssignment extends Model
 {
@@ -40,6 +41,11 @@ class WorkerAssignment extends Model
     public function worker(): BelongsTo
     {
         return $this->belongsTo(Worker::class);
+    }
+
+    public function pendingReleaseRequest(): HasOne
+    {
+        return $this->hasOne(WorkerReleaseRequest::class)->where('status', 'pending');
     }
 
     public function projectWork(): BelongsTo

@@ -55,6 +55,11 @@
 
                     <!-- Recipient Notifications -->
                     @if (!Auth::user()->hasRole('supplier_portal_access'))
+                    @if(request()->routeIs('human_resources.*'))
+                        @can('hr_attendances.view')
+                            <x-human-resources.attendance-notices />
+                        @endcan
+                    @endif
                     <div class="dropdown topbar-item">
                         <button type="button" class="topbar-button position-relative" id="page-header-recipient-notifications-dropdown" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="Notificaciones personales">
                             <i class="ri-mail-line fs-24"></i>

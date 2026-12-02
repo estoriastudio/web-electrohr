@@ -105,6 +105,8 @@ Carpeta: `resources/views/human_resources/attendance-corrections` · layout: `la
 - Avisos: al solicitante, las resueltas de los últimos 2 días: "Corrección aprobada: {nombre} dd/mm." / "Corrección rechazada: …".
 - Bandeja personal (decisión de HR-024): al aprobar o rechazar una corrección o retroactiva, RH envía el resultado a la bandeja personal de quien la pidió con `NotificationService::sendToRecipients`, con el mismo texto del aviso. En una resolución en bloque se manda un solo mensaje por solicitante con el resumen agrupado por resultado, como agrupa los avisos el prototipo (`notifications`, rules.js:2528-2540).
 - Las correcciones pendientes son uno de los tres tipos de Incongruencias (HR-034).
+- Dirección consulta en solo lectura, como da la matriz implementada en HR-016 (`hr_corrections`: DIR V): ve la pestaña "Conflictos" de la Bandeja de personal con todas las solicitudes y su resolución, sin casillas ni botones. (Sin respaldo en el prototipo, donde Dirección no abre la Bandeja de personal; se respeta la matriz vigente.)
+- Las correcciones y retroactivas no se borran ni se retiran: en el prototipo `requestCorrection`, `requestRetro` y `resolveCorrection` no tienen borrado ni retiro (rules.js:988-1024); solo un alta rechazada rechaza sus correcciones pendientes (`rejectAlta`). Una equivocada la rechaza RH con motivo (estatus rejected) y queda en el historial. No hay ruta destroy ni botón de eliminar para ningún rol.
 
 ## 7. Validaciones
 
@@ -120,6 +122,7 @@ Carpeta: `resources/views/human_resources/attendance-corrections` · layout: `la
 
 Estas reglas de este spec **sustituyen** a las de docs/ solo para este cambio:
 
+- No hay eliminar: los criterios generales "Eliminar pide confirmación previa" y el registro de NotificationService en destroy no aplican.
 - No hay vistas show ni edit: se solicita en modales de la captura diaria y se resuelve en la Bandeja de personal.
 
 ## 9. Preguntas abiertas

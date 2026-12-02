@@ -102,6 +102,8 @@ Carpeta: `resources/views/human_resources/late-overtime-requests` · layout: `la
 - La pestaña no muestra importes para nadie; el valor de las horas lo pone RH jefe en la nómina (HR-040). Las horas aprobadas después de la revisión aparecen en "Cambios después de la revisión" (HR-039).
 - Avisos: a RH "N solicitud(es) de HE fuera de plazo por aprobar en la bandeja."; al solicitante, las resueltas de los últimos 2 días: "HE fuera de plazo resueltas por RH (N): {nombre} dd/mm: {estatus} (motivo)…".
 - Bandeja personal (decisión de HR-024): al aprobar o rechazar una solicitud de HE fuera de plazo, RH envía el resultado a la bandeja personal de quien la pidió con `NotificationService::sendToRecipients`, con el mismo texto del aviso. En una resolución en bloque se manda un solo mensaje por solicitante con el resumen agrupado por resultado, como agrupa los avisos el prototipo (`notifications`, rules.js:2528-2540).
+- Dirección consulta en solo lectura, como da la matriz implementada en HR-016 (`hr_overtime`: DIR V): ve la pestaña "HE fuera de plazo" de la Bandeja de personal con todas las solicitudes y su resolución, sin casillas ni botones. (Sin respaldo en el prototipo, donde Dirección no abre la Bandeja de personal; se respeta la matriz vigente.)
+- Las solicitudes de HE fuera de plazo no se borran ni se retiran: en el prototipo `requestLateOvertime` y `resolveLateOvertime` no tienen borrado ni retiro y la pestaña solo ofrece Aprobar y Rechazar (rules.js:881-921). Una equivocada la rechaza RH con motivo (estatus rejected) y queda en el historial. No hay ruta destroy ni botón de eliminar para ningún rol.
 
 ## 7. Validaciones
 
@@ -116,6 +118,7 @@ Carpeta: `resources/views/human_resources/late-overtime-requests` · layout: `la
 
 Estas reglas de este spec **sustituyen** a las de docs/ solo para este cambio:
 
+- No hay eliminar: los criterios generales "Eliminar pide confirmación previa" y el registro de NotificationService en destroy no aplican.
 - No hay vistas show ni edit: la solicitud se crea desde un modal en la captura diaria y se resuelve en la Bandeja de personal.
 
 ## 9. Preguntas abiertas

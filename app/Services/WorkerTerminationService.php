@@ -3,11 +3,32 @@
 namespace App\Services;
 
 use App\Models\Worker;
+use App\Models\WorkerAssignment;
 use App\Models\WorkerTermination;
+use Carbon\Carbon;
+use DomainException;
 use Illuminate\Support\Facades\DB;
 
 class WorkerTerminationService
 {
+    public function __construct(private readonly WorkerAssignmentService $assignments) {}
+
+    public function terminateAndCloseAssignment(Worker $worker, array $data): WorkerTermination
+    {
+        return DB::transaction(function () use ($worker, $data): WorkerTermination {
+            $worker = Worker::query()->lockForUpdate()->findOrFail($worker->id);
+            $assignment = $worker->currentAssignment;
+
+            if (! $assignment instanceof WorkerAssignment || $assignment->id !== $data['worker_assignment_id']) {
+                throw new DomainException('La asignación ya no está vigente.');
+            }
+
+            $this->assignments->closeForRelease($assignment, Carbon::parse($data['termination_date']), "Baja ({$data['reason']})");
+
+            return $this->terminate($worker, $data);
+        });
+    }
+
     public function terminate(Worker $worker, array $data): WorkerTermination
     {
         return DB::transaction(function () use ($worker, $data): WorkerTermination {

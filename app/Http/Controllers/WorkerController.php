@@ -55,6 +55,7 @@ class WorkerController extends Controller
                 'projectWork',
                 'positionCategory',
                 'currentAssignment.projectWork',
+                'currentAssignment.pendingReleaseRequest',
                 'groups' => fn ($query) => $query->wherePivotNull('left_at')->with('projectWork'),
             ])
             ->when($search, function ($query) use ($search, $canSeeAmounts) {
@@ -87,6 +88,7 @@ class WorkerController extends Controller
         $positionCategories = PositionCategory::query()->where('active', true)->orderBy('name')->get();
 
         $canExport = app(AccessMatrix::class)->hasFullScope($user, 'hr_workers');
+        $release_work_ids = $user->can('hr_release_requests.create') ? $user->assignedProjectWorkIds() : [];
 
         return view('human_resources.workers.index', compact(
             'canExport',
@@ -97,6 +99,7 @@ class WorkerController extends Controller
             'projectWorkId',
             'workerStats',
             'positionCategories',
+            'release_work_ids',
         ));
     }
 
@@ -176,6 +179,7 @@ class WorkerController extends Controller
         $relations = [
             'positionCategory',
             'currentAssignment.projectWork',
+            'currentAssignment.pendingReleaseRequest',
             'file',
             'dc3s',
             'groups.projectWork',
@@ -185,8 +189,11 @@ class WorkerController extends Controller
         ];
 
         $worker->load($relations);
+        $can_report_release = Auth::user()->can('hr_release_requests.create')
+            && $worker->status !== 'terminated'
+            && in_array($worker->currentAssignment?->project_work_id, Auth::user()->assignedProjectWorkIds(), true);
 
-        return view('human_resources.workers.show', compact('worker', 'canManageWorker'));
+        return view('human_resources.workers.show', compact('worker', 'canManageWorker', 'can_report_release'));
     }
 
     public function edit(Worker $worker): View

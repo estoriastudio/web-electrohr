@@ -107,6 +107,8 @@ Carpeta: `resources/views/human_resources/rest-requests` · layout: `layouts.app
 - En bloque cada propuesta guarda su propio registro ("Descanso aprobado" con el último descanso como antes).
 - Avisos: a RH "N descanso(s) propuesto(s) por aprobar en la bandeja."; al que propuso, agrupados por resultado de los últimos 2 días: "Descansos aprobados (N): {nombre} (días)…" / "Descansos rechazados (N): … Motivo: …".
 - Bandeja personal (decisión de HR-024): al aprobar o rechazar una propuesta de descanso, RH envía el resultado a la bandeja personal de quien la pidió con `NotificationService::sendToRecipients`, con el mismo texto del aviso. En una resolución en bloque se manda un solo mensaje por solicitante con el resumen agrupado por resultado, como agrupa los avisos el prototipo (`notifications`, rules.js:2528-2540).
+- Dirección consulta en solo lectura, como da la matriz implementada en HR-016 (`hr_rest_requests`: DIR V): ve la pestaña "Descansos" de la Bandeja de personal con todas las solicitudes y su resolución, sin casillas ni botones. (Sin respaldo en el prototipo, donde Dirección no abre la Bandeja de personal; se respeta la matriz vigente.)
+- Las propuestas de descanso no se borran ni se retiran: en el prototipo `proposeRest` y `resolveRest` no tienen borrado ni retiro; solo las cancela una baja (`cancelAfterBaja`, rules.js:447-463) y las que llegan a su día sin respuesta quedan "Vencido". Una equivocada la rechaza RH con motivo (estatus rejected) y queda en el historial. No hay ruta destroy ni botón de eliminar para ningún rol.
 
 ## 7. Validaciones
 
@@ -121,6 +123,7 @@ Carpeta: `resources/views/human_resources/rest-requests` · layout: `layouts.app
 
 Estas reglas de este spec **sustituyen** a las de docs/ solo para este cambio:
 
+- No hay eliminar: los criterios generales "Eliminar pide confirmación previa" y el registro de NotificationService en destroy no aplican.
 - No hay vistas show ni edit: se propone en modales y se resuelve en la Bandeja de personal.
 
 ## 9. Preguntas abiertas

@@ -61,6 +61,8 @@ Solo RH jefe, Dirección y admin ven montos (`hr_amounts.view`). RH ayudante no 
 
 El RH anterior no se usa (decisión del equipo 2026-12-01): no se migran datos ni se conserva histórico, y HR-049 retira lo que el prototipo no tiene. Cada spec es un PR; un spec solo usa lo que crean los anteriores. La implementación va en dos lotes: primero toda la operación de campo y de la Bandeja de RH, y después el dinero y la nómina. HR-020 va después de HR-024 aunque su número sea menor, porque sus alcances usan la Obra de cada asistencia y la captura por Obra.
 
+La consulta de RH (HR-033) reutiliza las rutas POST `human_resources.daily-attendance.unlock` (Obra, `date` y `reason`) y `human_resources.daily-attendance.unlock.revoke` (habilitación). Ambas requieren editar y autorizar asistencias. La habilitación solo reabre incidencias, no horas extra.
+
 ### Lote 1 · Operación: campo y Bandeja de RH
 
 | # | Spec | Tipo | Depende de |

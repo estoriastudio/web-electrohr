@@ -270,7 +270,9 @@
     "En bloque solo aplican Dejar sin asignación y Rechazar (reasignar necesita destino).",
     "Avisos del solicitante (últimos 2 días): \"Salidas de Obra resueltas por RH (N): {nombre}: {resultado}…\", en warn si alguna fue rechazada.",
     "Bandeja personal (decisión de HR-024): al resolver una salida de Obra (reasignada, baja, sin asignación o rechazada), el resultado se envía a la bandeja personal de quien la pidió con `NotificationService::sendToRecipients`, con el mismo texto del aviso. En una resolución en bloque o un visto bueno, un solo mensaje por solicitante con el resumen agrupado por resultado (como agrupa el prototipo sus avisos, `notifications`, rules.js:2528-2540).",
-    "Contador de RH: \"N salida(s) de Obra por resolver en la bandeja\"."
+    "Contador de RH: \"N salida(s) de Obra por resolver en la bandeja\".",
+    "Dirección consulta en solo lectura, como da la matriz implementada en HR-016 (`hr_release_requests`: DIR V): ve la pestaña \"Salidas de Obra\" de la Bandeja de personal con todos los avisos y su resolución, sin casillas ni botones. (Sin respaldo en el prototipo, donde Dirección no abre la Bandeja de personal; se respeta la matriz vigente.)",
+    "Los avisos no se borran ni se retiran (prototipo: `requestRelease` y `resolveRelease` no tienen borrado; cada fila solo ofrece Reasignar, Registrar baja, Dejar sin asignación y Rechazar, assignment.js:368). Un aviso equivocado lo rechaza RH con motivo (estatus rejected) y queda en el historial. No hay ruta destroy ni botón de eliminar para ningún rol."
   ],
   "validations": [
     {
@@ -305,7 +307,8 @@
     }
   ],
   "exceptions": [
-    "No hay vistas show ni edit: el aviso se crea desde modales en Asistencias, Mis trabajadores y el perfil, y se resuelve en la Bandeja de personal."
+    "No hay vistas show ni edit: el aviso se crea desde modales en Asistencias, Mis trabajadores y el perfil, y se resuelve en la Bandeja de personal.",
+    "No hay eliminar: los criterios generales \"Eliminar pide confirmación previa\" y el registro de NotificationService en destroy no aplican. Solo se registran store (aviso) y la resolución de RH."
   ],
   "oosOff": [],
   "oosCustom": [],
