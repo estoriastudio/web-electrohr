@@ -4,7 +4,7 @@ type: ext-fields
 title: Autorización de dispersión por Dirección y Excel para el banco
 module: Recursos Humanos
 module_key: human_resources
-status: borrador
+status: aprobado
 author: Jorge Peña
 reviewers: []
 branch: 
@@ -20,8 +20,6 @@ open_questions: 0
 # HR-043 · Recursos Humanos — Autorización de dispersión por Dirección y Excel para el banco
 
 **Módulo:** Recursos Humanos (`human_resources`) · **Tipo:** C1 · Cambio de campos
-
-> ⚠ Estado: **Borrador**. No implementar hasta que el estado sea "aprobado".
 
 ## 0. Contexto obligatorio
 
@@ -39,8 +37,8 @@ Que Dirección autorice la dispersión de la semana viendo lo que importa (total
 ## 2. Módulo afectado
 
 - **Módulo:** Recursos Humanos
-- **Controllers:** `WorkerController`, `WorkerFileController`, `WorkerDc3Controller`, `WorkerTerminationController`, `WorkerGroupController`, `WorkerAttendanceController`, `IncentiveController`, `WorkerVacationController`, `PositionCategoryController`, `PayrollPeriodController`, `PayrollLineController`, `PayrollCostReportController`, `PayrollFieldReportController`, `PieceworkWeeklyEntryController`
-- **Modelos:** `Worker` (`workers`), `WorkerFile` (`worker_files`), `WorkerDc3` (`worker_dc3s`), `WorkerTermination` (`worker_terminations`), `WorkerGroup` (`worker_groups`), `WorkerAttendance` (`worker_attendances`), `Incentive` (`incentives`), `WorkerVacation` (`worker_vacations`), `PositionCategory` (`position_categories`), `PayrollPeriod` (`payroll_periods`), `PayrollLine` (`payroll_lines`), `PieceworkWeeklyEntry` (`piecework_weekly_entries`), `PayrollLineExtraPayment` (`payroll_line_extra_payments`), `PieceworkDailyAmount` (`piecework_daily_amounts`)
+- **Controllers:** `AttendanceDayReleaseController`, `WorkerOvertimeController`, `LateOvertimeRequestController`, `RestRequestController`, `PayrollSettingController`, `WorkerAssignmentController`, `AttendanceCorrectionController`, `WorkerReleaseRequestController`, `StaffRequestController`, `WorkerController`, `WorkerFileController`, `WorkerDc3Controller`, `WorkerTerminationController`, `WorkerGroupController`, `WorkerVacationController`, `PositionCategoryController`, `PayrollPeriodController`
+- **Modelos:** `AttendanceDayRelease` (`attendance_day_releases`), `WorkerOvertime` (`worker_overtimes`), `LateOvertimeRequest` (`late_overtime_requests`), `RestRequest` (`rest_requests`), `PayrollSetting` (`payroll_settings`), `WorkerAssignment` (`worker_assignments`), `AttendanceCorrection` (`attendance_corrections`), `WorkerReleaseRequest` (`worker_release_requests`), `StaffRequest` (`staff_requests`), `Worker` (`workers`), `WorkerFile` (`worker_files`), `WorkerDc3` (`worker_dc3s`), `WorkerTermination` (`worker_terminations`), `WorkerGroup` (`worker_groups`), `WorkerVacation` (`worker_vacations`), `PositionCategory` (`position_categories`), `PayrollPeriod` (`payroll_periods`), `StaffRequestLine` (`staff_request_lines`), `AttendanceUnlock` (`attendance_unlocks`), `WorkerSupport` (`worker_supports`), `AttendanceBulkCapture` (`attendance_bulk_captures`), `OvertimeDayRelease` (`overtime_day_releases`), `Incentive` (`incentives`)
 - **Usa Livewire:** no
 
 **Comportamiento actual**

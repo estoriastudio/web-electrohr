@@ -5,7 +5,7 @@ variant: workflow
 title: Nómina por Proyecto: cálculo y revisión de incidencias del Revisor
 module: Recursos Humanos
 module_key: human_resources
-status: borrador
+status: aprobado
 author: Jorge Peña
 reviewers: []
 branch: 
@@ -22,8 +22,6 @@ open_questions: 0
 # HR-039 · Recursos Humanos — Nómina por Proyecto: cálculo y revisión de incidencias del Revisor
 
 **Módulo:** Recursos Humanos (`human_resources`) · **Tipo:** Módulo nuevo (CRUD + Workflow)
-
-> ⚠ Estado: **Borrador**. No implementar hasta que el estado sea "aprobado".
 
 ## 0. Contexto obligatorio
 

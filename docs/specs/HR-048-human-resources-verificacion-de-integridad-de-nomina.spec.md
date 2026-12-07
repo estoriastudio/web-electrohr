@@ -5,7 +5,7 @@ location: page
 title: Verificación de integridad de nómina
 module: Recursos Humanos
 module_key: human_resources
-status: borrador
+status: aprobado
 author: Jorge Peña
 reviewers: []
 branch: 
@@ -21,8 +21,6 @@ open_questions: 0
 # HR-048 · Recursos Humanos — Verificación de integridad de nómina
 
 **Módulo:** Recursos Humanos (`human_resources`) · **Tipo:** Vista de consulta · Administrativa · página propia
-
-> ⚠ Estado: **Borrador**. No implementar hasta que el estado sea "aprobado".
 
 ## 0. Contexto obligatorio
 

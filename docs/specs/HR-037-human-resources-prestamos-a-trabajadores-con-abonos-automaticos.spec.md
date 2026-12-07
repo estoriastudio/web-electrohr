@@ -5,7 +5,7 @@ variant: workflow
 title: Préstamos a trabajadores con abonos automáticos
 module: Recursos Humanos
 module_key: human_resources
-status: borrador
+status: aprobado
 author: Jorge Peña
 reviewers: []
 branch: 
@@ -21,8 +21,6 @@ open_questions: 0
 # HR-037 · Recursos Humanos — Préstamos a trabajadores con abonos automáticos
 
 **Módulo:** Recursos Humanos (`human_resources`) · **Tipo:** Módulo nuevo (CRUD + Workflow)
-
-> ⚠ Estado: **Borrador**. No implementar hasta que el estado sea "aprobado".
 
 ## 0. Contexto obligatorio
 

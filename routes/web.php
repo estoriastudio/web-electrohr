@@ -7,6 +7,7 @@ use App\Http\Controllers\AttendanceAlertReviewController;
 use App\Http\Controllers\ConceptCategoryController;
 use App\Http\Controllers\ConceptController;
 use App\Http\Controllers\DirectionInboxController;
+use App\Http\Controllers\DailyAttendanceController;
 use App\Http\Controllers\EngineerProjectController;
 use App\Http\Controllers\EventFollowupController;
 use App\Http\Controllers\GlobalSearchController;
@@ -338,6 +339,9 @@ Route::namespace('App\Http\Controllers')->group(function () {
         Route::prefix('human_resources')
             ->name('human_resources.')
             ->group(function () {
+                Route::get('daily-attendance/general', [DailyAttendanceController::class, 'general'])
+                    ->name('daily-attendance.general')
+                    ->middleware('permission:hr_attendances.update');
                 Route::resource('daily-attendance', AttendanceDayReleaseController::class)
                     ->only(['index'])->middleware('permission:hr_attendances.view');
                 Route::post('daily-attendance/{projectWork}/unlock', [AttendanceDayReleaseController::class, 'unlock'])

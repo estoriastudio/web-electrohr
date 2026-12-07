@@ -5,7 +5,7 @@ variant: crud
 title: Forma de pago y beneficiarios
 module: Recursos Humanos
 module_key: human_resources
-status: borrador
+status: aprobado
 author: Jorge Peña
 reviewers: []
 branch: 
@@ -21,8 +21,6 @@ open_questions: 0
 # HR-036 · Recursos Humanos — Forma de pago y beneficiarios
 
 **Módulo:** Recursos Humanos (`human_resources`) · **Tipo:** Módulo nuevo (CRUD)
-
-> ⚠ Estado: **Borrador**. No implementar hasta que el estado sea "aprobado".
 
 ## 0. Contexto obligatorio
 

@@ -10,6 +10,9 @@
 
 @section('content')
     @include('human_resources.partials.flash', ['listen_for_livewire' => true])
+    @if(auth()->user()->hasFullAccessScope('hr_attendances', 'update'))
+        @include('human_resources.daily-attendance._tabs', ['active' => 'work'])
+    @endif
     <livewire:human-resources.daily-attendance-table />
     @can('hr_overtime.create')
         @cannot('hr_overtime.authorize')

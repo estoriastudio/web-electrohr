@@ -10,7 +10,7 @@
     "extends": "",
     "author": "Jorge Peña",
     "reviewers": "",
-    "status": "borrador",
+    "status": "aprobado",
     "branch": "",
     "created": "2026-12-01",
     "implemented": ""
@@ -44,7 +44,146 @@
     "follow_filters": true,
     "export_excel": false,
     "export_pdf": false,
-    "target_ref": null,
+    "target_ref": {
+      "key": "human_resources",
+      "name": "Trabajadores",
+      "controllers": [
+        "AttendanceDayReleaseController",
+        "WorkerOvertimeController",
+        "LateOvertimeRequestController",
+        "RestRequestController",
+        "PayrollSettingController",
+        "WorkerAssignmentController",
+        "AttendanceCorrectionController",
+        "WorkerReleaseRequestController",
+        "StaffRequestController",
+        "WorkerController",
+        "WorkerFileController",
+        "WorkerDc3Controller",
+        "WorkerTerminationController",
+        "WorkerGroupController",
+        "WorkerVacationController",
+        "PositionCategoryController",
+        "PayrollPeriodController"
+      ],
+      "models": [
+        {
+          "name": "AttendanceDayRelease",
+          "table": "attendance_day_releases",
+          "file": "app/Models/AttendanceDayRelease.php"
+        },
+        {
+          "name": "WorkerOvertime",
+          "table": "worker_overtimes",
+          "file": "app/Models/WorkerOvertime.php"
+        },
+        {
+          "name": "LateOvertimeRequest",
+          "table": "late_overtime_requests",
+          "file": "app/Models/LateOvertimeRequest.php"
+        },
+        {
+          "name": "RestRequest",
+          "table": "rest_requests",
+          "file": "app/Models/RestRequest.php"
+        },
+        {
+          "name": "PayrollSetting",
+          "table": "payroll_settings",
+          "file": "app/Models/PayrollSetting.php"
+        },
+        {
+          "name": "WorkerAssignment",
+          "table": "worker_assignments",
+          "file": "app/Models/WorkerAssignment.php"
+        },
+        {
+          "name": "AttendanceCorrection",
+          "table": "attendance_corrections",
+          "file": "app/Models/AttendanceCorrection.php"
+        },
+        {
+          "name": "WorkerReleaseRequest",
+          "table": "worker_release_requests",
+          "file": "app/Models/WorkerReleaseRequest.php"
+        },
+        {
+          "name": "StaffRequest",
+          "table": "staff_requests",
+          "file": "app/Models/StaffRequest.php"
+        },
+        {
+          "name": "Worker",
+          "table": "workers",
+          "file": "app/Models/Worker.php"
+        },
+        {
+          "name": "WorkerFile",
+          "table": "worker_files",
+          "file": "app/Models/WorkerFile.php"
+        },
+        {
+          "name": "WorkerDc3",
+          "table": "worker_dc3s",
+          "file": "app/Models/WorkerDc3.php"
+        },
+        {
+          "name": "WorkerTermination",
+          "table": "worker_terminations",
+          "file": "app/Models/WorkerTermination.php"
+        },
+        {
+          "name": "WorkerGroup",
+          "table": "worker_groups",
+          "file": "app/Models/WorkerGroup.php"
+        },
+        {
+          "name": "WorkerVacation",
+          "table": "worker_vacations",
+          "file": "app/Models/WorkerVacation.php"
+        },
+        {
+          "name": "PositionCategory",
+          "table": "position_categories",
+          "file": "app/Models/PositionCategory.php"
+        },
+        {
+          "name": "PayrollPeriod",
+          "table": "payroll_periods",
+          "file": "app/Models/PayrollPeriod.php"
+        },
+        {
+          "name": "StaffRequestLine",
+          "table": "staff_request_lines",
+          "file": "app/Models/StaffRequestLine.php"
+        },
+        {
+          "name": "AttendanceUnlock",
+          "table": "attendance_unlocks",
+          "file": "app/Models/AttendanceUnlock.php"
+        },
+        {
+          "name": "WorkerSupport",
+          "table": "worker_supports",
+          "file": "app/Models/WorkerSupport.php"
+        },
+        {
+          "name": "AttendanceBulkCapture",
+          "table": "attendance_bulk_captures",
+          "file": "app/Models/AttendanceBulkCapture.php"
+        },
+        {
+          "name": "OvertimeDayRelease",
+          "table": "overtime_day_releases",
+          "file": "app/Models/OvertimeDayRelease.php"
+        },
+        {
+          "name": "Incentive",
+          "table": "incentives",
+          "file": "app/Models/Incentive.php"
+        }
+      ]
+    },
     "current": "Después de HR-039 el Proyecto llega a \"Revisado: con RH jefe\" sin pantalla para montos ni cierre. La nómina por línea anterior ya no existe (HR-049).",
     "uses_livewire": true,
     "table": "",

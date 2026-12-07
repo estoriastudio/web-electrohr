@@ -204,6 +204,170 @@ class DailyAttendanceService
         }, 3);
     }
 
+    public function captureGeneral(string $date, array $worker_ids, string $incident, ?string $reason, User $actor, bool $bulk = false): array
+    {
+        abort_unless($actor->can('hr_attendances.update') && $actor->hasFullAccessScope('hr_attendances', 'update'), 403);
+        validator([
+            'date' => $date,
+            'worker_ids' => $worker_ids,
+            'incident' => $incident,
+            'reason' => $reason,
+        ], [
+            'date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'worker_ids' => ['required', 'array', 'min:1', 'max:200'],
+            'worker_ids.*' => ['required', 'integer', 'distinct', 'exists:workers,id'],
+            'incident' => ['required', 'in:'.implode(',', array_keys(WorkerAttendance::INCIDENTS))],
+            'reason' => ['nullable', 'string', 'max:500'],
+        ], [], [
+            'date' => 'fecha',
+            'worker_ids' => 'personas',
+            'incident' => 'incidencia',
+            'reason' => 'motivo',
+        ])->validate();
+
+        return DB::transaction(function () use ($date, $worker_ids, $incident, $reason, $actor, $bulk): array {
+            $ids = array_values(array_unique(array_map('intval', $worker_ids)));
+            $workers = Worker::query()->whereKey($ids)->orderBy('id')->lockForUpdate()->get();
+            if ($workers->count() !== count($ids)) {
+                throw new DomainException('Selecciona únicamente personas vigentes del padrón.');
+            }
+
+            $applied = 0;
+            $skipped = [];
+            $skippedPeople = [];
+            $firstAttendance = null;
+            foreach ($workers as $worker) {
+                try {
+                    $attendance = $this->saveGeneralIncident($worker, $date, $incident, trim((string) $reason), $actor);
+                    if ($attendance) {
+                        $applied++;
+                        $firstAttendance ??= $attendance;
+                    }
+                } catch (DomainException $exception) {
+                    if (! $bulk) {
+                        throw $exception;
+                    }
+
+                    $message = $exception->getMessage();
+                    $skipped[$message] = ($skipped[$message] ?? 0) + 1;
+                    $skippedPeople[] = "{$worker->first_name} {$worker->last_name}: {$message}";
+                }
+            }
+
+            if ($applied > 0 || $skippedPeople !== []) {
+                $label = WorkerAttendance::INCIDENTS[$incident]['label'];
+                $day = Carbon::parse($date)->format('d/m');
+                $auditReason = trim((string) $reason) ?: 'Sin motivo';
+                $details = "Captura general de RH: {$label} a {$applied} trabajador(es) · {$day} · motivo: {$auditReason}";
+                if ($skippedPeople !== []) {
+                    $details .= ' · No aplicados: '.implode('; ', $skippedPeople);
+                }
+                $this->notification->send([
+                    'type' => 'WorkerAttendance',
+                    'action_by' => $actor->id,
+                    'model_action' => $firstAttendance?->wasRecentlyCreated ? 'create' : 'update',
+                    'model_id' => $firstAttendance?->id ?? $ids[0],
+                    'data' => $details,
+                ]);
+            }
+
+            return ['applied' => $applied, 'skipped' => $skipped];
+        }, 3);
+    }
+
+    private function saveGeneralIncident(Worker $worker, string $date, string $incident, string $reason, User $actor): ?WorkerAttendance
+    {
+        $attendance = WorkerAttendance::query()->where('worker_id', $worker->id)->whereDate('date', $date)->latest('id')->first();
+        $assignment = WorkerAssignment::query()
+            ->where('worker_id', $worker->id)
+            ->where('status', '!=', 'voided')
+            ->whereDate('start_date', '<=', $date)
+            ->where(fn (Builder $query) => $query->whereNull('end_date')->orWhereDate('end_date', '>=', $date))
+            ->orderByDesc('start_date')
+            ->orderByDesc('id')
+            ->first();
+
+        $projectWorkId = $attendance && ! $attendance->voided_at
+            ? $attendance->project_work_id
+            : $assignment?->project_work_id;
+        if (! $projectWorkId) {
+            throw new DomainException('No tiene asignación ese día: asígnalo primero.');
+        }
+
+        $work = ProjectWork::query()->findOrFail($projectWorkId);
+        $blocked = WorkerVacation::query()
+            ->where('worker_id', $worker->id)
+            ->where('status', 'approved')
+            ->whereDate('start_date', '<=', $date)
+            ->whereDate('end_date', '>=', $date)
+            ->exists()
+            || RestRequest::query()->where('worker_id', $worker->id)
+                ->where(function (Builder $query) use ($date): void {
+                    $query->where(fn (Builder $approved) => $approved->where('status', 'approved')->whereJsonContains('approved_dates', $date))
+                        ->orWhere(fn (Builder $rejected) => $rejected->where('status', 'rejected')->whereJsonContains('rejected_dates', $date));
+                })->exists();
+        $forced = $date !== today()->toDateString() || $blocked || $reason !== '';
+
+        if ($forced && $reason === '') {
+            throw new DomainException('Es un día pasado o bloqueado: usa Corregir… con el motivo.');
+        }
+
+        $allowedIncidents = $forced ? array_keys(WorkerAttendance::INCIDENTS) : self::NORMAL_INCIDENTS;
+        if (! in_array($incident, $allowedIncidents, true)) {
+            throw new DomainException('La incidencia no está permitida para esta persona en la fecha seleccionada.');
+        }
+
+        if ($attendance && ! $attendance->voided_at && $attendance->incident === $incident) {
+            return null;
+        }
+
+        $isChange = $attendance && ($attendance->incident !== null || $attendance->voided_at !== null);
+        if ($isChange && $reason === '') {
+            throw new DomainException('Indica el motivo del cambio de incidencia.');
+        }
+
+        $day = Carbon::parse($date);
+        $attendance ??= new WorkerAttendance([
+            'worker_id' => $worker->id,
+            'date' => $date,
+            'week_number' => $day->isoWeek(),
+            'year' => $day->isoWeekYear(),
+        ]);
+        $attendance->fill([
+            'incident' => $incident,
+            'project_work_id' => $work->id,
+            'worker_group_id' => $assignment?->worker_group_id,
+            'source' => 'hr',
+            'voided_at' => null,
+            'voided_by_user_id' => null,
+            'void_reason' => null,
+        ]);
+        if ($isChange) {
+            $attendance->fill([
+                'changed_by_user_id' => $actor->id,
+                'changed_at' => now(),
+                'change_reason' => "Corrección directa de RH: {$reason}",
+            ]);
+        } else {
+            $attendance->fill([
+                'captured_by_user_id' => $actor->id,
+                'captured_at' => now(),
+                'change_reason' => $forced ? "Corrección directa de RH: {$reason}" : null,
+            ]);
+        }
+        $attendance->save();
+
+        if (! (WorkerAttendance::INCIDENTS[$incident]['counts_as_worked'] ?? false)) {
+            $this->removeSupports(
+                WorkerSupport::query()->where('worker_id', $worker->id)->whereDate('date', $date),
+                $actor,
+                'Cambio de incidencia desde la captura general de RH.'
+            );
+        }
+
+        return $attendance;
+    }
+
     private function saveIncident(Worker $worker, ProjectWork $work, string $date, string $incident, ?string $reason, User $actor, ?AttendanceUnlock $unlock): bool
     {
         if ($blocked = $this->blockingReason($worker, $work, $date)) {

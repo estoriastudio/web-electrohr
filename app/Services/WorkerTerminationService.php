@@ -21,6 +21,7 @@ class WorkerTerminationService
     public function __construct(
         private readonly WorkerAssignmentService $assignments,
         private readonly NotificationService $notification,
+        private readonly SavingsMovementService $savings,
     ) {}
 
     public function terminate(Worker $worker, array $data): WorkerTermination
@@ -77,6 +78,7 @@ class WorkerTerminationService
 
             $this->cancelRestRequestsAfter($worker, $terminationDate);
             $this->cancelVacationsAfter($worker, $terminationDate);
+            $this->savings->recordTerminationPayout($worker, $terminationDate, Auth::id() ?? ($data['user_id'] ?? null));
             $worker->update(['status' => 'terminated']);
             $this->markReleaseRequestsMoved($worker);
 
@@ -110,6 +112,7 @@ class WorkerTerminationService
                 throw new DomainException('El motivo de cancelación es obligatorio.');
             }
 
+            $this->savings->reverseTerminationPayout($termination, $actor->id);
             $assignment = $this->assignmentClosedBy($worker, $termination);
             $worker->update(['status' => 'active']);
 

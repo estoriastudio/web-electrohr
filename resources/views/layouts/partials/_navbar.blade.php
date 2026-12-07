@@ -223,7 +223,7 @@
 
             @can('hr_attendances.view')
             <li class="nav-item">
-                <a class="nav-link {{ request()->routeIs('human_resources.daily-attendance.*') ? 'active' : '' }}" href="{{ route('human_resources.daily-attendance.index') }}">
+                <a class="nav-link {{ request()->routeIs('human_resources.daily-attendance.*') ? 'active' : '' }}" href="{{ auth()->user()->hasFullAccessScope('hr_attendances', 'update') ? route('human_resources.daily-attendance.general') : route('human_resources.daily-attendance.index') }}">
                     <span class="nav-icon"><i class="ri-calendar-check-line"></i></span>
                     <span class="nav-text">Asistencias</span>
                 </a>
