@@ -89,7 +89,7 @@
 
 <div class="row g-3">
     <div class="col-xl-8">
-        <div class="card h-100">
+        <div @class(['card', 'h-100' => ! $canViewAmounts])>
             <div class="card-header border-bottom"><h4 class="card-title mb-0"><i class="ri-briefcase-4-line me-2 text-primary"></i>Resumen laboral</h4></div>
             <div class="card-body">
                 <div class="row g-4">
@@ -129,6 +129,25 @@
                 @endif
             </div>
         </div>
+        @if($canViewAmounts)
+            @include('human_resources.payout-methods._profile')
+            @if($receipt_periods->isNotEmpty())
+                <div class="card">
+                    <div class="card-header"><h5 class="card-title mb-0">Recibos de nómina</h5></div>
+                    <div class="list-group list-group-flush">
+                        @foreach($receipt_periods as $period)
+                            <a class="list-group-item list-group-item-action" href="{{ route('human_resources.workers.payroll-receipts.show', [$worker, $period]) }}">
+                                <i class="ri-file-pdf-line me-1"></i> {{ $period->start_date->format('d/m/Y') }}–{{ $period->end_date->format('d/m/Y') }}
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+        @endif
+        @if($can_view_loans)
+            @include('human_resources.worker-loans._profile')
+            @include('human_resources.standing-deductions._profile')
+        @endif
     </div>
     <div class="col-xl-4">
         @if($canManageWorker || $canManageTerminations)
@@ -160,9 +179,9 @@
                     @else
                         @can('hr_workers.update')
                             <form method="POST" action="{{ route('human_resources.workers.activate', $worker) }}">@csrf<button class="btn btn-outline-warning w-100" type="submit"><i class="ri-user-follow-line me-1"></i>Dar de alta sin expediente completo</button></form>
-                        @cannot('hr_workers.update')
+                        @else
                         <a class="btn btn-outline-primary" href="{{ route('human_resources.workers.file.show', $worker) }}"><i class="ri-folder-upload-line me-1"></i>Completar expediente para dar de alta</a>
-                        @endcannot
+                        @endcan
                     @endif
                 @endif
                 @if ($worker->status !== 'pre_registered' && $worker->status !== 'terminated')

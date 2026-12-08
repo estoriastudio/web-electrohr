@@ -4,7 +4,7 @@ type: ext-fields
 title: Autorización de dispersión por Dirección y Excel para el banco
 module: Recursos Humanos
 module_key: human_resources
-status: aprobado
+status: implementado
 author: Jorge Peña
 reviewers: []
 branch: 

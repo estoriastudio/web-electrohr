@@ -122,6 +122,14 @@ Entre los dos lotes no hay nómina en el sistema: HR-049 retira la anterior y la
 
 Al cerrar el lote 2 se verifican D6-24, D6-26 a D6-33, D6-35 y D6-37, y lo que quedó pendiente de D6-16, D6-22, D6-23, D6-25 y D6-36.
 
+HR-037 conserva los movimientos de préstamo sin edición ni borrado; una reapertura añade una reversa por abono y todas las claves foráneas del módulo usan `RESTRICT`. `WorkerLoanLedger` recibe importes en centavos: HR-039 consulta el abono en el Proyecto principal con el neto disponible, y HR-040 registra el abono aplicado al cerrar o añade las reversas al reabrir. Estas escrituras deben formar parte de la misma transacción que el cambio de estado del Proyecto.
+
+HR-038 conserva el historial de descuentos por periodos y admite un solo saldo inicial de caja por persona, con motivo. HR-039 consulta `StandingDeduction::forPeriod()` y `SavingsMovementService::payrollAmounts()` en el Proyecto principal, con el neto disponible después del préstamo. HR-040 registra y revierte la caja en la transacción de cierre o reapertura. La baja no escribe un pago: solo señala la devolución del periodo, y el cierre reutiliza devoluciones de baja ya registradas sin duplicarlas. Los movimientos de caja no se editan ni se borran.
+
+HR-045 muestra Costos en el menú de RH, con CSV que conserva el rango, los filtros, la agrupación y el orden de la tabla. Las horas extra nuevas se pagan en el Proyecto donde se registraron y se costean en la Obra de cargo. Si un periodo ya tiene filas cerradas anteriores a HR-045, conserva el criterio anterior de pago para no duplicar ni omitir horas entre Proyectos del mismo periodo. No se reescriben filas cerradas; cuando no traen el reparto histórico, se consultan los apoyos y las horas registradas disponibles sin recalcular los importes pagados.
+
+HR-048 agrega «Integridad» al menú de RH. «Verificar ahora» revisa préstamos, caja de ahorro, nóminas cerradas y dispersiones de periodos autorizados o pagados. Compara los importes congelados y reutiliza la suma de verificación de HR-043; no recalcula la nómina en vivo, modifica registros ni restaura respaldos.
+
 ### Pospuesto
 
 - ~~HR-035 Captura sin conexión desde el celular~~ (decisión 2026-12-01: por ahora la captura requiere señal).

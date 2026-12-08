@@ -16,6 +16,7 @@ class Incentive extends Model
         'category',
         'rate_type',
         'incentive_date',
+        'project_work_id',
         'status',
         'notes',
     ];

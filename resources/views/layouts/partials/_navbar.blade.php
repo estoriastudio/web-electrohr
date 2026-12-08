@@ -195,9 +195,59 @@
                 $hrMenuAdmin = $hrMenuUser->hasRole('admin');
                 $hrMenuWorkers = $hrMenuAdmin || $hrMenuUser->hasAnyRole(['Supervisor', 'Gerente de Proyecto', 'Recursos Humanos', 'RH Ayudante']);
                 $hrMenuMyWorkers = $hrMenuUser->hasAnyRole(['Supervisor', 'Gerente de Proyecto']);
+                $hrMenuPayrollReview = $hrMenuUser->canAny(['hr_payroll_review.view', 'hr_payroll.view']);
+                $hrMenuPayrollHr = $hrMenuUser->canAny(['hr_payroll.view', 'hr_payroll.update']) && $hrMenuUser->can('hr_amounts.view');
+                $hrMenuDispersion = $hrMenuUser->can('hr_amounts.view') && $hrMenuUser->canAny(['hr_payroll.view', 'hr_payroll.authorize']);
+                $hrMenuPeopleReport = $hrMenuUser->can('hr_reports.view') && $hrMenuUser->can('hr_amounts.view');
             @endphp
-            @if(($hrMenuWorkers && $hrMenuUser->can('hr_workers.view')) || ($hrMenuAdmin && $hrMenuUser->canAny(['hr_worker_groups.view', 'hr_terminations.view', 'hr_position_categories.view'])) || $hrMenuUser->canAny(['hr_vacations.view', 'hr_vacations.create', 'hr_vacations.authorize', 'hr_payroll_settings.view', 'hr_assignments.view', 'hr_release_requests.view', 'hr_attendances.view', 'hr_overtime.create', 'hr_overtime.authorize', 'hr_rest_requests.view', 'hr_rest_requests.authorize', 'hr_rest_requests.create', 'hr_controls.view', 'hr_movements_report.view', 'hr_audit_log.view']))
+            @if($hrMenuPayrollReview || $hrMenuPayrollHr || $hrMenuDispersion || $hrMenuPeopleReport || ($hrMenuWorkers && $hrMenuUser->can('hr_workers.view')) || ($hrMenuAdmin && $hrMenuUser->canAny(['hr_worker_groups.view', 'hr_terminations.view', 'hr_position_categories.view'])) || ($hrMenuUser->can('hr_loans.view') && $hrMenuUser->can('hr_amounts.view')) || $hrMenuUser->canAny(['hr_vacations.view', 'hr_vacations.create', 'hr_vacations.authorize', 'hr_payroll_settings.view', 'hr_assignments.view', 'hr_release_requests.view', 'hr_attendances.view', 'hr_overtime.create', 'hr_overtime.authorize', 'hr_rest_requests.view', 'hr_rest_requests.authorize', 'hr_rest_requests.create', 'hr_controls.view', 'hr_movements_report.view', 'hr_audit_log.view']))
             <li class="menu-title">Recursos Humanos</li>
+
+            @if($hrMenuPayrollReview)
+                <li class="nav-item">
+                    <a @class(['nav-link', 'active' => request()->routeIs('human_resources.payroll-projects.index', 'human_resources.payroll-projects.show')]) href="{{ route('human_resources.payroll-projects.index') }}">
+                        <span class="nav-icon"><i class="ri-survey-line"></i></span>
+                        <span class="nav-text">Revisión de incidencias</span>
+                    </a>
+                </li>
+            @endif
+            @if($hrMenuPayrollHr)
+                <li class="nav-item">
+                    <a @class(['nav-link', 'active' => request()->routeIs('human_resources.payroll-projects.hr')]) href="{{ route('human_resources.payroll-projects.hr') }}">
+                        <span class="nav-icon"><i class="ri-money-dollar-circle-line"></i></span>
+                        <span class="nav-text">Nómina de RH jefe</span>
+                    </a>
+                </li>
+            @endif
+
+            @if($hrMenuDispersion)
+                <li class="nav-item">
+                    <a @class(['nav-link', 'active' => request()->routeIs('human_resources.payroll-periods.authorization')]) href="{{ route('human_resources.payroll-periods.authorization') }}">
+                        <span class="nav-icon"><i class="ri-bank-line"></i></span>
+                        <span class="nav-text">Autorización de dispersión</span>
+                    </a>
+                </li>
+            @endif
+            @if($hrMenuPeopleReport)
+                <li class="nav-item">
+                    <a @class(['nav-link', 'active' => request()->routeIs('human_resources.payroll.people*')]) href="{{ route('human_resources.payroll.people') }}">
+                        <span class="nav-icon"><i class="ri-group-line"></i></span>
+                        <span class="nav-text">Por persona</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a @class(['nav-link', 'active' => request()->routeIs('human_resources.payroll.costs*')]) href="{{ route('human_resources.payroll.costs') }}">
+                        <span class="nav-icon"><i class="ri-bar-chart-box-line"></i></span>
+                        <span class="nav-text">Costos</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a @class(['nav-link', 'active' => request()->routeIs('human_resources.payroll.integrity')]) href="{{ route('human_resources.payroll.integrity') }}">
+                        <span class="nav-icon"><i class="ri-shield-check-line"></i></span>
+                        <span class="nav-text">Integridad</span>
+                    </a>
+                </li>
+            @endif
 
             @if($hrMenuWorkers)
             @can('hr_workers.view')
@@ -210,6 +260,21 @@
                 </a>
             </li>
             @endcan
+            @endif
+
+            @if($hrMenuUser->can('hr_loans.view') && $hrMenuUser->can('hr_amounts.view'))
+            <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('human_resources.worker-loans.*', 'human_resources.payout-methods.*') ? 'active' : '' }}" href="{{ route('human_resources.worker-loans.index') }}">
+                    <span class="nav-icon"><i class="ri-bank-card-line"></i></span>
+                    <span class="nav-text">Préstamos y caja de ahorro</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a @class(['nav-link', 'active' => request()->routeIs('human_resources.standing-deductions.*')]) href="{{ route('human_resources.standing-deductions.index') }}">
+                    <span class="nav-icon"><i class="ri-safe-2-line"></i></span>
+                    <span class="nav-text">Caja de ahorro</span>
+                </a>
+            </li>
             @endif
 
             @canany(['hr_assignments.view', 'hr_workers.update'])

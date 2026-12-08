@@ -149,6 +149,41 @@ class Worker extends Model
         return $this->hasMany(Incentive::class);
     }
 
+    public function payoutMethods(): HasMany
+    {
+        return $this->hasMany(WorkerPayoutMethod::class)->orderByDesc('id');
+    }
+
+    public function loans(): HasMany
+    {
+        return $this->hasMany(WorkerLoan::class);
+    }
+
+    public function standingDeductions(): HasMany
+    {
+        return $this->hasMany(StandingDeduction::class);
+    }
+
+    public function salaries(): HasMany
+    {
+        return $this->hasMany(WorkerSalary::class);
+    }
+
+    public function savingsMovements(): HasMany
+    {
+        return $this->hasMany(SavingsMovement::class);
+    }
+
+    public function fullName(): string
+    {
+        return trim($this->first_name . ' ' . $this->last_name);
+    }
+
+    public function latestPayoutMethod(): HasOne
+    {
+        return $this->hasOne(WorkerPayoutMethod::class)->latestOfMany();
+    }
+
     public function groups(): BelongsToMany
     {
         return $this->belongsToMany(WorkerGroup::class, 'worker_group_members')

@@ -217,6 +217,11 @@ class AttendanceCorrectionService
                 'resolved_at' => now(),
                 'resolution' => trim($resolution),
             ]);
+            if ($action === 'approved' && $correction->dates) {
+                app(PayrollAdjustmentService::class)->autoAdjust(
+                    $correction->worker_id, min($correction->dates), max($correction->dates), $resolution, $actor, $correction->dates,
+                );
+            }
             $this->audit(
                 $correction,
                 $actor,

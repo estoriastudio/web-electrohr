@@ -4,7 +4,7 @@ type: ext-fields
 title: Cuadrillas globales con historial
 module: Recursos Humanos
 module_key: human_resources
-status: aprobado
+status: implementado
 author: Jorge Peña
 reviewers: []
 branch: 

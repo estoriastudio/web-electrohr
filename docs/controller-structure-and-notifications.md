@@ -118,6 +118,38 @@ vendor/bin/phpunit tests/Feature/PurchaseOrderBuyerTest.php
 - El modal descarga el ZIP mediante una solicitud asíncrona con indicador de carga y bloqueo de envíos duplicados. Incluye los PDFs disponibles y reporta las facturas sin PDF registrado o con un archivo inexistente.
 - El reporte de faltantes se consulta una sola vez desde la misma sesión, mediante el UUID de la exportación, y muestra OC, factura, motivo y enlace al detalle en un modal con scroll interno. El resultado se abre al terminar y puede volver a consultarse desde el botón de resultado de exportación. Si todos los PDFs faltan, se devuelve el reporte sin generar un ZIP vacío.
 
+### PayrollPeriodController: prenómina fiscal (HR-043)
+
+CSV neutro, no específico de NOI ni CONTPAQi. Se exporta una fila por persona de un periodo cerrado, autorizado o pagado. Los importes provienen de las filas congeladas de sus Proyectos; el sueldo base se toma del Proyecto principal si existe.
+
+| Columna | Contenido |
+| --- | --- |
+| Periodo | Fecha inicial (`AAAA-MM-DD`). |
+| NSS | Número de seguridad social del perfil. |
+| CURP | CURP del perfil. |
+| Nombre | Nombre en la nómina cerrada. |
+| Cargo | Cargo en la nómina cerrada, si se registró. |
+| Sueldo base | Sueldo semanal de referencia. |
+| Percepción días | Importe de los días pagados. |
+| HE | Importe de las horas extra. |
+| Incentivo | Importe del incentivo. |
+| Reembolsos | Importe de los reembolsos. |
+| Concepto reembolso | Conceptos registrados de reembolso. |
+| Devolución de caja | Importe devuelto de la caja de ahorro. |
+| Ajustes | Importe neto de los ajustes. |
+| Concepto ajustes | Conceptos de ajuste. |
+| Préstamo | Abonos descontados, no préstamos nuevos. |
+| Material | Deducción por material. |
+| Pensión | Deducción por pensión. |
+| Infonavit | Deducción por Infonavit. |
+| Caja de ahorro | Aportación descontada. |
+| Otras deducciones | Importe de las demás deducciones. |
+| Concepto otras deducciones | Conceptos registrados para esas deducciones. |
+| Propuesto | Salario propuesto. |
+| Diferencia | Final menos propuesto. |
+| Final | Salario final. |
+| Proyectos | Nombres de los Proyectos incluidos. |
+
 ### UserController
 
 - **No** inyecta `NotificationService` (operación interna de administración).

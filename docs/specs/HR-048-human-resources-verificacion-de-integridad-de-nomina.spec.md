@@ -5,7 +5,7 @@ location: page
 title: Verificación de integridad de nómina
 module: Recursos Humanos
 module_key: human_resources
-status: aprobado
+status: implementado
 author: Jorge Peña
 reviewers: []
 branch: 

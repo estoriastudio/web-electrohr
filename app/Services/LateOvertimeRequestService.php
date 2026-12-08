@@ -92,6 +92,7 @@ class LateOvertimeRequestService
                     'source' => WorkerOvertime::SOURCE_LATE, 'captured_by_user_id' => $actor->id, 'captured_at' => now(),
                     'change_reason' => "Solicitada por {$late->requestedBy->name}: {$late->reason}. Aprobó RH".($note ? ": {$note}" : '.'),
                 ])->save();
+                app(PayrollAdjustmentService::class)->autoAdjust($worker->id, $date, $date, $note ?? $late->reason, $actor);
                 $message = "HE fuera de plazo de {$label}: Pendiente → Aprobada; horas {$this->hours($before)} → {$this->hours((float) $late->hours)} h · Motivo: {$late->reason}"
                     .($note ? " · Resolución RH: {$note}" : '');
             } elseif ($action === 'rejected' && $note !== null) {

@@ -4,7 +4,7 @@ type: ext-fields
 title: Pago anticipado: pagar hasta un día del periodo
 module: Recursos Humanos
 module_key: human_resources
-status: aprobado
+status: implementado
 author: Jorge Peña
 reviewers: []
 branch: 

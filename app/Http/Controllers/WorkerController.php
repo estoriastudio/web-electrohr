@@ -6,7 +6,9 @@ use App\Exports\WorkerExport;
 use App\Imports\WorkerPayrollImport;
 use App\Imports\WorkerTerminationImport;
 use App\Models\PositionCategory;
+use App\Models\PayrollEntry;
 use App\Models\PayrollPeriod;
+use App\Models\Payee;
 use App\Models\User;
 use App\Models\Worker;
 use App\Services\AccessMatrix;
@@ -18,6 +20,7 @@ use App\Services\WorkerTerminationService;
 use App\Services\RestRequestService;
 use App\Services\WorkerDocumentPdfService;
 use App\Services\WorkerVacationService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -239,7 +242,7 @@ class WorkerController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $worker = Worker::create($this->validatedData($request));
+        $worker = \App\Models\WorkerSalary::saveWorker(new Worker($this->validatedData($request)));
         $this->syncProfilePhoto($request, $worker);
 
         $this->notify($worker, 'create', "creó al trabajador {$worker->first_name} {$worker->last_name}.");
@@ -357,6 +360,10 @@ class WorkerController extends Controller
         $canManageWorker = $this->canManageWorkers();
         $canManageTerminations = Auth::user()->can('hr_terminations.create');
         $canCancelTermination = $canManageTerminations && $terminations->canCancelTermination($worker);
+        $canViewAmounts = Auth::user()->can('hr_amounts.view');
+        $canChangePayoutMethod = $canViewAmounts && Auth::user()->can('hr_loans.update');
+        $can_view_loans = $canViewAmounts && Auth::user()->can('hr_loans.view');
+        $can_create_loan = $can_view_loans && Auth::user()->can('hr_loans.create') && $worker->status === 'active';
         $relations = [
             'positionCategory',
             'fieldProjectWork',
@@ -373,7 +380,39 @@ class WorkerController extends Controller
             'vacations' => fn ($query) => $query->orderByDesc('start_date'),
         ];
 
+        if ($canViewAmounts) {
+            $relations[] = 'payoutMethods.payee';
+            $relations[] = 'payoutMethods.payeeWorker';
+            $relations[] = 'payoutMethods.setBy';
+            $relations[] = 'latestPayoutMethod.payee';
+            $relations[] = 'latestPayoutMethod.payeeWorker';
+        }
+
+        if ($can_view_loans) {
+            $relations['loans'] = fn ($query) => $query->withBalance()->latest('id');
+            $relations['standingDeductions'] = fn ($query) => $query->with('createdBy')->latest('id');
+        }
+
         $worker->load($relations);
+        $deduction_period = today()->startOfWeek(Carbon::FRIDAY);
+        $current_deductions = $can_view_loans
+            ? $worker->standingDeductions()->forPeriod($deduction_period)->get()->keyBy('type')
+            : collect();
+        $activePayees = ($canChangePayoutMethod || $can_create_loan)
+            ? Payee::query()->where('is_active', true)->orderBy('name')->get()
+            : collect();
+        $loan_workers = $can_create_loan
+            ? Worker::query()->where('status', 'active')->orderBy('last_name')->orderBy('first_name')->get(['id', 'first_name', 'last_name'])
+            : collect();
+        $workersWithAccounts = $canChangePayoutMethod
+            ? Worker::query()
+                ->where('status', 'active')
+                ->whereNotNull('employee_code')
+                ->where('employee_code', '<>', '')
+                ->orderBy('last_name')
+                ->orderBy('first_name')
+                ->get(['id', 'first_name', 'last_name', 'nickname', 'employee_code'])
+            : collect();
         $can_report_release = Auth::user()->can('hr_release_requests.create')
             && $worker->status !== 'terminated'
             && in_array($worker->currentAssignment?->project_work_id, Auth::user()->assignedProjectWorkIds(), true);
@@ -386,17 +425,44 @@ class WorkerController extends Controller
         $vacation_days = Auth::user()->canAny(['hr_vacations.view', 'hr_vacations.create'])
             ? $vacations->daysInYear($worker)
             : null;
+        $receipt_periods = $canViewAmounts ? PayrollPeriod::query()->whereIn('status', ['authorized', 'paid'])
+            ->whereIn('id', PayrollEntry::query()->join('payroll_projects', 'payroll_projects.id', '=', 'payroll_entries.payroll_project_id')
+                ->where('payroll_entries.worker_id', $worker->id)->whereNotNull('payroll_entries.frozen_row')
+                ->where('payroll_projects.status', 'closed')->select('payroll_projects.payroll_period_id'))
+            ->orderByDesc('start_date')->get(['id', 'start_date', 'end_date']) : collect();
 
         return view('human_resources.workers.show', compact(
             'worker',
             'canManageWorker',
             'canManageTerminations',
             'canCancelTermination',
+            'canViewAmounts',
+            'canChangePayoutMethod',
+            'can_view_loans',
+            'current_deductions',
+            'can_create_loan',
+            'loan_workers',
+            'activePayees',
+            'workersWithAccounts',
             'can_report_release',
             'can_propose_rest',
             'last_rest',
             'vacation_days',
+            'receipt_periods',
         ));
+    }
+
+    public function payrollReceipt(Worker $worker, PayrollPeriod $payrollPeriod): Response
+    {
+        $this->authorizeAccess($worker, 'hr_workers');
+        abort_unless(Auth::user()->can('hr_amounts.view') && in_array($payrollPeriod->status, ['authorized', 'paid'], true), 404);
+        $entries = PayrollEntry::query()->where('worker_id', $worker->id)->whereNotNull('frozen_row')
+            ->whereHas('payrollProject', fn ($query) => $query->where('payroll_period_id', $payrollPeriod->id)->where('status', 'closed'))
+            ->with('payrollProject.project')->orderBy('id')->get();
+        abort_if($entries->isEmpty(), 404);
+
+        return Pdf::loadView('human_resources.workers.payroll-receipt', ['period' => $payrollPeriod, 'entries' => $entries])
+            ->download("recibo-{$worker->id}-{$payrollPeriod->start_date->toDateString()}.pdf");
     }
 
     public function edit(Worker $worker): View
@@ -411,7 +477,7 @@ class WorkerController extends Controller
 
     public function update(Request $request, Worker $worker): RedirectResponse
     {
-        $worker->update($this->validatedData($request, $worker));
+        \App\Models\WorkerSalary::saveWorker($worker->fill($this->validatedData($request, $worker)));
         $this->syncProfilePhoto($request, $worker);
 
         $this->notify($worker, 'update', "actualizó la información del trabajador {$worker->first_name} {$worker->last_name}.");

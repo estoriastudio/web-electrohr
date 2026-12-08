@@ -4,7 +4,7 @@ type: ext-subresource
 title: Ajustes de nómina por cambios en periodos cerrados
 module: Recursos Humanos
 module_key: human_resources
-status: aprobado
+status: implementado
 author: Jorge Peña
 reviewers: []
 branch: 
@@ -83,6 +83,7 @@ auditable: sí · soft_deletes: no
 | `payroll_period_id` | foreignId | no | Periodo donde se aplica (destino). |
 | `worker_id` | foreignId | no |  |
 | `origin_payroll_period_id` | foreignId | no | Periodo que cambió. FK a payroll_periods. |
+| `origin_payroll_project_id` | foreignId | sí | FK a payroll_projects. Obligatoria para ajustes automáticos y sus compensaciones. |
 | `amount` | decimal(10,2) | no | Positivo o negativo. |
 | `concept` | string | no | Ej. "Cambio posterior al cierre (Proyecto 1805)". |
 | `reason` | text | no |  |
@@ -93,6 +94,19 @@ Relaciones:
 - `belongsTo` → PayrollPeriod (`payroll_period_id`)
 - `belongsTo` → Worker (`worker_id`)
 - `belongsTo` → User (`created_by_user_id`)
+- `belongsTo` → PayrollPeriod (`origin_payroll_period_id`)
+- `belongsTo` → PayrollProject (`origin_payroll_project_id`)
+
+Todas las llaves foráneas usan `RESTRICT`.
+
+### PayrollAdjustmentCompensation — tabla `payroll_adjustment_compensations`
+
+| Columna | Tipo | Null | Notas |
+|---|---|---|---|
+| `original_adjustment_id` | foreignId | no | Única; FK `RESTRICT` a payroll_adjustments. |
+| `applied_adjustment_id` | foreignId | sí | Única; FK `RESTRICT` a payroll_adjustments. NULL mientras está pendiente. |
+| `reason` | text | no | Motivo de reapertura. |
+| `created_by_user_id` | foreignId | no | Autor de la reapertura; FK `RESTRICT` a users. |
 
 ## 4. Reglas de negocio
 
@@ -104,6 +118,8 @@ Relaciones:
 - Los ajustes del periodo se suman al salario propuesto en el Proyecto principal (HR-039) y se listan en la fila con su origen.
 - Aviso a RH jefe: "N ajuste(s) automático(s) por cambios en periodos ya cerrados." (últimos 7 días).
 - Los ajustes no se editan ni se borran; uno equivocado se compensa con otro.
+- Si la persona no tiene Proyecto principal en el destino, se usa el Proyecto de origen mientras esté abierto en ese destino; si no se identifica un Proyecto elegible, se omite el automático y se registra en bitácora.
+- Al reabrir un Proyecto se compensa cada ajuste automático que había generado con un nuevo movimiento de signo contrario, sin editarlo ni borrarlo. Se usa el destino original si sigue abierto; si cerró, el primer destino posterior elegible. Si no hay destino, la reapertura continúa y la compensación queda pendiente en un registro separado. RH jefe ve el aviso; la compensación no suma a nómina hasta asignarse una sola vez al preparar un periodo elegible.
 
 ## 5. Validaciones
 
@@ -139,8 +155,8 @@ Aplica la lista `oos` de `docs/specs/_project.json`.
 
 - [ ] La migración de `payroll_adjustments` tiene `foreignId` hacia `payroll_period` con `constrained()`.
 - [ ] `PayrollPeriod` declara `hasMany(PayrollAdjustment)` y `PayrollAdjustment` declara `belongsTo(PayrollPeriod)`.
-- [ ] Rutas anidadas shallow: index/store bajo el padre; show/edit/update/destroy por ID del hijo.
-- [ ] El hijo se muestra como sección/tabla dentro de show del padre.
+- [ ] Existe solo el POST anidado para registrar ajustes manuales, según la sección 6.
+- [ ] Los ajustes se muestran en Nómina de RH jefe y en la autorización de Dirección, sin crear un show de periodos.
 - [ ] Operaciones disponibles sobre el hijo: create.
 - [ ] Las mutaciones del hijo registran NotificationService con `type` = PayrollAdjustment.
 - [ ] Permanece igual: Lo congelado de un Proyecto cerrado no cambia (D6-29: el periodo 04–10/09 no cambia).

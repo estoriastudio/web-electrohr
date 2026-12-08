@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class SavingsMovement extends Model
 {
@@ -14,6 +16,7 @@ class SavingsMovement extends Model
         'type',
         'amount',
         'payout_reason',
+        'reason',
         'reverses_movement_id',
         'user_id',
     ];
@@ -41,5 +44,15 @@ class SavingsMovement extends Model
     public function reversesMovement(): BelongsTo
     {
         return $this->belongsTo(self::class, 'reverses_movement_id');
+    }
+
+    public function reversal(): HasOne
+    {
+        return $this->hasOne(self::class, 'reverses_movement_id');
+    }
+
+    public function scopeEffective(Builder $query): Builder
+    {
+        return $query->whereIn('type', ['opening', 'contribution', 'payout'])->whereDoesntHave('reversal');
     }
 }

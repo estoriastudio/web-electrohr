@@ -78,7 +78,6 @@ class WorkerTerminationService
 
             $this->cancelRestRequestsAfter($worker, $terminationDate);
             $this->cancelVacationsAfter($worker, $terminationDate);
-            $this->savings->recordTerminationPayout($worker, $terminationDate, Auth::id() ?? ($data['user_id'] ?? null));
             $worker->update(['status' => 'terminated']);
             $this->markReleaseRequestsMoved($worker);
 
@@ -121,6 +120,7 @@ class WorkerTerminationService
             }
 
             $termination->update([
+                'cancelled_at' => now(),
                 'notes' => trim(implode("\n", array_filter([
                     $termination->notes,
                     'Cancelación de baja: '.$reason,

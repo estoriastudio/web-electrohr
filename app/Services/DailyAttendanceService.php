@@ -67,7 +67,14 @@ class DailyAttendanceService
 
     public function incentiveDay(string $date): bool
     {
-        return Carbon::parse($date)->isThursday();
+        return $this->isLastPaidDate($date, $this->period($date));
+    }
+
+    private function isLastPaidDate(string $date, ?PayrollPeriod $period): bool
+    {
+        return $period?->early_cutoff_date !== null
+            ? $period->early_cutoff_date->isSameDay($date)
+            : Carbon::parse($date)->isThursday();
     }
 
     public function releases(ProjectWork $work, string $date): Builder
@@ -239,10 +246,6 @@ class DailyAttendanceService
             foreach ($workers as $worker) {
                 try {
                     $attendance = $this->saveGeneralIncident($worker, $date, $incident, trim((string) $reason), $actor);
-                    if ($attendance) {
-                        $applied++;
-                        $firstAttendance ??= $attendance;
-                    }
                 } catch (DomainException $exception) {
                     if (! $bulk) {
                         throw $exception;
@@ -251,6 +254,15 @@ class DailyAttendanceService
                     $message = $exception->getMessage();
                     $skipped[$message] = ($skipped[$message] ?? 0) + 1;
                     $skippedPeople[] = "{$worker->first_name} {$worker->last_name}: {$message}";
+
+                    continue;
+                }
+                if ($attendance) {
+                    $applied++;
+                    $firstAttendance ??= $attendance;
+                    app(PayrollAdjustmentService::class)->autoAdjust(
+                        $worker->id, $date, $date, trim((string) $reason) ?: 'Captura general de RH.', $actor,
+                    );
                 }
             }
 
@@ -438,8 +450,9 @@ class DailyAttendanceService
     {
         abort_unless($actor->can('hr_incentives.view') && $actor->canAny(['hr_incentives.create', 'hr_incentives.update']), 403);
         DB::transaction(function () use ($work, $date, $worker_id, $rate, $actor): void {
+            $period = $this->lockPayrollPeriod($date);
             $this->lockForCapture($work, $date, $actor, [$worker_id]);
-            if (! $this->incentiveDay($date) || $work->is_office || ! in_array($rate, self::RATES, true)) {
+            if (! $this->isLastPaidDate($date, $period) || $work->is_office || ! in_array($rate, self::RATES, true)) {
                 throw new DomainException('El incentivo solo se captura en el último día del periodo y fuera de Oficina.');
             }
             $this->roster($work, $date)->whereKey($worker_id)->firstOrFail();
@@ -506,7 +519,7 @@ class DailyAttendanceService
                         : "{$work->name}: día sin liberar.";
                 }
                 if ($incentive_day && ! $work->is_office) {
-                    $notices[] = "{$work->name}: hoy es jueves, define el incentivo semanal de cada trabajador.";
+                    $notices[] = "{$work->name}: hoy es el último día pagado, define el incentivo semanal de cada trabajador.";
                 }
             }
         }
@@ -523,6 +536,16 @@ class DailyAttendanceService
         }
 
         return $notices;
+    }
+
+    private function lockPayrollPeriod(string $date): ?PayrollPeriod
+    {
+        return PayrollPeriod::query()
+            ->whereDate('start_date', '<=', $date)
+            ->whereDate('end_date', '>=', $date)
+            ->latest('start_date')
+            ->lockForUpdate()
+            ->first();
     }
 
     public function isPending(Worker $worker, ProjectWork $work, string $date): bool
@@ -547,6 +570,7 @@ class DailyAttendanceService
     public function release(ProjectWork $work, string $date, User $actor): void
     {
         DB::transaction(function () use ($work, $date, $actor): void {
+            $period = $this->lockPayrollPeriod($date);
             $this->lockForCapture($work, $date, $actor);
             $workers = $this->rosterWithDay($work, $date)->get();
             $pending = $workers->filter(fn (Worker $worker) => $this->isPending($worker, $work, $date))->count();
@@ -554,7 +578,7 @@ class DailyAttendanceService
                 throw new DomainException("{$pending} trabajador(es) siguen en Pendiente.");
             }
 
-            if ($this->incentiveDay($date)) {
+            if ($this->isLastPaidDate($date, $period)) {
                 if ($work->is_office) {
                     foreach ($workers as $worker) {
                         $this->persistRate($date, $worker->id, 'NA', $work, $actor);
@@ -563,7 +587,7 @@ class DailyAttendanceService
                     $rates = $this->rates($date, $workers->modelKeys())->whereIn('rate_type', self::RATES)->distinct()->count('worker_id');
                     $missing = $workers->count() - $rates;
                     if ($missing) {
-                        throw new DomainException("Es jueves: {$missing} trabajador(es) sin incentivo A, B, C, D o N/A.");
+                        throw new DomainException("Es el último día pagado: {$missing} trabajador(es) sin incentivo A, B, C, D o N/A.");
                     }
                 }
             }
@@ -646,6 +670,7 @@ class DailyAttendanceService
         $action = $incentive ? 'update' : 'create';
         $incentive ??= new Incentive(['worker_id' => $worker_id, 'incentive_date' => $date, 'category' => 'incentive', 'status' => 'active']);
         $incentive->rate_type = $rate;
+        $incentive->project_work_id = $work->id;
         if ($incentive->isDirty()) {
             $incentive->save();
             $this->audit($incentive, $actor, $action, "registró el incentivo semanal de un trabajador de {$work->name} del {$date}.");

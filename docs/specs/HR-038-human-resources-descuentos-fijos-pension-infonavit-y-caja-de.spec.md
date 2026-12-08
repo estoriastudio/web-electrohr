@@ -5,7 +5,7 @@ variant: crud
 title: Descuentos fijos (pensión, Infonavit) y caja de ahorro
 module: Recursos Humanos
 module_key: human_resources
-status: aprobado
+status: implementado
 author: Jorge Peña
 reviewers: []
 branch: 

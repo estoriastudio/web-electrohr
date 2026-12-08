@@ -5,7 +5,7 @@ location: page
 title: Costos de mano de obra por Gerente, Proyecto y Obra
 module: Recursos Humanos
 module_key: human_resources
-status: aprobado
+status: implementado
 author: Jorge Peña
 reviewers: []
 branch: 

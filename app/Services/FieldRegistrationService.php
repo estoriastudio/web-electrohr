@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Worker;
 use App\Models\WorkerAssignment;
 use App\Models\WorkerGroup;
+use App\Models\WorkerSalary;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 use DomainException;
@@ -46,7 +47,7 @@ class FieldRegistrationService
                 throw new DomainException('La cuadrilla seleccionada no pertenece a esta Obra.');
             }
 
-            $worker = Worker::create([
+            $worker = \App\Models\WorkerSalary::saveWorker(new Worker([
                 'first_name' => trim($data['first_name']),
                 'last_name' => trim($data['last_name']),
                 'nickname' => trim($data['nickname']),
@@ -62,7 +63,7 @@ class FieldRegistrationService
                 'field_project_work_id' => $work->id,
                 'field_start_date' => $data['field_start_date'],
                 'agreed_weekly_salary' => $data['agreed_weekly_salary'],
-            ]);
+            ]));
 
             if ($groupId) {
                 DB::table('worker_group_members')->insert([
@@ -119,8 +120,21 @@ class FieldRegistrationService
                 $updates['employee_code'] = $data['employee_code'] ?? null;
                 $updates['weekly_salary'] = $data['weekly_salary'];
             }
-            $worker->update($updates);
+            WorkerSalary::saveWorker($worker->fill($updates));
             $assignment->update(['is_provisional' => false]);
+            if (isset($updates['weekly_salary']) && $worker->agreed_weekly_salary !== null
+                && (float) $worker->weekly_salary !== (float) $worker->agreed_weekly_salary) {
+                $start = $worker->field_start_date->toDateString();
+                $first_period = $worker->field_start_date->copy()->startOfWeek(Carbon::FRIDAY)->toDateString();
+                $next_period = today()->startOfWeek(Carbon::FRIDAY)->addWeek()->toDateString();
+                $worker->salaries()->whereBetween('effective_period_start', [$first_period, $next_period])
+                    ->where('weekly_salary', $worker->agreed_weekly_salary)
+                    ->update(['weekly_salary' => $worker->weekly_salary]);
+                $worker->salaries()->updateOrCreate(['effective_period_start' => $first_period], ['weekly_salary' => $worker->weekly_salary]);
+                app(PayrollAdjustmentService::class)->autoAdjust(
+                    $worker->id, $start, today()->toDateString(), 'Diferencia entre el sueldo oficial y el acordado al activar el alta en obra.', $actor,
+                );
+            }
 
             $this->notification->send([
                 'type' => 'Worker',

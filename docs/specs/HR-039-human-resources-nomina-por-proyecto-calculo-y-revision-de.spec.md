@@ -5,7 +5,7 @@ variant: workflow
 title: Nómina por Proyecto: cálculo y revisión de incidencias del Revisor
 module: Recursos Humanos
 module_key: human_resources
-status: aprobado
+status: implementado
 author: Jorge Peña
 reviewers: []
 branch: 
@@ -115,6 +115,20 @@ Relaciones:
 - `belongsTo` → PayrollPeriod (`payroll_period_id`)
 - `belongsTo` → Worker (`worker_id`)
 
+### WorkerSalary — tabla `worker_salaries`
+
+auditable: no · soft_deletes: no
+
+| Columna | Tipo | Null | Notas |
+|---|---|---|---|
+| `worker_id` | foreignId | no | FK a workers; único junto con `effective_period_start`. |
+| `effective_period_start` | date | no | Viernes a partir del cual aplica el sueldo. |
+| `weekly_salary` | decimal(10,2) | no | Sueldo semanal en pesos. |
+
+Relación: `belongsTo` → Worker (`worker_id`).
+
+Todas las claves foráneas nuevas de los cuatro modelos usan `RESTRICT`. Se retira el archivo vacío duplicado `2026_12_02_214741_create_payroll_entries_table.php`; se conservan las migraciones originales no vacías y se completan sus tablas en una migración nueva.
+
 ## 3. Rutas
 
 - **Prefijo:** `/human_resources/payroll-projects`
@@ -145,12 +159,14 @@ Carpeta: `resources/views/human_resources/payroll-projects` · layout: `layouts.
 - Contexto adicional obligatorio: leer docs/rh-v6-plan-de-specs.md (glosario prototipo → ERP y orden de los specs RH v6), docs/roles-permissions-matrix.md y database/data/access_matrix.php, y los specs HR-016, HR-018, HR-019, HR-023, HR-024, HR-025, HR-026, HR-027, HR-028, HR-036, HR-037 y HR-038. La referencia funcional es el prototipo RH v6 (js/rules.js); cada regla cita la función que la describe.
 - Periodo = viernes a jueves (como hoy en PayrollPeriod). La fila de payroll_periods y las de payroll_projects se crean solas la primera vez que se consultan (ya no se crean a mano; HR-049 retiró la creación manual). La pantalla "Revisión de incidencias" sustituye a `payroll-periods.index`: se retiran esa ruta, `PayrollPeriodController::index` y la vista `human_resources/payroll-periods/index.blade.php`, y su entrada del menú apunta a `human_resources.payroll-projects.index`. Las acciones que quedan (`authorize`, `mark-paid`) redirigen ahí hasta que HR-043 las lleve a su pantalla de autorización.
 - Festivos: lista de referencia `holidays` (fecha → nombre) en config/payroll.php, con los días de descanso obligatorio del año, igual que la lista fija del prototipo (seed-common.js HOLIDAYS). En la revisión del Revisor y en la Nómina de RH jefe el encabezado de ese día muestra ★ con el nombre. No cambia el valor del día ni bloquea nada; si aplica un pago extra, RH jefe lo pone (prototipo: "the pay is set by RH jefe").
-- Personas de un Proyecto en un periodo: con algún registro no anulado en Obras del Proyecto en los días del periodo, o con asignación al Proyecto que toca el periodo, o con un ajuste dirigido a ese periodo cuyo Proyecto principal es este (prototipo: `projectWorkers`). Las fusionadas no cuentan.
+- Personas de un Proyecto en un periodo: con algún registro no anulado en Obras del Proyecto en los días del periodo, o con asignación al Proyecto que toca el periodo (prototipo: `projectWorkers`). Las fusionadas no cuentan. HR-042 conecta los importes de ajuste y las filas que solo existen por un ajuste; HR-039 no crea la tabla de ajustes.
 - Proyecto principal de una persona en un periodo: el del último día pagado con incidencia; si no hay, el de su asignación al final del periodo. Descuentos, reembolsos, ajustes, préstamo y caja se aplican solo ahí (prototipo: `principalProject`).
 - Valor de un día (prototipo: `dayValue`): diario = sueldo semanal ÷ 7 (sueldo vigente el primer día del periodo; un cambio de sueldo aplica desde el periodo siguiente). Falta = 0. Asistencia en domingo = semanal ÷ divisor + bono (HR-018, default ÷ 6 + $50). Libranza A/B/C = diario × su porcentaje (si está "por definir", 100 % con la nota "% por definir"). Los demás pagan el diario. Descanso, Vacaciones y Libranza pueden tener otro importe que escribe RH jefe (day_amounts).
 - Días de la fila: un día con registro en otro Proyecto se muestra con el nombre de la Obra y vale 0 aquí; un día asignado sin captura es "Sin captura" (vale 0 y cuenta como faltante); días de vacaciones aprobadas, descanso aprobado o descanso rechazado cuentan aunque nadie los haya capturado (HR-024).
-- Horas extra (prototipo: `computeRow`): registradas = HE del Proyecto en días pagados; aprobadas = overtime_approved_hours (o registradas − fuera de plazo) + fuera de plazo; valor sugerido de la hora = semanal ÷ 7 ÷ 8 × 2 (RH jefe puede cambiarlo); importe = aprobadas × valor.
+- Historial de sueldo: al arrancar se registra el valor actual de `workers.weekly_salary` con vigencia desde el viernes del periodo de arranque. No se crean valores para semanas anteriores ni se usa el sueldo actual como sustituto histórico. Las altas registran su primer sueldo desde el periodo de registro. Los cambios posteriores, incluidos los del perfil, importación y activación de altas en Obra, guardan el monto para el viernes siguiente; si se cambia varias veces antes de esa vigencia, prevalece el último valor. `workers.weekly_salary` conserva su uso como último valor capturado; nómina usa la última vigencia que no supere el inicio del periodo.
+- Horas extra (prototipo: `computeRow`): registradas = HE del Proyecto en días pagados, incluidas las tardías aprobadas. El Revisor solo edita las ordinarias, con tope de registradas menos tardías. Aprobadas = overtime_approved_hours (o registradas − fuera de plazo) + fuera de plazo, sumadas una sola vez; valor sugerido de la hora = semanal ÷ 7 ÷ 8 × 2 (RH jefe puede cambiarlo); importe = aprobadas × valor.
 - Incentivo (V6.3): letra propuesta en obra si su Obra es de este Proyecto; el Revisor puede cambiarla; si hay HE aprobadas la letra queda N/A. Importe = diario × días efectivamente trabajados (Asistencia, Descanso trabajado, Vacaciones trabajadas) × % de la letra (A 33, B 18, C 11, D 5, N/A 0).
+- La captura guarda la Obra que propuso el incentivo en `incentives.project_work_id` (FK nullable a `project_works`, `RESTRICT`). Para propuestas previas sin Obra, se atribuye solo cuando la incidencia y la asignación del día coinciden en una Obra sin apoyo; en otro caso, la letra queda a criterio del Revisor.
 - Salario propuesto = días + HE + incentivo + ajustes + reembolso + devolución de caja − material − pensión − Infonavit − otros − abono de préstamo − aportación a caja. Préstamo y caja automáticos nunca dejan el pago en negativo (el abono se reduce y se anota "el resto se recorre"). Salario final = el que escribe RH jefe o el propuesto; diferencia = final − propuesto.
 - Fila incompleta (impide cerrar): "Descuento sin concepto", "Reembolso o extra sin descripción", "Falta motivo de la diferencia del salario final" (diferencia de más de $50). Un salario final negativo se anota.
 - Revisar Proyecto (prototipo: `projectStatus`, `reviewProject`, D6-26): solo cuando el periodo terminó (a partir de la hora límite de HE del día siguiente al último día pagado: "El periodo aún no cierra: las HE del dd/mm se reciben hasta el dd/mm a las 10:00.") y todas las Obras del Proyecto con gente están revisadas ("Hay Obras pendientes de revisión."). Guarda review_snapshot, reviewed_* y status reviewed.
@@ -162,7 +178,7 @@ Carpeta: `resources/views/human_resources/payroll-projects` · layout: `layouts.
 
 | Campo | Regla |
 |---|---|
-| `overtime_approved_hours` | nullable\|numeric\|min:0\|max:(registradas + fuera de plazo) |
+| `overtime_approved_hours` | nullable\|numeric\|min:0\|max:(registradas − fuera de plazo) |
 | `incentive_letter` | nullable\|in:A,B,C,D,NA |
 
 ## 8. Excepciones a los docs
@@ -203,16 +219,16 @@ Aplica la lista `oos` de `docs/specs/_project.json`.
 - [ ] `PayrollProject` declara `$fillable`, `$casts` y las relaciones belongsTo(PayrollPeriod), belongsTo(Project), hasMany(PayrollEntry).
 - [ ] `PayrollEntry` declara `$fillable`, `$casts` y las relaciones belongsTo(PayrollProject), belongsTo(Worker).
 - [ ] `PayrollWorkerDeduction` declara `$fillable`, `$casts` y las relaciones belongsTo(PayrollPeriod), belongsTo(Worker).
-- [ ] `Route::resource('human_resources.payroll-projects', PayrollProjectController::class)` bajo middleware `auth + permission:hr_payroll_review.{view|update|authorize} (Revisor) · hr_payroll.view (RH, DIR)`; `create()` redirige a `human_resources.payroll-projects.index`.
+- [ ] `WorkerSalary` conserva el sueldo vigente por viernes. Verificar altas, cambios desde el viernes siguiente, prevalencia del último cambio con igual vigencia y ausencia de sueldos anteriores al arranque.
+- [ ] Las rutas `human_resources.payroll-projects.*` respetan `auth + permission:hr_payroll_review.{view|update|authorize}` (Revisor) y `hr_payroll.view` (consulta RH, DIR); no exponen creación ni borrado manual.
 - [ ] `PayrollEntry` se crea y edita desde la pantalla de `PayrollProject`; no tiene controller ni rutas propios.
-- [ ] `PayrollWorkerDeduction` se crea y edita desde la pantalla de `PayrollProject`; no tiene controller ni rutas propios.
+- [ ] `PayrollWorkerDeduction` queda disponible para HR-040; HR-039 no expone acciones para editar montos.
 - [ ] Existe `resources/views/human_resources/payroll-projects/index.blade.php` que extiende `layouts.app` y monta un componente Livewire según docs/livewire-conventions.md.
 - [ ] Existe `resources/views/human_resources/payroll-projects/show.blade.php` que extiende `layouts.app`.
 - [ ] El módulo tiene su entrada en el menú de navegación (parcial de `resources/views/layouts/`) apuntando a `human_resources.payroll-projects.index`.
 - [ ] El index pagina con `paginate(25)`; búsqueda/filtros: Periodo, Proyecto, Obra, cuadrilla y nombre.
-- [ ] Los errores de validación se muestran en el formulario y el modal de creación se reabre si hay errores.
-- [ ] Eliminar pide confirmación previa.
-- [ ] store/update/destroy de PayrollProject registran NotificationService con `type` = nombre del modelo (también desde componentes Livewire).
+- [ ] Los errores de validación se muestran en la revisión y las HE tardías aprobadas se incluyen una sola vez.
+- [ ] Las transiciones de revisión registran NotificationService con `type` = `PayrollProject`.
 - [ ] Los mensajes flash usan las llaves success / error / info.
 - [ ] El estatus solo cambia por las transiciones declaradas en la tabla de estatus; una transición no permitida regresa con flash `error`.
 - [ ] No se modificó ningún archivo protegido del perfil del proyecto.

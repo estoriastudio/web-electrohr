@@ -5,7 +5,7 @@ location: page
 title: Por persona: nómina de un periodo persona por persona
 module: Recursos Humanos
 module_key: human_resources
-status: aprobado
+status: implementado
 author: Jorge Peña
 reviewers: []
 branch: 

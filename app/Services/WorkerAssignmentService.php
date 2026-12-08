@@ -221,7 +221,11 @@ class WorkerAssignmentService
                 $reason,
                 'anuló la asignación de',
             );
-        });
+            app(PayrollAdjustmentService::class)->autoAdjust(
+                $worker->id, $assignment->start_date->toDateString(),
+                $assignment->end_date?->toDateString() ?? today()->toDateString(), $reason, $actor,
+            );
+        }, 3);
     }
 
     public function addToOffice(Worker $worker, User $actor): WorkerAssignment

@@ -4,7 +4,7 @@ type: ext-action
 title: Nómina de RH jefe: montos, descuentos, salario final y cierre del Proyecto
 module: Recursos Humanos
 module_key: human_resources
-status: aprobado
+status: implementado
 author: Jorge Peña
 reviewers: []
 branch: 

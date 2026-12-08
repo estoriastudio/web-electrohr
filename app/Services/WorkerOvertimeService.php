@@ -170,6 +170,7 @@ class WorkerOvertimeService
                 ->where('from_project_work_id', $work->id)->value('to_project_work_id');
 
             $this->persist($entry, $work, $date, $worker_id, $hours, $charge, $support, $actor, WorkerOvertime::SOURCE_HR, $data['change_reason']);
+            app(PayrollAdjustmentService::class)->autoAdjust($worker_id, $date, $date, $data['change_reason'], $actor);
         }, 3);
     }
 

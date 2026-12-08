@@ -110,7 +110,7 @@ class WorkerPayrollImport implements ToCollection
                 'status' => 'active',
             ]);
 
-            $worker->save();
+            \App\Models\WorkerSalary::saveWorker($worker);
 
             $this->assignGroup(
                 $worker,
