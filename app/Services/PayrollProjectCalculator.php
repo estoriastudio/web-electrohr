@@ -318,6 +318,7 @@ class PayrollProjectCalculator
             }
             $rows = $this->reviewData($locked, include_amounts: true)['rows']->keyBy('worker_id');
             $final_workers = [];
+            $cleared_final_workers = [];
             foreach ($changes as $worker_id => $values) {
                 $row = $rows->get((int) $worker_id);
                 if (! $row) {
@@ -352,6 +353,9 @@ class PayrollProjectCalculator
                     if (array_key_exists('final_amount', $entry_values) || array_key_exists('final_reason', $entry_values)) {
                         $final_workers[] = (int) $worker_id;
                     }
+                    if (array_key_exists('final_amount', $entry_values) && $entry_values['final_amount'] === null) {
+                        $cleared_final_workers[] = (int) $worker_id;
+                    }
                 }
                 if (! empty($values['deduction'])) {
                     PayrollWorkerDeduction::query()->updateOrCreate(
@@ -367,8 +371,12 @@ class PayrollProjectCalculator
                     $entry = $locked->entries()->where('worker_id', $worker_id)->firstOrFail();
                     $row = $updated->get($worker_id);
                     if ($entry->final_amount === null) {
+                        // Quitar el salario final borra su motivo; capturar solo el motivo lo conserva
+                        // para que el salario pueda escribirse después en otra celda.
                         $entry->final_base = null;
-                        $entry->final_reason = null;
+                        if (in_array((int) $worker_id, $cleared_final_workers, true)) {
+                            $entry->final_reason = null;
+                        }
                     } else {
                         if (abs((int) round(((float) $entry->final_amount - $row['proposed_amount']) * 100)) > 5000
                             && blank($entry->final_reason)) {

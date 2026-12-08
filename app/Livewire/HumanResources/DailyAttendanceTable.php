@@ -426,7 +426,12 @@ class DailyAttendanceTable extends Component
                 ->whereJsonContains('dates', $this->date)->pluck('worker_id')->flip()
             : collect();
 
+        $can_unlock = $work && $valid_date && $this->date < today()->toDateString()
+            && $actor->can('hr_attendances.update') && $actor->can('hr_attendances.authorize')
+            && $attendance->works($actor, 'update')->whereKey($work->id)->exists();
+
         return view('livewire.human-resources.daily-attendance-table', [
+            'can_unlock' => $can_unlock,
             'attendance' => $attendance, 'works' => $works, 'work' => $work, 'workers' => $workers, 'valid_date' => $valid_date,
             'release' => $release, 'unlock' => $unlock, 'editable' => $editable, 'show_rates' => $show_rates,
             'edit_rates' => $editable && $actor->canAny(['hr_incentives.create', 'hr_incentives.update']),
@@ -452,7 +457,8 @@ class DailyAttendanceTable extends Component
             'protected_overtime_workers' => $edit_overtime ? $overtime->protectedWorkers($work, $this->date)
                 ->whereIn('worker_id', $workers->getCollection()->modelKeys())->pluck('worker_id')->flip() : collect(),
             'destinations' => $editor_worker && $this->editor === 'support' ? ProjectWork::query()->where('status', 'active')->whereKeyNot($work->id)->orderBy('name')->get() : collect(),
-            'groups' => $work ? WorkerGroup::query()->where('project_work_id', $work->id)->orderBy('name')->get() : collect(),
+            // Las cuadrillas son globales (HR-020): no dependen de la Obra.
+            'groups' => $work ? WorkerGroup::query()->where('status', 'active')->orderBy('name')->get() : collect(),
             'positions' => PositionCategory::query()->orderBy('name')->get(),
             'incidents' => WorkerAttendance::INCIDENTS,
         ]);

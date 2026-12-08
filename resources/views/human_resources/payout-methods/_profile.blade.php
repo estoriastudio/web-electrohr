@@ -90,7 +90,8 @@
 
 @if($canChangePayoutMethod)
     @include('human_resources.payout-methods._change-modal', ['worker' => $worker])
-    @if($errors->any() && (string) old('worker_id') === (string) $worker->id)
+    @if(($errors->any() && (string) old('worker_id') === (string) $worker->id)
+        || (string) session('open_payout_method') === (string) $worker->id)
         @push('scripts')
             <script>
                 document.addEventListener('DOMContentLoaded', () => {

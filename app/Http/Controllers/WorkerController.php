@@ -315,6 +315,15 @@ class WorkerController extends Controller
             return back()->withInput()->with('error', $exception->getMessage());
         }
 
+        // Sin cuenta ni forma de pago, se pide en el momento (V6.13): abre "Forma de pago" en el perfil.
+        $worker->refresh();
+        if (blank($worker->employee_code) && ! $worker->latestPayoutMethod()->exists()
+            && $request->user()->can('hr_amounts.view') && $request->user()->can('hr_loans.update')) {
+            return redirect()->route('human_resources.workers.show', $worker)
+                ->with('success', 'Alta en obra completada y trabajador activado. No tiene cuenta registrada: elige su forma de pago.')
+                ->with('open_payout_method', $worker->id);
+        }
+
         return redirect()->route('human_resources.worker-assignments.index', ['tab' => 'altas'])
             ->with('success', 'Alta en obra completada y trabajador activado.');
     }
@@ -477,6 +486,16 @@ class WorkerController extends Controller
 
     public function update(Request $request, Worker $worker): RedirectResponse
     {
+        // Un alta en obra con un NSS que ya existe no se guarda: se ofrece fusionar en la bandeja (V6.9).
+        if ($worker->status === 'pre_registered' && $worker->field_registered_at && filled($request->input('nss'))) {
+            $match = $this->nssMatch((string) $request->input('nss'), $worker->id);
+            if ($match) {
+                return redirect()->route('human_resources.worker-assignments.index', ['tab' => 'altas'])
+                    ->with('error', "No se guardaron los cambios: el NSS {$request->input('nss')} ya pertenece a {$match->first_name} {$match->last_name}. Si es la misma persona, fusiona los registros; si no, corrige el NSS.")
+                    ->with('field_registration_nss_match', [$worker->id => $match->id]);
+            }
+        }
+
         \App\Models\WorkerSalary::saveWorker($worker->fill($this->validatedData($request, $worker)));
         $this->syncProfilePhoto($request, $worker);
 
@@ -637,6 +656,21 @@ class WorkerController extends Controller
             ->orderBy('first_name');
     }
 
+    /** Busca el NSS sin importar guiones ni espacios, igual que la detección de duplicados del alta en obra. */
+    private function nssMatch(string $nss, ?int $ignoreId = null): ?Worker
+    {
+        $normalized = preg_replace('/[\s-]+/', '', trim($nss)) ?? '';
+        if ($normalized === '') {
+            return null;
+        }
+
+        return Worker::withoutGlobalScope('exclude_merged')->withTrashed()
+            ->when($ignoreId, fn (Builder $query) => $query->whereKeyNot($ignoreId))
+            ->whereRaw("REPLACE(REPLACE(nss, '-', ''), ' ', '') = ?", [$normalized])
+            ->orderByRaw("status = 'merged'")
+            ->first();
+    }
+
     private function safeCsvValue(?string $value): string
     {
         $value ??= '';
@@ -679,7 +713,12 @@ class WorkerController extends Controller
                 'required',
                 'string',
                 'max:50',
-                Rule::unique('workers', 'nss')->ignore($worker?->id),
+                function (string $attribute, mixed $value, \Closure $fail) use ($worker): void {
+                    $match = $this->nssMatch((string) $value, $worker?->id);
+                    if ($match) {
+                        $fail("El NSS ya pertenece a {$match->first_name} {$match->last_name}.");
+                    }
+                },
             ],
             'field_registered_by_user_id' => ['nullable', 'integer', 'exists:users,id'],
             'field_registered_at' => ['nullable', 'date'],

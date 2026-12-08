@@ -43,8 +43,8 @@ class FieldRegistrationService
             }
 
             $groupId = $data['worker_group_id'] ?? null;
-            if ($groupId && ! WorkerGroup::query()->whereKey($groupId)->where('project_work_id', $work->id)->exists()) {
-                throw new DomainException('La cuadrilla seleccionada no pertenece a esta Obra.');
+            if ($groupId && ! WorkerGroup::query()->whereKey($groupId)->where('status', 'active')->exists()) {
+                throw new DomainException('La cuadrilla seleccionada no está activa.');
             }
 
             $worker = \App\Models\WorkerSalary::saveWorker(new Worker([

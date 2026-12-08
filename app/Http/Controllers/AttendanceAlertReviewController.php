@@ -53,7 +53,8 @@ class AttendanceAlertReviewController extends Controller
         $periods = PayrollPeriod::query()->orderByDesc('start_date')->get();
         $period = isset($filters['period'])
             ? $periods->first(fn (PayrollPeriod $item) => $item->start_date->toDateString() === $filters['period'])
-            : $periods->first();
+            // Por defecto, el último periodo terminado (los futuros aún no tienen asistencias que revisar).
+            : ($periods->first(fn (PayrollPeriod $item) => $item->end_date->lt(today())) ?? $periods->first());
 
         if (isset($filters['period']) && ! $period) {
             abort(404);

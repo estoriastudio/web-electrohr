@@ -107,7 +107,7 @@ class AttendanceCorrectionController extends Controller
         }
 
         $corrections->notifyRequesters($applied, $request->user());
-        $redirect = redirect()->route('human_resources.worker-assignments.index', ['tab' => 'corrections'])
+        $redirect = redirect()->route('human_resources.worker-assignments.index', ['tab' => 'conflicts'])
             ->with('success', 'Se resolvieron '.count($applied).' corrección(es).');
         if ($errors !== []) {
             $redirect->with('info', 'No se aplicó a: '.implode(' ', $errors));

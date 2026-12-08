@@ -124,3 +124,23 @@ El reloj del servidor no se puede mover. Hoy es martes 08/12/2026; en el prototi
   - Pago anticipado en 04–10/12.
   - Libranzas en A 100 %, B 50 % y C 0 %.
   - Préstamos, caja de ahorro y bajas de prueba.
+
+## Hallazgos corregidos después del reporte (sin commit)
+
+Se verificaron en Chrome el 08/12/2026, salvo el 4, que se probó con un script que deshace sus cambios.
+
+- **Hallazgo 1, cuadrillas globales:**
+  - El filtro de Asistencias lista todas las cuadrillas activas.
+  - El alta en obra acepta cualquier cuadrilla activa.
+- **Hallazgo 3:** aprobar una corrección vuelve a `tab=conflicts` con el aviso de éxito.
+- **Hallazgo 4, salario final:**
+  - El motivo escrito primero se conserva y el salario se puede capturar después.
+  - Borrar el salario final borra también su motivo.
+- **Hallazgo 6:** Consulta por Obra tiene el botón "Habilitar captura al Supervisor (24 h)", que pide motivo. Mientras la habilitación está vigente, aparece "Retirar habilitación".
+- **Hallazgo 7, NSS:**
+  - La validación ignora guiones y espacios.
+  - Si un alta en obra trae un NSS que ya existe, no se guarda: se regresa a la bandeja de Altas con la opción "Fusionar" para ese trabajador.
+- **Hallazgo 8:** "Completar y activar" sin cuenta lleva al perfil con el diálogo "Forma de pago" abierto.
+- **Hallazgos 10 y 11, periodo por defecto:**
+  - Autorización abre en el periodo terminado más reciente sin autorizar. Hoy es 20/11–26/11, porque 27/11 ya está autorizado.
+  - Controles semanales abre en el último periodo terminado (27/11–03/12).

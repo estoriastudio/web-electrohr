@@ -41,6 +41,21 @@
                         Día sin liberar · Solo consulta.
                     @endif
                 </div>
+                @if($can_unlock)
+                    <div class="mt-2 d-flex flex-wrap align-items-center gap-2">
+                        @if($unlock)
+                            <span class="badge bg-info-subtle text-info">Habilitado al Supervisor hasta {{ $unlock->expires_at->format('d/m/Y H:i') }}</span>
+                            <form method="POST" action="{{ route('human_resources.daily-attendance.unlock.revoke', $unlock) }}" onsubmit="return confirm('¿Retirar la habilitación de captura de esta fecha?')">
+                                @csrf
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">Retirar habilitación</button>
+                            </form>
+                        @else
+                            <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#attendanceUnlockModal">
+                                <i class="ri-lock-unlock-line me-1"></i>Habilitar captura al Supervisor (24 h)
+                            </button>
+                        @endif
+                    </div>
+                @endif
             @endif
             @if($show_overtime)
                 <div class="mt-2 mb-0 alert {{ $edit_overtime ? 'alert-info' : 'alert-secondary' }}" role="status" @if($edit_overtime) wire:poll.visible.30s @endif>
@@ -373,6 +388,29 @@
     @endif
     @if($can_register_field)
         @include('human_resources.daily-attendance._field-registration-modal')
+    @endif
+    @if($can_unlock && ! $unlock)
+        <div class="modal fade" id="attendanceUnlockModal" tabindex="-1" aria-labelledby="attendanceUnlockModalLabel" aria-hidden="true" wire:ignore.self>
+            <div class="modal-dialog">
+                <form method="POST" action="{{ route('human_resources.daily-attendance.unlock', $work) }}" class="modal-content">
+                    @csrf
+                    <input type="hidden" name="date" value="{{ $date }}">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="attendanceUnlockModalLabel">Habilitar captura al Supervisor</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="mb-3">{{ $work->name }} · {{ \Illuminate\Support\Carbon::parse($date)->format('d/m/Y') }}. Vence en 24 horas.</p>
+                        <label class="form-label" for="attendance-unlock-reason">Motivo</label>
+                        <textarea id="attendance-unlock-reason" name="reason" class="form-control" rows="3" maxlength="500" required></textarea>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary">Habilitar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
     @endif
 </div>
 

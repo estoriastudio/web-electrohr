@@ -176,6 +176,13 @@ class WorkerAssignmentController extends Controller
                             }
                         })->orderBy('last_name')->orderBy('first_name')->get()
                         : collect();
+                    $nss_match_id = session('field_registration_nss_match', [])[$worker->id] ?? null;
+                    if ($nss_match_id && ! $matches->contains('id', $nss_match_id)) {
+                        $nss_match = Worker::query()->find($nss_match_id);
+                        if ($nss_match) {
+                            $matches->push($nss_match);
+                        }
+                    }
                     $field_registration_matches[$worker->id] = $matches;
                 }
             }

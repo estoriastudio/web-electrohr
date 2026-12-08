@@ -29,8 +29,11 @@ class PayrollPeriodController extends Controller
         $periods = PayrollPeriod::query()->orderByDesc('start_date')->get([
             'id', 'start_date', 'end_date', 'status', 'authorized_amount', 'dispersion_checksum',
         ]);
+        // Por defecto, el periodo terminado más reciente que falta autorizar; si no hay, el último terminado.
+        $ended = $periods->filter(fn (PayrollPeriod $item) => $item->end_date->lt(today()));
         $selected = isset($filters['period']) ? $periods->find($filters['period'])
-            : ($periods->whereIn('status', ['open', 'closed'])->last() ?? $periods->first());
+            : ($ended->first(fn (PayrollPeriod $item) => in_array($item->status, ['open', 'closed'], true))
+                ?? $ended->first() ?? $periods->first());
         $period = $selected === null ? null : PayrollPeriod::query()->with('authorizedBy')->findOrFail($selected->id);
         $projects = $period ? $this->dispersion->projects($period) : collect();
         $blocked = $period ? $this->dispersion->blocked($period, $projects) : null;
