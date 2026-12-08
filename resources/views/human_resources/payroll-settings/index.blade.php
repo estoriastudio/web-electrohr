@@ -8,7 +8,7 @@
 @endsection
 
 @section('content')
-    @include('partials.flash')
+    @include('human_resources.partials.flash')
 
     <div class="row">
         <div class="col-xl-8">

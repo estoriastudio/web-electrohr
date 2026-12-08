@@ -7,6 +7,6 @@
 @endsection
 
 @section('content')
-    @include('partials.flash')
+    @include('human_resources.partials.flash')
     <livewire:human-resources.payroll-people-report :default-period-id="$period_id" />
 @endsection

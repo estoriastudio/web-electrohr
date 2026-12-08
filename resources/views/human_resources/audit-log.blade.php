@@ -8,7 +8,7 @@
 @endsection
 
 @section('content')
-    @include('partials.flash')
+    @include('human_resources.partials.flash')
 
     <div class="page-title-box">
         <h4 class="mb-0 fw-semibold">Bitácora de RH</h4>

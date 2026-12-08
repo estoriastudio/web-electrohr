@@ -65,7 +65,7 @@ class PayrollPeopleReport extends Component
             $data['workers']->count(),
             25,
             $page,
-            ['path' => request()->url(), 'query' => request()->query(), 'pageName' => $this->getPageName()],
+            ['path' => request()->url(), 'query' => request()->query(), 'pageName' => 'page'],
         );
 
         return view('livewire.human-resources.payroll-people-report', $data);

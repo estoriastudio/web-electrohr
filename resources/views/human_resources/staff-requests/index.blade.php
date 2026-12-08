@@ -9,6 +9,6 @@
 @endsection
 
 @section('content')
-    @include('partials.flash')
+    @include('human_resources.partials.flash')
     <livewire:human-resources.staff-request-workspace />
 @endsection

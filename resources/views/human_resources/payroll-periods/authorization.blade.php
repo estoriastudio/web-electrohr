@@ -6,7 +6,7 @@
 @endsection
 
 @section('content')
-    @include('partials.flash')
+    @include('human_resources.partials.flash')
     @php($money = fn ($cents) => '$'.number_format($cents / 100, 2))
     <div class="card">
         <div class="card-body">

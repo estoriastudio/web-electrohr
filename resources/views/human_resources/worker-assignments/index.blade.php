@@ -448,7 +448,7 @@
     @endif
 
     @if($tab === 'history')
-        @php
+        <?php
             $reassignAction = old('assignment_form') === 'reassign' && old('assignment_id')
                 ? route('human_resources.worker-assignments.reassign', old('assignment_id'))
                 : '';
@@ -456,7 +456,7 @@
                 ? route('human_resources.worker-assignments.void', old('assignment_id'))
                 : '';
             $voidDays = $assignments->firstWhere('id', (int) old('assignment_id'))?->captured_days ?? 0;
-        @endphp
+        ?>
         <div class="modal fade" id="reassignModal" tabindex="-1" aria-labelledby="reassignModalLabel" aria-hidden="true">
             <div class="modal-dialog modal-lg modal-dialog-centered">
                 <form method="POST" action="{{ $reassignAction }}" id="reassignForm" class="modal-content">

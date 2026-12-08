@@ -58,7 +58,7 @@ class ProjectWork extends Model
     public function applyAccessScope(Builder $query, string $scope, User $user): void
     {
         match ($scope) {
-            'assigned_works' => $query->whereIn('project_works.id', $user->assignedProjectWorkIds()),
+            'assigned_works', 'assigned_workers' => $query->whereIn('project_works.id', $user->assignedProjectWorkIds()),
             'assigned_projects' => $query->whereHas('project', fn (Builder $projects) => $projects->assignedTo($user)),
             default => $this->unsupportedAccessScope($scope),
         };
