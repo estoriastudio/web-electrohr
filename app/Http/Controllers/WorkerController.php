@@ -295,8 +295,11 @@ class WorkerController extends Controller
         } catch (DomainException $exception) {
             return back()->withInput()->with('error', $exception->getMessage());
         }
+        $reopened = $attendance->releases($work, today()->toDateString())->exists();
 
-        return back()->with('success', 'Alta en obra registrada. La asignación provisional ya está disponible para captura.');
+        return back()->with('success', $reopened
+            ? 'Alta en obra registrada. El día ya estaba liberado: se reabrió la captura de hoy por 24 horas para capturarla y volver a liberar.'
+            : 'Alta en obra registrada. La asignación provisional ya está disponible para captura.');
     }
 
     public function completeFieldRegistration(Request $request, Worker $worker, FieldRegistrationService $registrations): RedirectResponse

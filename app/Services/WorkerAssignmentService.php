@@ -21,6 +21,9 @@ class WorkerAssignmentService
 {
     private const SOURCES = ['request', 'reassignment', 'retroactive', 'field_registration', 'office'];
 
+    /** Falso mientras RH resuelve el propio aviso de salida: ese flujo registra su resultado. */
+    private bool $sync_releases = true;
+
     public function __construct(
         private readonly NotificationService $notification,
         private readonly DailyAttendanceService $daily_attendance,
@@ -377,6 +380,16 @@ class WorkerAssignmentService
         return $assignment;
     }
 
+    public function withoutReleaseSync(callable $callback): mixed
+    {
+        $this->sync_releases = false;
+        try {
+            return $callback();
+        } finally {
+            $this->sync_releases = true;
+        }
+    }
+
     private function closePrevious(WorkerAssignment $assignment, Carbon $newStartDate, string $reason): void
     {
         $endDate = $newStartDate->copy()->subDay();
@@ -390,6 +403,25 @@ class WorkerAssignmentService
             'end_date' => $endDate,
             'closed_reason' => $reason,
         ]);
+
+        if (! $this->sync_releases) {
+            return;
+        }
+        // Un aviso de salida pendiente de esa asignación queda resuelto: la persona ya se movió por otra vía.
+        $releases = \App\Models\WorkerReleaseRequest::query()->where('worker_assignment_id', $assignment->id)
+            ->where('status', 'pending')->with('worker')->lockForUpdate()->get();
+        foreach ($releases as $release) {
+            $release->update([
+                'status' => 'moved', 'resolution' => "Ya se movió por otra vía ({$reason})",
+                'resolved_by_user_id' => auth()->id(), 'resolved_at' => now(),
+            ]);
+        }
+        foreach ($releases->groupBy('requested_by_user_id') as $requester_id => $group) {
+            $this->notification->sendToRecipients([
+                'type' => 'WorkerReleaseRequest', 'action_by' => auth()->id(), 'model_action' => 'update',
+                'model_id' => $group->first()->id, 'data' => WorkerReleaseRequestService::resultSummary($group),
+            ], [(int) $requester_id]);
+        }
     }
 
     private function assertStartDateAllowed(Worker $worker, int $projectWorkId, Carbon $startDate): void

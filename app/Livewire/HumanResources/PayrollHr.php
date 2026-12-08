@@ -14,6 +14,7 @@ use DomainException;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -82,7 +83,7 @@ class PayrollHr extends Component
         }
 
         $this->resetErrorBag();
-        $this->notifyChange($notification, $project, 'actualizó un dato de nómina.');
+        $this->notifyChange($notification, $project, $this->cellChangeSummary($row, $field, $changes[$worker_id]));
         $this->dispatch('flash', type: 'success', message: 'Se guardó el cambio.');
     }
 
@@ -448,7 +449,8 @@ class PayrollHr extends Component
                 if (($old['incident'] ?? null) !== $day['incident'] || ($old['site_id'] ?? null) !== $day['site_id']) {
                     $changes[] = [
                         'name' => $current['name'], 'date' => $date,
-                        'change' => ($old['incident'] ?? '—').' → '.($day['incident'] ?? '—'),
+                        'change' => (WorkerAttendance::INCIDENTS[$old['incident'] ?? '']['label'] ?? '—')
+                            .' → '.(WorkerAttendance::INCIDENTS[$day['incident'] ?? '']['label'] ?? '—'),
                         'by' => $day['changed_by'] ?? null, 'reason' => $day['reason'] ?? null,
                     ];
                 }
@@ -472,6 +474,38 @@ class PayrollHr extends Component
     {
         return PayrollProject::query()->with(['project', 'payrollPeriod'])
             ->findOrFail($this->payroll_project_id);
+    }
+
+    /** Texto de bitácora para una celda: persona, campo, antes y después (V6.36). */
+    private function cellChangeSummary(array $row, string $field, array $change): string
+    {
+        $labels = [
+            'overtime_rate' => 'Valor HE', 'reimbursement' => 'Reembolso / extra', 'reimbursement_concept' => 'Descripción del reembolso',
+            'material' => 'Desc. material', 'loan' => 'Desc. préstamo', 'alimony' => 'Desc. pensión', 'infonavit' => 'Desc. Infonavit',
+            'savings' => 'Caja de ahorro', 'other' => 'Otros desc.', 'other_concept' => 'Concepto de otros desc.',
+            'final_amount' => 'Salario final', 'final_reason' => 'Motivo salario final',
+        ];
+        if (str_starts_with($field, 'day_amounts:')) {
+            $date = Str::after($field, 'day_amounts:');
+            $label = 'Importe del '.Carbon::parse($date)->format('d/m/Y');
+            $before = null;
+            $after = $change['entry']['day_amounts_patch'][$date] ?? null;
+        } else {
+            $label = $labels[$field] ?? $field;
+            $before = match ($field) {
+                'overtime_rate' => $row['overtime_rate_override'] ?? $row['overtime_rate'] ?? null,
+                'final_amount' => $row['final_amount_override'] ?? null,
+                default => $row[$field] ?? null,
+            };
+            $after = $change['entry'][$field] ?? $change['deduction'][$field] ?? null;
+        }
+        $format = fn ($value): string => match (true) {
+            $value === null || $value === '' => 'sin valor',
+            is_numeric($value) => ((float) $value < 0 ? '-' : '').'$'.number_format(abs((float) $value), 2),
+            default => '«'.$value.'»',
+        };
+
+        return "{$row['name']} · {$label}: {$format($before)} → {$format($after)}.";
     }
 
     private function notifyChange(NotificationService $notification, PayrollProject $project, string $data): void

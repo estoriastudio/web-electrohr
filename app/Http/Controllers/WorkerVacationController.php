@@ -135,7 +135,7 @@ class WorkerVacationController extends Controller
         }
 
         $vacations->notifyRequesters($applied, $request->user());
-        $redirect = redirect()->route('human_resources.worker-assignments.index', ['tab' => 'vacations'])
+        $redirect = redirect()->to($this->inboxUrl('vacations'))
             ->with('success', 'Se resolvieron '.count($applied).' solicitud(es) de vacaciones.');
         if ($errors !== []) {
             $redirect->with('info', 'No se aplicó a: '.implode(' ', $errors));

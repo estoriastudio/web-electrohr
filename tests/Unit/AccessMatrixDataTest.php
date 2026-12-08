@@ -108,6 +108,6 @@ class AccessMatrixDataTest extends TestCase
 
         $this->assertSame($sorted, $permissions);
         $this->assertSame(array_values(array_unique($permissions)), $permissions);
-        $this->assertCount(323, $permissions);
+        $this->assertCount(414, $permissions);
     }
 }

@@ -6,7 +6,9 @@ use App\Models\Concept;
 use App\Models\MaterialRequest;
 use App\Models\MaterialRequestChangeNote;
 use App\Models\Payment;
+use App\Models\PayrollEntry;
 use App\Models\PayrollPeriod;
+use App\Models\PayrollProject;
 use App\Models\Project;
 use App\Models\ProjectWork;
 use App\Models\PurchaseOrder;
@@ -16,6 +18,7 @@ use App\Models\PurchaseRequestChangeNote;
 use App\Models\StockExit;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Models\Worker;
 use Database\Seeders\AccessMatrixSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -138,18 +141,42 @@ class AuthorizationFlowsTest extends TestCase
             'cutoff_date' => '2026-01-08', 'status' => 'closed',
         ]);
         $humanResources = $this->userWithRole('Recursos Humanos');
+        $direction = $this->userWithRole('Dirección');
+
+        // Sin Proyectos cerrados con personal no hay nada que autorizar.
+        $this->actingAs($direction)->post(route('human_resources.payroll-periods.authorize', $period))->assertSessionHas('error');
+        $this->assertSame('closed', $period->fresh()->status);
+
+        $this->closedPayrollProject($period, $humanResources);
 
         $this->actingAs($humanResources)->post(route('human_resources.payroll-periods.mark-paid', $period))->assertRedirect();
         $this->assertSame('closed', $period->fresh()->status);
         $this->post(route('human_resources.payroll-periods.authorize', $period))->assertForbidden();
 
-        $direction = $this->userWithRole('Dirección');
-        $this->actingAs($direction)->post(route('human_resources.payroll-periods.authorize', $period))->assertRedirect();
+        $this->actingAs($direction)->post(route('human_resources.payroll-periods.authorize', $period))->assertSessionHas('success');
         $this->assertSame('authorized', $period->fresh()->status);
         $this->assertSame($direction->id, (int) $period->fresh()->authorized_by);
 
         $this->actingAs($humanResources)->post(route('human_resources.payroll-periods.mark-paid', $period))->assertRedirect();
         $this->assertSame('paid', $period->fresh()->status);
+    }
+
+    /** Proyecto ya cerrado por RH, con su Obra revisada y una persona con su renglón congelado. */
+    private function closedPayrollProject(PayrollPeriod $period, User $closedBy): void
+    {
+        $project = Project::create(['name' => 'Proyecto nómina', 'client_name' => 'Cliente', 'status' => 'active']);
+        $work = ProjectWork::create(['project_id' => $project->id, 'name' => 'Obra nómina', 'status' => 'active']);
+        $worker = Worker::create(['first_name' => 'Persona', 'last_name' => 'Nómina', 'weekly_salary' => 2500, 'status' => 'active']);
+        $payrollProject = PayrollProject::create([
+            'payroll_period_id' => $period->id, 'project_id' => $project->id, 'status' => 'closed',
+            'sites_reviewed' => [$work->id => now()->toDateTimeString()], 'frozen_total' => 2500,
+            'closed_by_user_id' => $closedBy->id, 'closed_at' => now(),
+        ]);
+        PayrollEntry::create([
+            'payroll_project_id' => $payrollProject->id, 'worker_id' => $worker->id,
+            'frozen_row' => ['worker_id' => $worker->id, 'name' => 'Persona Nómina', 'site_ids' => [$work->id],
+                'proposed_amount' => 2500, 'final_amount' => 2500],
+        ]);
     }
 
     public function test_site_change_of_a_solmat_is_authorized_by_the_project_manager(): void

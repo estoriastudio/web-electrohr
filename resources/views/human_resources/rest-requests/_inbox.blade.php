@@ -56,6 +56,7 @@
                                     @if($lastRest['next'])<div class="small text-info">Próximo: {{ $lastRest['next']->format('d/m/Y') }}</div>@endif
                                 @else
                                     Sin descanso registrado
+                                    @if($lastRest['next'] ?? null)<div class="small text-info">Próximo: {{ $lastRest['next']->format('d/m/Y') }}</div>@endif
                                 @endif
                             </td>
                             <td>{{ $lastRest['days_worked'] ?? 0 }}</td>

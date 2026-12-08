@@ -31,13 +31,14 @@ return new class extends Migration
 
     public function down(): void
     {
+        // MySQL usa el índice (worker_id, id) para la llave foránea de worker_id: primero se quita la llave.
         Schema::table('worker_payout_methods', function (Blueprint $table): void {
+            $table->dropForeign(['worker_id']);
             $table->dropIndex(['worker_id', 'id']);
             $table->dropConstrainedForeignId('payee_worker_id');
             $table->dropConstrainedForeignId('payee_id');
-            $table->dropConstrainedForeignId('worker_id');
             $table->dropConstrainedForeignId('set_by_user_id');
-            $table->dropColumn(['method', 'reason']);
+            $table->dropColumn(['worker_id', 'method', 'reason']);
         });
 
         Schema::table('payees', function (Blueprint $table): void {

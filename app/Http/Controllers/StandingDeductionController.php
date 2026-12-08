@@ -113,9 +113,14 @@ class StandingDeductionController extends Controller
             if ($worker->savingsMovements()->where('type', 'opening')->exists()) {
                 throw ValidationException::withMessages(['opening_amount' => 'Esta persona ya tiene un saldo inicial registrado.']);
             }
-            $worker->savingsMovements()->create([
+            $movement = $worker->savingsMovements()->create([
                 'type' => 'opening', 'period_start' => today()->startOfWeek(Carbon::FRIDAY)->toDateString(),
                 'amount' => $data['opening_amount'], 'reason' => $data['opening_reason'], 'user_id' => $request->user()->id,
+            ]);
+            $this->notification->send([
+                'type' => 'SavingsMovement', 'action_by' => $request->user()->id, 'model_action' => 'create', 'model_id' => $movement->id,
+                'data' => "registró el saldo inicial de caja de ahorro de {$worker->first_name} {$worker->last_name}: $"
+                    .number_format((float) $data['opening_amount'], 2).". Motivo: {$data['opening_reason']}",
             ]);
         }, 3);
 

@@ -34,8 +34,8 @@
                                 @php($lastRest = $selectedWorker['last_rest'])
                                 <li>{{ $selectedWorker['name'] }}:
                                     @if($lastRest['date']){{ $lastRest['date']->format('d/m/Y') }} · {{ $lastRest['work'] ?: 'Obra sin registro' }} · hace {{ $lastRest['days_ago'] }} días
-                                    @else sin descanso registrado @endif
                                     ({{ $lastRest['days_worked'] }} días trabajados desde entonces)
+                                    @else sin descanso registrado ({{ $lastRest['days_worked'] }} días trabajados registrados) @endif
                                 </li>
                         @endforeach
                     </ul>

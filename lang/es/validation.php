@@ -134,6 +134,22 @@ return [
         'attribute-name' => [
             'rule-name' => 'custom-message',
         ],
+        // RH: rechazar descansos, vacaciones y HE fuera de plazo pide motivo; las fechas propuestas no pueden ser pasadas.
+        'resolution' => [
+            'required_if' => 'Indica el motivo del rechazo.',
+        ],
+        'start_date' => [
+            'after_or_equal' => 'La fecha de inicio no puede ser anterior a hoy.',
+        ],
+        'vacation_start_date' => [
+            'after_or_equal' => 'La fecha de inicio no puede ser anterior a hoy.',
+        ],
+        'dates.*' => [
+            'after_or_equal' => 'Las fechas no pueden ser anteriores a hoy.',
+        ],
+        'rest_dates.*' => [
+            'after_or_equal' => 'Las fechas no pueden ser anteriores a hoy.',
+        ],
     ],
 
     /*
@@ -154,6 +170,10 @@ return [
         'credit_note_xml_file' => 'XML de la nota de crédito',
         'evidence_file' => 'evidencia',
         'spei_receipt_file' => 'comprobante SPEI',
+        'resolution' => 'motivo',
+        'start_date' => 'fecha de inicio',
+        'end_date' => 'fecha de fin',
+        'vacation_start_date' => 'fecha de inicio',
     ],
 
 ];

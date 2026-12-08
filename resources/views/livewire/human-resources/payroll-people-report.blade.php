@@ -1,5 +1,5 @@
 <div>
-    @php($money = fn ($cents) => '$'.number_format($cents / 100, 2))
+    @php($money = fn ($cents) => ($cents < 0 ? '-' : '').'$'.number_format(abs($cents) / 100, 2))
     <div class="card">
         <div class="card-body">
             <div class="row g-3 align-items-end">

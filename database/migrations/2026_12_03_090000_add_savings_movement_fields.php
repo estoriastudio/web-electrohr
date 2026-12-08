@@ -24,14 +24,15 @@ return new class extends Migration
 
     public function down(): void
     {
+        // MySQL usa esos índices para las llaves foráneas: primero se quitan las llaves.
         Schema::table('savings_movements', function (Blueprint $table): void {
+            $table->dropForeign(['reverses_movement_id']);
+            $table->dropForeign(['worker_id']);
             $table->dropUnique(['reverses_movement_id']);
             $table->dropIndex(['worker_id', 'period_start']);
-            $table->dropConstrainedForeignId('reverses_movement_id');
             $table->dropConstrainedForeignId('project_id');
-            $table->dropConstrainedForeignId('worker_id');
             $table->dropConstrainedForeignId('user_id');
-            $table->dropColumn(['period_start', 'type', 'amount', 'payout_reason']);
+            $table->dropColumn(['reverses_movement_id', 'worker_id', 'period_start', 'type', 'amount', 'payout_reason']);
         });
     }
 };

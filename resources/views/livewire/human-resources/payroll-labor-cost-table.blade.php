@@ -70,7 +70,7 @@
                                     @endif
                                 </td>
                                 @foreach(PayrollLaborCostReport::COLUMNS as $key => $label)
-                                    <td>{{ in_array($key, ['workers', 'days'], true) ? $row[$key] : '$'.number_format($row[$key] / 100, 2) }}</td>
+                                    <td>{{ in_array($key, ['workers', 'days'], true) ? $row[$key] : ($row[$key] < 0 ? '-' : '').'$'.number_format(abs($row[$key]) / 100, 2) }}</td>
                                 @endforeach
                             </tr>
                         @empty

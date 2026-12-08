@@ -238,6 +238,7 @@
                                             <div class="small text-muted">Hace {{ $lastRest['days_ago'] }} días · {{ $lastRest['days_worked'] }} trabajados</div>
                                         @else
                                             Sin descanso registrado
+                                            <div class="small text-muted">{{ $lastRest['days_worked'] }} trabajados registrados</div>
                                         @endif
                                         @if($lastRest['next'])<div class="small text-info">Próximo: {{ $lastRest['next']->format('d/m/Y') }}</div>@endif
                                     </td>
@@ -276,8 +277,10 @@
                                                 @endif
                                                 @error('overtime.'.$worker->id)<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                                             </form>
+                                            @if($he?->source === 'late')<span class="badge bg-warning-subtle text-warning">fuera de plazo</span>@endif
                                         @elseif($he)
                                             {{ $he->hours }} h
+                                            @if($he->source === 'late')<span class="badge bg-warning-subtle text-warning ms-1">fuera de plazo</span>@endif
                                             @if($he->charge_project_work_id !== $work->id)<div class="small text-muted">HE en {{ $he->chargeProjectWork->name }}</div>@endif
                                         @else
                                             —

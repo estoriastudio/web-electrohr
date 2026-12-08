@@ -66,7 +66,7 @@ class RestRequest extends Model
         return [
             'pending' => 'Por aprobar',
             'approved' => 'Aprobado',
-            'rejected' => 'Rechazado',
+            'rejected' => 'Rechazado: el día queda como Falta',
             'cancelled' => 'Cancelado por baja',
         ][$this->status];
     }

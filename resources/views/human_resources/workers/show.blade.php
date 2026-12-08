@@ -302,7 +302,7 @@
                 <div class="fw-medium">Último descanso: {{ $last_rest['date']->format('d/m/Y') }}</div>
                 <div class="text-muted fs-13">{{ $last_rest['work'] ?: 'Obra sin registro' }} · hace {{ $last_rest['days_ago'] }} día(s) · {{ $last_rest['days_worked'] }} día(s) trabajados desde entonces.</div>
             @else
-                <div class="text-muted fs-13">Sin descanso registrado · {{ $last_rest['days_worked'] }} día(s) trabajados desde entonces.</div>
+                <div class="text-muted fs-13">Sin descanso registrado · {{ $last_rest['days_worked'] }} día(s) trabajados registrados.</div>
             @endif
             @if($last_rest['next'])<div class="text-info fs-13 mt-2">Próximo descanso aprobado: {{ $last_rest['next']->format('d/m/Y') }}</div>@endif
         </div>

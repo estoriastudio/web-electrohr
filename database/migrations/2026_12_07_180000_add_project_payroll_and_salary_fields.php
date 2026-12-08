@@ -65,12 +65,14 @@ return new class extends Migration
             $table->foreignId('project_work_id')->nullable()->constrained()->restrictOnDelete();
         });
 
+        // No hay historial previo: el sueldo actual rige desde el primer periodo de nómina registrado,
+        // para que los periodos abiertos anteriores a esta migración también tengan sueldo.
         $now = now();
+        $first_period = Schema::hasTable('payroll_periods') ? DB::table('payroll_periods')->min('start_date') : null;
+        $effective = Carbon::parse($first_period ?? $now)->startOfWeek(Carbon::FRIDAY)->toDateString();
         DB::table('worker_salaries')->insertUsing(
             ['worker_id', 'effective_period_start', 'weekly_salary', 'created_at', 'updated_at'],
-            DB::table('workers')->selectRaw('id, ?, weekly_salary, ?, ?', [
-                $now->copy()->startOfWeek(Carbon::FRIDAY)->toDateString(), $now, $now,
-            ]),
+            DB::table('workers')->selectRaw('id, ?, weekly_salary, ?, ?', [$effective, $now, $now]),
         );
     }
 

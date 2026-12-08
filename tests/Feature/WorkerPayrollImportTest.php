@@ -25,7 +25,7 @@ class WorkerPayrollImportTest extends TestCase
         ]);
         $firstWork = ProjectWork::create(['project_id' => $project->id, 'name' => 'LUGAR NORTE', 'status' => 'active']);
         $secondWork = ProjectWork::create(['project_id' => $project->id, 'name' => 'LUGAR SUR', 'status' => 'active']);
-        $rows = new Collection([
+        $rows = $this->sheet([
             ['', '', '', '', '', '', '', '', '', '', ''],
             ['LUGAR', 'No. CUENTA', 'APELLDO PATERNO', 'APELLINO MATERNO', 'NOMBRE', 'CATEGORIA', 'SUELDO', 'No. DE SEGURO SOCIAL', 'CURP', 'CUADRILLA', 'FECHA DE INGRESO'],
             ['LUGAR NORTE', '1444396774', 'LOZA', 'OROZCO', 'FERMIN', 'GERENTE DE OBRA', '$ 10,000.00', '41-91-76-0197-7', 'LOOF760210HSPZRR03', 'ADMINISTRATIVO', '2/1/2014'],
@@ -35,7 +35,7 @@ class WorkerPayrollImportTest extends TestCase
         $import = app(WorkerPayrollImport::class);
         $import->collection($rows);
         $import->collection($rows);
-        $import->collection(new Collection([
+        $import->collection($this->sheet([
             ['LUGAR', 'No. CUENTA', 'APELLDO PATERNO', 'APELLINO MATERNO', 'NOMBRE', 'CATEGORIA', 'SUELDO', 'No. DE SEGURO SOCIAL', 'CURP', 'CUADRILLA', 'FECHA DE INGRESO'],
             ['LUGAR NORTE', '1444396999', 'LOZA', 'OROZCO', 'FERMIN ACTUALIZADO', 'GERENTE DE OBRA', '$ 11,000.00', '41-91-76-0197-7', 'LOOF760210HSPZRR03', 'ADMINISTRATIVO', '2/1/2014'],
         ]));
@@ -56,13 +56,14 @@ class WorkerPayrollImportTest extends TestCase
         $this->assertSame(2, WorkerGroup::where('name', 'ADMINISTRATIVO')->count());
         $this->assertDatabaseHas('worker_groups', ['name' => 'ADMINISTRATIVO', 'project_work_id' => $firstWork->id]);
         $this->assertDatabaseHas('worker_groups', ['name' => 'ADMINISTRATIVO', 'project_work_id' => $secondWork->id]);
-        $this->assertSame(2, $worker->groups()->count());
+        // Reimportar la misma cuadrilla no duplica la membresía.
+        $this->assertSame(1, $worker->groups()->count());
         $this->assertSame(1, $worker->groups()->wherePivotNull('left_at')->count());
     }
 
     public function test_it_skips_rows_without_an_nss(): void
     {
-        $rows = new Collection([
+        $rows = $this->sheet([
             ['LUGAR', 'No. CUENTA', 'APELLDO PATERNO', 'APELLINO MATERNO', 'NOMBRE', 'CATEGORIA', 'SUELDO', 'No. DE SEGURO SOCIAL', 'CURP', 'CUADRILLA', 'FECHA DE INGRESO'],
             ['LUGAR NORTE', '1444396774', 'LOZA', 'OROZCO', 'FERMIN', 'GERENTE DE OBRA', '$ 10,000.00', '', 'LOOF760210HSPZRR03', 'ADMINISTRATIVO', '2/1/2014'],
         ]);
@@ -72,5 +73,15 @@ class WorkerPayrollImportTest extends TestCase
 
         $this->assertSame(['created' => 0, 'updated' => 0, 'skipped' => 1, 'warnings' => 1], $import->summary());
         $this->assertDatabaseCount('workers', 0);
+    }
+
+    /**
+     * Laravel Excel entrega la hoja como una colección de filas, y cada fila también es una colección.
+     *
+     * @param  array<int, array<int, string>>  $rows
+     */
+    private function sheet(array $rows): Collection
+    {
+        return collect($rows)->map(fn (array $row) => collect($row));
     }
 }

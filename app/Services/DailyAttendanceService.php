@@ -94,7 +94,7 @@ class DailyAttendanceService
         $today = today()->toDateString();
 
         return $date <= $today && ! $this->isAuthorized($date)
-            && ($date === $today ? $release === null : $unlock !== null);
+            && ($date === $today ? ($release === null || $unlock !== null) : $unlock !== null);
     }
 
     public function canCapture(User $actor, ProjectWork $work): bool
@@ -245,7 +245,10 @@ class DailyAttendanceService
             $skipped = [];
             $skippedPeople = [];
             $firstAttendance = null;
+            $appliedPeople = [];
             foreach ($workers as $worker) {
+                $before = WorkerAttendance::query()->where('worker_id', $worker->id)->whereDate('date', $date)
+                    ->whereNull('voided_at')->latest('id')->value('incident');
                 try {
                     $attendance = $this->saveGeneralIncident($worker, $date, $incident, trim((string) $reason), $actor);
                 } catch (DomainException $exception) {
@@ -262,6 +265,8 @@ class DailyAttendanceService
                 if ($attendance) {
                     $applied++;
                     $firstAttendance ??= $attendance;
+                    $appliedPeople[] = "{$worker->first_name} {$worker->last_name} ("
+                        .(WorkerAttendance::INCIDENTS[$before]['label'] ?? 'Sin captura').' → '.WorkerAttendance::INCIDENTS[$incident]['label'].')';
                     app(PayrollAdjustmentService::class)->autoAdjust(
                         $worker->id, $date, $date, trim((string) $reason) ?: 'Captura general de RH.', $actor,
                     );
@@ -273,6 +278,9 @@ class DailyAttendanceService
                 $day = Carbon::parse($date)->format('d/m');
                 $auditReason = trim((string) $reason) ?: 'Sin motivo';
                 $details = "Captura general de RH: {$label} a {$applied} trabajador(es) · {$day} · motivo: {$auditReason}";
+                if ($appliedPeople !== []) {
+                    $details .= ' · '.implode('; ', $appliedPeople);
+                }
                 if ($skippedPeople !== []) {
                     $details .= ' · No aplicados: '.implode('; ', $skippedPeople);
                 }
@@ -509,11 +517,15 @@ class DailyAttendanceService
 
         if ($late || $incentive_day) {
             $released = AttendanceDayRelease::query()->where('date', $today)->pluck('project_work_id');
-            $works = $this->works($actor)->where('status', 'active')->orderBy('name')->get();
+            // Solo Obras con gente asignada hoy y que la persona puede capturar, en una consulta (no una por Obra).
+            $capturable = collect(['create', 'update'])->filter(fn (string $action) => $actor->can("hr_attendances.{$action}"))
+                ->flatMap(fn (string $action) => $this->works($actor, $action)->pluck('id'))->unique();
+            $works = $this->works($actor)->where('status', 'active')->whereIn('id', $capturable)
+                ->whereIn('id', WorkerAssignment::query()->select('project_work_id')->where('status', '!=', 'voided')
+                    ->where('start_date', '<=', $today)->where(fn ($query) => $query->whereNull('end_date')->orWhere('end_date', '>=', $today))
+                    ->whereIn('worker_id', Worker::query()->select('id')))
+                ->orderBy('name')->get();
             foreach ($works as $work) {
-                if (! $this->canCapture($actor, $work) || ! $this->roster($work, $today)->exists()) {
-                    continue;
-                }
                 if ($late && ! $released->contains($work->id)) {
                     $pending = $this->pendingCount($work, $today);
                     $notices[] = $pending

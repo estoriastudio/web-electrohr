@@ -93,10 +93,10 @@ class LateOvertimeRequestService
                     'change_reason' => "Solicitada por {$late->requestedBy->name}: {$late->reason}. Aprobó RH".($note ? ": {$note}" : '.'),
                 ])->save();
                 app(PayrollAdjustmentService::class)->autoAdjust($worker->id, $date, $date, $note ?? $late->reason, $actor);
-                $message = "HE fuera de plazo de {$label}: Pendiente → Aprobada; horas {$this->hours($before)} → {$this->hours((float) $late->hours)} h · Motivo: {$late->reason}"
+                $message = "HE fuera de plazo de {$label}: Pendiente → Aprobada; horas {$this->hours($before)} → {$this->hours((float) $late->hours)} h · Pidió: {$late->requestedBy?->name} · Motivo: {$late->reason}"
                     .($note ? " · Resolución RH: {$note}" : '');
             } elseif ($action === 'rejected' && $note !== null) {
-                $message = "HE fuera de plazo de {$label}: Pendiente → Rechazada · Motivo: {$late->reason} · Resolución RH: {$note}";
+                $message = "HE fuera de plazo de {$label}: Pendiente → Rechazada · Pidió: {$late->requestedBy?->name} · Motivo: {$late->reason} · Resolución RH: {$note}";
             } else {
                 throw new DomainException('Indica el motivo del rechazo.');
             }

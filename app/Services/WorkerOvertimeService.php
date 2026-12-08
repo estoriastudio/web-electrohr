@@ -222,7 +222,9 @@ class WorkerOvertimeService
         $before = $entry ? $this->formatHours((float) $entry->hours).' h' : 'Sin captura';
         $after = $hours === 0.0 ? 'Sin captura' : $this->formatHours($hours).' h';
         $auditReason = trim((string) $reason) ?: ($source === WorkerOvertime::SOURCE_FIELD ? 'Captura de obra' : 'Sin motivo registrado');
-        $details = "HE de trabajador #{$worker_id} · {$work->name} {$date}: {$before} → {$after} · Motivo: {$auditReason}";
+        $worker = Worker::query()->find($worker_id);
+        $name = $worker ? trim("{$worker->first_name} {$worker->last_name}") : "trabajador #{$worker_id}";
+        $details = "HE de {$name} · {$work->name} ".Carbon::parse($date)->format('d/m/Y').": {$before} → {$after} · Motivo: {$auditReason}";
         if ($hours === 0.0) {
             if ($entry) {
                 $entry->delete();

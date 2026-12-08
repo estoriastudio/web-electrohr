@@ -7,7 +7,7 @@
 
 @section('content')
     @include('human_resources.partials.flash')
-    @php($money = fn ($cents) => '$'.number_format($cents / 100, 2))
+    @php($money = fn ($cents) => ($cents < 0 ? '-' : '').'$'.number_format(abs($cents) / 100, 2))
     <div class="card">
         <div class="card-body">
             <form method="GET" action="{{ route('human_resources.payroll-periods.authorization') }}" class="d-flex flex-wrap align-items-end gap-2">

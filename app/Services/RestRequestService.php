@@ -202,16 +202,16 @@ class RestRequestService
             ->get()->flatMap(fn (RestRequest $request): Collection => collect($request->approved_dates ?? [])
             ->filter(fn (string $date): bool => $date > today()->toDateString()))
             ->sort()->first();
-        if (! $latest) {
-            return ['date' => null, 'work' => null, 'days_ago' => null, 'days_worked' => 0, 'next' => $next ? Carbon::parse($next) : null];
-        }
-
+        // Sin descanso registrado se cuentan todos los días trabajados capturados (como en el prototipo).
         $worked = WorkerAttendance::query()->where('worker_id', $worker->id)
-            ->whereDate('date', '>', $latest['date'])
+            ->when($latest, fn ($query) => $query->whereDate('date', '>', $latest['date']))
             ->whereDate('date', '<=', today())
             ->whereNull('voided_at')
             ->whereIn('incident', ['attendance', 'rest_worked', 'vacation_worked'])
             ->count();
+        if (! $latest) {
+            return ['date' => null, 'work' => null, 'days_ago' => null, 'days_worked' => $worked, 'next' => $next ? Carbon::parse($next) : null];
+        }
 
         return [
             'date' => Carbon::parse($latest['date']),

@@ -4,7 +4,7 @@
 <body>
     <h1>Recibo de nómina</h1>
     <p>{{ $entries->first()->frozen_row['name'] }} · {{ $period->start_date->format('d/m/Y') }}–{{ $period->end_date->format('d/m/Y') }}</p>
-    @php($money = fn ($amount) => '$'.number_format((float) $amount, 2))
+    @php($money = fn ($amount) => ((float) $amount < 0 ? '-' : '').'$'.number_format(abs((float) $amount), 2))
     @foreach($entries as $entry)
         @php($row = $entry->frozen_row)
         <h2>{{ $entry->payrollProject->project->name }}</h2>

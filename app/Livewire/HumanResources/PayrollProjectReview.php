@@ -120,7 +120,10 @@ class PayrollProjectReview extends Component
         $blocked = match (true) {
             $payrollProject->status !== 'open' => 'El Proyecto ya no está abierto para revisión.',
             ! $data['period_ended'] => 'El periodo aún no cierra: las HE se reciben hasta el '.$data['deadline']->format('d/m H:i').'.',
-            $data['rows']->isEmpty(), $data['sites']->pluck('id')->diff(array_keys($site_reviews))->isNotEmpty() => 'Hay Obras pendientes de revisión.',
+            $data['rows']->isEmpty() => 'El Proyecto no tiene trabajadores en este periodo.',
+            $data['sites']->pluck('id')->diff(array_keys($site_reviews))->isNotEmpty()
+                => 'Para revisar el Proyecto marca cada Obra como revisada. Faltan: '
+                    .$data['sites']->whereNotIn('id', array_keys($site_reviews))->pluck('name')->implode(', ').'.',
             default => null,
         };
 

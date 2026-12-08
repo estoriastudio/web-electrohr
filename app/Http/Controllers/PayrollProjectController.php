@@ -105,12 +105,18 @@ class PayrollProjectController extends Controller
             'q' => ['nullable', 'string', 'max:255'],
         ]);
         $this->adjustments->applyPending();
+        // Además de los periodos con nómina, se listan el actual y el siguiente para programar un pago anticipado.
+        $current_start = today()->startOfWeek(Carbon::FRIDAY);
+        $with_payroll = PayrollProject::query()->distinct()->pluck('payroll_period_id')->all();
         $periods = PayrollPeriod::query()
-            ->whereIn('id', PayrollProject::query()->select('payroll_period_id'))
+            ->where(fn ($query) => $query->whereIn('id', $with_payroll)
+                ->orWhere(fn ($upcoming) => $upcoming->where('status', 'open')
+                    ->whereDate('start_date', '>=', $current_start->toDateString())
+                    ->whereDate('start_date', '<=', $current_start->copy()->addWeek()->toDateString())))
             ->orderByDesc('start_date')->get();
         $period = isset($filters['period'])
             ? $periods->first(fn ($item) => $item->start_date->isSameDay($filters['period']))
-            : $periods->first();
+            : ($periods->first(fn ($item) => in_array($item->id, $with_payroll)) ?? $periods->first());
         if (isset($filters['period']) && ! $period) {
             throw ValidationException::withMessages(['period' => 'No hay nómina para el periodo seleccionado.']);
         }

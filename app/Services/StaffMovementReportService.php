@@ -103,6 +103,7 @@ class StaffMovementReportService
                     ->orderByDesc('id'),
                 'assignments.projectWork.project',
                 'assignments.workerGroup',
+                'groups',
             ])
             ->get();
 
@@ -117,7 +118,7 @@ class StaffMovementReportService
             $assignment = $this->assignmentAt($worker->assignments, $date);
             $work = $assignment?->projectWork ?? ($worker->field_registered_at ? $worker->fieldProjectWork : null);
             $reason = $worker->field_registered_at ? 'Alta en obra' : 'Contratación';
-            $event = $this->makeEvent('hire', $date, $worker, $work, $assignment?->workerGroup, $worker->positionCategory, $reason, $filters);
+            $event = $this->makeEvent('hire', $date, $worker, $work, $this->groupAt($worker, $date, $assignment), $worker->positionCategory, $reason, $filters);
             if ($event) {
                 $events->push($event);
             }
@@ -137,6 +138,7 @@ class StaffMovementReportService
                     ->orderByDesc('id'),
                 'worker.assignments.projectWork.project',
                 'worker.assignments.workerGroup',
+                'worker.groups',
                 'positionCategory',
                 'projectWork.project',
             ])
@@ -153,7 +155,7 @@ class StaffMovementReportService
             $work = $assignment?->projectWork ?? $termination->projectWork;
             $category = $termination->positionCategory ?? $worker->positionCategory;
             $reason = trim((string) $termination->reason) ?: $this->terminationTypeLabel($termination->termination_type);
-            $event = $this->makeEvent('termination', $date, $worker, $work, $assignment?->workerGroup, $category, $reason, $filters);
+            $event = $this->makeEvent('termination', $date, $worker, $work, $this->groupAt($worker, $date, $assignment), $category, $reason, $filters);
             if ($event) {
                 $events->push($event);
             }
@@ -201,6 +203,21 @@ class StaffMovementReportService
             'row_key' => $filters['group_by'].':'.$rowId,
             'row_label' => $rowLabel,
         ];
+    }
+
+    /**
+     * Cuadrilla de la persona en esa fecha (las cuadrillas son globales, HR-020): la membresía vigente ese día;
+     * si no hay, la de la asignación; y para una baja, la última cuadrilla en la que estuvo.
+     */
+    private function groupAt(Worker $worker, Carbon $date, ?WorkerAssignment $assignment): ?WorkerGroup
+    {
+        $memberships = $worker->groups->sortByDesc(fn (WorkerGroup $group) => (string) $group->pivot->joined_at);
+        $day = $date->toDateString();
+
+        return $memberships->first(fn (WorkerGroup $group) => substr((string) $group->pivot->joined_at, 0, 10) <= $day
+                && ($group->pivot->left_at === null || substr((string) $group->pivot->left_at, 0, 10) >= $day))
+            ?? $assignment?->workerGroup
+            ?? $memberships->first(fn (WorkerGroup $group) => substr((string) $group->pivot->joined_at, 0, 10) <= $day);
     }
 
     private function assignmentAt(Collection $assignments, Carbon $date): ?WorkerAssignment

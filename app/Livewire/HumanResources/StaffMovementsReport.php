@@ -113,7 +113,7 @@ class StaffMovementsReport extends Component
             fputcsv($output, $totals);
 
             fputcsv($output, []);
-            fputcsv($output, ['Fecha', 'Tipo', 'Persona', 'Obra', 'Cuadrilla', 'Cargo', 'Motivo']);
+            fputcsv($output, ['Fecha', 'Tipo', 'Persona', 'Obra', 'Cuadrilla', 'Cargo', 'Motivo', 'Estatus actual']);
             foreach ($report['events'] as $event) {
                 fputcsv($output, [
                     $event['date']->format('d/m/Y'),
@@ -123,6 +123,7 @@ class StaffMovementsReport extends Component
                     $this->safeCsvText($event['group']?->name ?? 'Sin cuadrilla'),
                     $this->safeCsvText($event['category']?->name ?? 'Sin cargo'),
                     $this->safeCsvText($event['reason']),
+                    ['pre_registered' => 'Pre-registro', 'active' => 'Activo', 'terminated' => 'Baja'][$event['worker']->status] ?? $event['worker']->status,
                 ]);
             }
             fclose($output);

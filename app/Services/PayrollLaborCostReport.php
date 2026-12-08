@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\PayrollEntry;
 use App\Models\PayrollPeriod;
 use App\Models\PayrollProject;
 use App\Models\PayrollSetting;
@@ -10,6 +11,7 @@ use App\Models\ProjectWork;
 use App\Models\WorkerOvertime;
 use App\Models\WorkerSupport;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -72,14 +74,34 @@ class PayrollLaborCostReport
 
         $range = $from && $to ? $periods->filter(fn (PayrollPeriod $period) => $period->start_date->betweenIncluded($from->start_date, $to->start_date)) : collect();
         $payrolls = PayrollProject::query()->whereIn('payroll_period_id', $range->keys())->orderBy('id')->get();
-        $payrolls->where('status', 'closed')->load(['entries' => fn ($query) => $query->whereNotNull('frozen_row')]);
+        // Un Proyecto cerrado no cambia mientras siga cerrado: su aporte a Costos se guarda en caché. La clave cambia si se
+        // reabre y se vuelve a cerrar, si cambia alguna de sus filas o si una Obra cambia de Proyecto.
+        $closed = $payrolls->where('status', 'closed');
+        $stamps = PayrollEntry::query()->whereIn('payroll_project_id', $closed->modelKeys())->groupBy('payroll_project_id')
+            ->selectRaw('payroll_project_id, max(updated_at) as last_update, count(*) as total')->get()->keyBy('payroll_project_id');
+        $sites_version = md5($sites->map(fn (ProjectWork $site) => $site->project_id)->toJson());
+        $cache_keys = $closed->mapWithKeys(fn (PayrollProject $payroll) => [$payroll->id => 'payroll-costs:'.$payroll->id.':'.md5(implode('|', [
+            $payroll->closed_at, $payroll->updated_at, $stamps->get($payroll->id)?->last_update, $stamps->get($payroll->id)?->total, $sites_version,
+        ]))]);
+        $cached = $cache_keys->isEmpty() ? [] : Cache::many($cache_keys->values()->all());
+        $closed->filter(fn (PayrollProject $payroll) => ($cached[$cache_keys[$payroll->id]] ?? null) === null)
+            ->load(['entries' => fn ($query) => $query->whereNotNull('frozen_row')]);
         $costs = [];
         $legacy_supports = null;
         $legacy_overtime = null;
 
         foreach ($payrolls as $payroll) {
+            $key = $cache_keys[$payroll->id] ?? null;
+            $partial = $key === null ? null : ($cached[$key] ?? null);
+            if ($partial !== null) {
+                $this->merge($costs, $partial);
+                continue;
+            }
+            $partial = [];
+            $legacy = false;
             $payroll->setRelation('payrollPeriod', $periods->get($payroll->payroll_period_id));
-            foreach ($this->calculator->rows($payroll) as $row) {
+            foreach ($this->calculator->rows($payroll, for_costs: true) as $row) {
+                $legacy = $legacy || ! array_key_exists('overtime_by_site', $row);
                 if (! array_key_exists('overtime_by_site', $row) && $legacy_supports === null) {
                     // Older snapshots have amounts but no allocation metadata.
                     $start = $from->start_date->copy()->subDays(6)->toDateString();
@@ -89,8 +111,13 @@ class PayrollLaborCostReport
                     $legacy_overtime = WorkerOvertime::query()->active()->whereBetween('date', [$start, $end])->get()
                         ->groupBy(fn (WorkerOvertime $item) => $item->worker_id.'|'.$item->date->toDateString());
                 }
-                $this->addRow($costs, $row, (int) $payroll->project_id, $sites, $legacy_supports, $legacy_overtime);
+                $this->addRow($partial, $row, (int) $payroll->project_id, $sites, $legacy_supports, $legacy_overtime);
             }
+            // Las filas anteriores a HR-045 dependen de apoyos y HE vigentes: esas no se guardan.
+            if ($key !== null && ! $legacy) {
+                Cache::put($key, $partial, now()->addDays(30));
+            }
+            $this->merge($costs, $partial);
         }
 
         $groups = [];
@@ -224,6 +251,21 @@ class PayrollLaborCostReport
             $bucket = &$this->bucket($costs, $sites, $site_id, $project_id);
             $bucket['adjustments'] += $adjustments;
             $bucket['difference'] += $difference;
+        }
+    }
+
+    /** Suma el aporte de un Proyecto a los costos acumulados, en el mismo orden en que addRow los habría creado. */
+    private function merge(array &$costs, array $partial): void
+    {
+        foreach ($partial as $key => $bucket) {
+            if (! isset($costs[$key])) {
+                $costs[$key] = $bucket;
+                continue;
+            }
+            $costs[$key]['workers'] += $bucket['workers'];
+            foreach (['days', 'own', 'received', 'sent', 'overtime', 'incentive', 'adjustments', 'difference'] as $column) {
+                $costs[$key][$column] += $bucket[$column];
+            }
         }
     }
 

@@ -134,7 +134,10 @@ class WorkerLoanController extends Controller
                     'amount' => $loan->amount, 'user_id' => $request->user()->id,
                 ]);
             }
-            $this->audit($loan, $request->user()->id, 'create', "registró el préstamo #{$loan->id} de {$worker->fullName()}.");
+            $money = fn (int $cents): string => '$'.number_format($cents / 100, 2);
+            $this->audit($loan, $request->user()->id, 'create', "registró el préstamo #{$loan->id} de {$worker->fullName()}: "
+                ."{$money($amount)} en {$periods} abono(s) de {$money($installment)}, primer abono el "
+                .Carbon::parse($first)->format('d/m/Y').($legacy ? ' (préstamo anterior al módulo)' : '').'.');
 
             return $loan;
         }, 3);

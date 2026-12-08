@@ -14,7 +14,7 @@
                 @if($rest_last['date'])
                     <p class="small text-muted">Último descanso: {{ $rest_last['date']->format('d/m/Y') }} · {{ $rest_last['work'] ?: 'Obra sin registro' }} · hace {{ $rest_last['days_ago'] }} días · {{ $rest_last['days_worked'] }} días trabajados desde entonces.</p>
                 @else
-                    <p class="small text-muted">Sin descanso registrado · {{ $rest_last['days_worked'] }} días trabajados desde entonces.</p>
+                    <p class="small text-muted">Sin descanso registrado · {{ $rest_last['days_worked'] }} días trabajados registrados.</p>
                 @endif
                 @if($rest_last['next'])<p class="small text-info">Próximo descanso aprobado: {{ $rest_last['next']->format('d/m/Y') }}</p>@endif
                 <fieldset class="mb-3">

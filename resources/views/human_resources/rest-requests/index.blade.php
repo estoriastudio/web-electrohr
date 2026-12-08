@@ -27,7 +27,7 @@
                         <td>{{ $rest->projectWork->project?->name }} / {{ $rest->projectWork->name }}</td>
                         <td>@foreach($rest->dates ?? [] as $restDate)@if($restDate < today()->toDateString())<del class="text-muted">{{ \Carbon\Carbon::parse($restDate)->format('d/m/Y') }}</del>@else{{ \Carbon\Carbon::parse($restDate)->format('d/m/Y') }}@endif{{ !$loop->last ? ', ' : '' }}@endforeach</td>
                         <td>{{ $rest->reason ?: '—' }}</td>
-                        <td>@if($lastRest['date']){{ $lastRest['date']->format('d/m/Y') }} · {{ $lastRest['work'] ?: 'Obra sin registro' }} · {{ $lastRest['days_worked'] }} días trabajados @else Sin descanso registrado @endif</td>
+                        <td>@if($lastRest['date']){{ $lastRest['date']->format('d/m/Y') }} · {{ $lastRest['work'] ?: 'Obra sin registro' }} · {{ $lastRest['days_worked'] }} días trabajados @else Sin descanso registrado · {{ $lastRest['days_worked'] }} días trabajados registrados @endif</td>
                         <td>
                             <span class="badge {{ $rest->status === 'approved' ? 'text-bg-success' : ($rest->status === 'rejected' ? 'text-bg-danger' : ($expired ? 'text-bg-secondary' : 'text-bg-warning')) }}">{{ $rests->statusLabel($rest) }}</span>
                             @if($rest->resolution)<div class="small text-muted mt-1">{{ $rest->resolution }}</div>@endif

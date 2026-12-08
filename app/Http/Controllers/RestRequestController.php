@@ -100,7 +100,7 @@ class RestRequestController extends Controller
         }
 
         $rests->notifyRequesters($applied, $request->user());
-        $redirect = redirect()->route('human_resources.worker-assignments.index', ['tab' => 'rests'])
+        $redirect = redirect()->to($this->inboxUrl('rests'))
             ->with('success', 'Se resolvieron '.count($applied).' propuesta(s) de descanso.');
         if ($errors !== []) {
             $redirect->with('info', 'No se aplicó a: '.implode(' ', $errors));

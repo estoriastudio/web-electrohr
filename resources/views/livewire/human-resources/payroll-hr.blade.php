@@ -344,7 +344,7 @@
                                     @endif
                                     @if(!$this->columnHidden('difference'))
                                         <td class="{{ ($row['difference'] ?? 0) < 0 ? 'text-danger' : '' }}">
-                                            ${{ number_format($row['difference'] ?? 0, 2) }}
+                                            {{ ($row['difference'] ?? 0) < 0 ? '-' : '' }}${{ number_format(abs($row['difference'] ?? 0), 2) }}
                                         </td>
                                     @endif
                                 </tr>

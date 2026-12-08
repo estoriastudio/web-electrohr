@@ -20,6 +20,17 @@ use Illuminate\Support\Facades\DB;
 
 class PayrollProjectCalculator
 {
+    /** @var array<int, bool> Periodos con filas cerradas anteriores a HR-045, por id. */
+    private array $legacy_overtime = [];
+
+    /**
+     * Modo Costos: datos de todo el periodo cargados una vez y compartidos entre sus Proyectos
+     * (personas con relaciones, HE, incentivos, apoyos y descuentos, todos buscados por persona).
+     *
+     * @var array<string, array<string, \Illuminate\Support\Collection>>
+     */
+    private array $costs_period = [];
+
     public function schedule(PayrollPeriod $period): array
     {
         $week_dates = array_map(
@@ -59,7 +70,11 @@ class PayrollProjectCalculator
         ];
     }
 
-    public function reviewData(PayrollProject $payroll_project, bool $include_amounts = false, ?int $worker_id = null): array
+    /**
+     * $for_costs: modo para Costos (HR-045), que solo suma importes. No carga quién capturó, la cuadrilla del día,
+     * el puesto ni las correcciones pendientes; esas claves quedan en null/false. No usar para filas que se muestran o se congelan.
+     */
+    public function reviewData(PayrollProject $payroll_project, bool $include_amounts = false, ?int $worker_id = null, bool $for_costs = false): array
     {
         $period = $payroll_project->payrollPeriod;
         $schedule = $this->schedule($period);
@@ -74,7 +89,8 @@ class PayrollProjectCalculator
         $works = ProjectWork::query()->get(['id', 'project_id', 'name'])->keyBy('id');
         $project_id = $payroll_project->project_id;
         // Keep one payroll basis for a period that already has pre-HR-045 closed rows.
-        $legacy_overtime = \App\Models\PayrollEntry::query()
+        // Se consulta una vez por periodo: Costos y Por persona calculan varios Proyectos del mismo periodo.
+        $legacy_overtime = $this->legacy_overtime[$period->id] ??= \App\Models\PayrollEntry::query()
             ->whereHas('payrollProject', fn ($query) => $query->where('payroll_period_id', $period->id)->where('status', 'closed'))
             ->whereNotNull('frozen_row')->where(fn ($query) => $query
                 ->whereNull('frozen_row->overtime_by_site')->orWhere('frozen_row->legacy_overtime', true))->exists();
@@ -85,10 +101,10 @@ class PayrollProjectCalculator
             ->where(fn ($query) => $query->whereNull('end_date')->orWhereDate('end_date', '>=', $range_start));
 
         $relations = [
-            'positionCategory', 'attendances' => fn ($query) => $attendances($query)->with([
+            'attendances' => fn ($query) => $attendances($query)->when(! $for_costs, fn ($query) => $query->with([
                 'changedBy:id,name', 'capturedBy:id,name', 'workerGroup:id,name',
-            ])->latest('id'),
-            'assignments' => fn ($query) => $assignments($query)->with('workerGroup')->orderByDesc('start_date')->orderByDesc('id'),
+            ]))->latest('id'),
+            'assignments' => fn ($query) => $assignments($query)->when(! $for_costs, fn ($query) => $query->with('workerGroup'))->orderByDesc('start_date')->orderByDesc('id'),
             'vacations' => fn ($query) => $query->where('status', 'approved')->whereDate('start_date', '<=', $end)->whereDate('end_date', '>=', $range_start),
             'restRequests' => fn ($query) => $query->whereIn('status', ['approved', 'rejected'])->where(
                 function ($query) use ($dates) {
@@ -97,12 +113,15 @@ class PayrollProjectCalculator
                     }
                 }
             ),
-            'attendanceCorrections' => fn ($query) => $query->pending()->where(function ($query) use ($dates) {
+        ];
+        if (! $for_costs) {
+            $relations[] = 'positionCategory';
+            $relations['attendanceCorrections'] = fn ($query) => $query->pending()->where(function ($query) use ($dates) {
                 foreach ($dates as $date) {
                     $query->orWhereJsonContains('dates', $date);
                 }
-            }),
-        ];
+            });
+        }
         if ($include_amounts) {
             $relations += [
                 'salaries' => fn ($query) => $query->whereDate('effective_period_start', '<=', $start)->orderByDesc('effective_period_start'),
@@ -126,30 +145,55 @@ class PayrollProjectCalculator
                 ->whereIn('worker_id', $adjustments->keys())->whereNotNull('frozen_row')->pluck('frozen_row')
                 ->flatMap(fn ($row) => array_column($row['adjustment_details'] ?? [], 'id'))->flip()->all();
         }
-        $attendance_workers = $attendances(WorkerAttendance::query())->whereIn('project_work_id', $site_ids)->select('worker_id');
-        $assignment_workers = $assignments(WorkerAssignment::query())->whereIn('project_work_id', $site_ids)->select('worker_id');
-        $workers = Worker::query()->select(['id', 'first_name', 'last_name', 'nickname', 'position_category_id'])
-            ->when($worker_id !== null, fn ($query) => $query->whereKey($worker_id))->where(
-            fn ($query) => $query->whereIn('id', $attendance_workers)
-                ->orWhereIn('id', $assignment_workers)
-                ->orWhereIn('id', $adjustment_workers)
-        )->with($relations)->orderBy('last_name')->orderBy('first_name')->orderBy('id')->get();
+        // Ids primero (consultas por índice) en lugar de un OR de subconsultas sobre workers.
+        $candidates = fn ($site_ids) => $attendances(WorkerAttendance::query())->when($site_ids !== null, fn ($query) => $query->whereIn('project_work_id', $site_ids))->distinct()->pluck('worker_id')
+            ->merge($assignments(WorkerAssignment::query())->when($site_ids !== null, fn ($query) => $query->whereIn('project_work_id', $site_ids))->distinct()->pluck('worker_id'));
+        $load_workers = fn ($ids) => Worker::query()->select(['id', 'first_name', 'last_name', 'nickname', 'position_category_id'])
+            ->when($worker_id !== null, fn ($query) => $query->whereKey($worker_id))->whereIn('id', $ids)
+            ->with($relations)->orderBy('last_name')->orderBy('first_name')->orderBy('id')->get();
+        $load_hours = fn ($ids) => $dates_between(WorkerOvertime::query()->active(), 'date')->whereIn('worker_id', $ids)->get()->groupBy('worker_id');
+        $load_incentives = fn ($ids) => Incentive::query()->where('category', 'incentive')->where('status', 'active')
+            ->whereDate('incentive_date', $schedule['cutoff_date'])
+            ->whereIn('worker_id', $ids)->orderByDesc('incentive_date')->orderByDesc('id')->get()->groupBy('worker_id');
+        $load_supports = fn ($ids) => $dates_between(WorkerSupport::query(), 'date')->whereIn('worker_id', $ids)->get()
+            ->groupBy('worker_id')->map(fn ($items) => $items->keyBy(fn ($item) => $item->date->toDateString()));
+        $load_deductions = fn ($ids) => $include_amounts
+            ? PayrollWorkerDeduction::query()->where('payroll_period_id', $period->id)->whereIn('worker_id', $ids)->get()->keyBy('worker_id')
+            : collect();
+        if ($for_costs && $worker_id === null) {
+            // Todas las personas del periodo (de cualquier Proyecto) una sola vez; cada Proyecto toma las suyas.
+            $shared = $this->costs_period[$period->id.'|'.(int) $include_amounts] ??= (function () use (
+                $candidates, $adjustments, $load_workers, $load_hours, $load_incentives, $load_supports, $load_deductions,
+            ): array {
+                $ids = $candidates(null)->merge($adjustments->keys())->unique()->values();
+
+                return [
+                    'workers' => $load_workers($ids)->keyBy('id'), 'hours' => $load_hours($ids), 'incentives' => $load_incentives($ids),
+                    'supports' => $load_supports($ids), 'deductions' => $load_deductions($ids),
+                ];
+            })();
+            // Mismo criterio que la consulta por Obra (asistencia o asignación en el rango), con lo ya cargado.
+            $project_sites = array_fill_keys($site_ids->all(), true);
+            $in_project = fn ($items) => $items->contains(fn ($item) => isset($project_sites[(int) $item->project_work_id]));
+            $candidate_ids = $shared['workers']->filter(fn (Worker $worker) => $in_project($worker->attendances) || $in_project($worker->assignments))
+                ->keys()->merge($adjustment_workers)->unique()->values();
+            $workers = $shared['workers']->only($candidate_ids->all())->values();
+            ['hours' => $hours, 'incentives' => $incentives, 'supports' => $supports, 'deductions' => $deductions] = $shared;
+        } else {
+            $workers = $load_workers($candidates($site_ids)->merge($adjustment_workers)->unique()->values());
+            $worker_ids = $workers->modelKeys();
+            $hours = $load_hours($worker_ids);
+            $incentives = $load_incentives($worker_ids);
+            $supports = $load_supports($worker_ids);
+            $deductions = $load_deductions($worker_ids);
+        }
         $worker_ids = $workers->modelKeys();
         $entries = $payroll_project->entries()->whereIn('worker_id', $worker_ids)
             ->get($include_amounts ? ['*'] : ['worker_id', 'overtime_approved_hours', 'incentive_letter'])->keyBy('worker_id');
-        $hours = $dates_between(WorkerOvertime::query()->active(), 'date')->whereIn('worker_id', $worker_ids)->get()->groupBy('worker_id');
-        $incentives = Incentive::query()->where('category', 'incentive')->where('status', 'active')
-            ->whereDate('incentive_date', $schedule['cutoff_date'])
-            ->whereIn('worker_id', $worker_ids)->orderByDesc('incentive_date')->orderByDesc('id')->get()->groupBy('worker_id');
-        $supports = $dates_between(WorkerSupport::query(), 'date')->whereIn('worker_id', $worker_ids)->get()
-            ->groupBy('worker_id')->map(fn ($items) => $items->keyBy(fn ($item) => $item->date->toDateString()));
-        $deductions = $include_amounts
-            ? PayrollWorkerDeduction::query()->where('payroll_period_id', $period->id)->whereIn('worker_id', $worker_ids)->get()->keyBy('worker_id')
-            : collect();
 
         $rows = $workers->map(function (Worker $worker) use (
             $dates, $payable_dates, $carried_dates, $deferred_dates, $schedule, $sundays, $works, $project_id,
-            $entries, $hours, $incentives, $supports, $site_ids, $include_amounts, $deductions, $period, $adjustments, $frozen_adjustment_ids, $legacy_overtime,
+            $entries, $hours, $incentives, $supports, $site_ids, $include_amounts, $deductions, $period, $adjustments, $frozen_adjustment_ids, $legacy_overtime, $for_costs,
         ) {
             $entry = $entries->get($worker->id);
             $attendance = [];
@@ -160,13 +204,25 @@ class PayrollProjectCalculator
             }
             $site_membership = $worker->assignments->pluck('project_work_id')->merge($recorded_sites)
                 ->filter()->map(fn ($id) => (int) $id)->intersect($site_ids)->unique()->values()->all();
-            $assignment_on = fn (string $date) => $worker->assignments->first(
-                fn ($assignment) => $assignment->start_date->toDateString() <= $date && (! $assignment->end_date || $assignment->end_date->toDateString() >= $date)
-            );
+            // Fechas como texto una sola vez por persona; se comparan en cada día del periodo.
+            $spans = $worker->assignments->map(fn ($assignment) => [
+                $assignment->start_date->toDateString(), $assignment->end_date?->toDateString(), $assignment,
+            ])->all();
+            $assignment_on = function (string $date, ?int $site_id = null) use ($spans) {
+                foreach ($spans as [$from, $to, $assignment]) {
+                    if ($from <= $date && ($to === null || $to >= $date)
+                        && ($site_id === null || (int) $assignment->project_work_id === $site_id)) {
+                        return $assignment;
+                    }
+                }
+
+                return null;
+            };
+            $vacation_spans = $worker->vacations->map(fn ($vacation) => [$vacation->start_date->toDateString(), $vacation->end_date->toDateString()])->all();
             $principal = $works->get($assignment_on(end($schedule['pay_dates']))?->project_work_id)?->project_id;
             $worker_hours = $hours->get($worker->id)?->groupBy(fn ($item) => $item->getRawOriginal('date'));
             $worker_supports = $supports->get($worker->id, collect());
-            $pending_dates = array_fill_keys($worker->attendanceCorrections->flatMap(fn ($item) => $item->dates ?? [])->all(), true);
+            $pending_dates = $for_costs ? [] : array_fill_keys($worker->attendanceCorrections->flatMap(fn ($item) => $item->dates ?? [])->all(), true);
             $overtime_by_site = [];
             $cost_site_id = null;
             $assigned_site_id = $worker->assignments->first(fn ($item) => in_array((int) $item->project_work_id, $site_membership, true))?->project_work_id;
@@ -178,14 +234,13 @@ class PayrollProjectCalculator
                 $record = $attendance[$date] ?? null;
                 $assignment = $assignment_on($date);
                 $work = $works->get($record?->project_work_id ?? $assignment?->project_work_id);
-                $assignment_for_work = $work === null ? null : ((int) $assignment?->project_work_id === (int) $work->id ? $assignment : $worker->assignments->first(
-                    fn ($item) => (int) $item->project_work_id === (int) $work->id
-                        && $item->start_date->toDateString() <= $date
-                        && (! $item->end_date || $item->end_date->toDateString() >= $date)
-                ));
+                $assignment_for_work = $work === null ? null : ((int) $assignment?->project_work_id === (int) $work->id ? $assignment : $assignment_on($date, (int) $work->id));
                 $incident = $record?->incident;
                 if ($incident === null && $work) {
-                    $vacation = $worker->vacations->contains(fn ($vacation) => $vacation->start_date->toDateString() <= $date && $vacation->end_date->toDateString() >= $date);
+                    $vacation = false;
+                    foreach ($vacation_spans as [$from, $to]) {
+                        $vacation = $vacation || ($from <= $date && $to >= $date);
+                    }
                     $approved = $worker->restRequests->contains(fn ($rest) => $rest->status === 'approved' && in_array($date, $rest->approved_dates ?? [], true));
                     $rejected = $worker->restRequests->contains(fn ($rest) => $rest->status === 'rejected' && in_array($date, $rest->rejected_dates ?? [], true));
                     $incident = match (true) { $approved => 'rest', $vacation => 'vacation', $rejected => 'absence', default => null };
@@ -226,12 +281,12 @@ class PayrollProjectCalculator
                     'carried' => isset($carried_dates[$date]), 'deferred' => $is_deferred,
                     'pending' => isset($pending_dates[$date]),
                     'worker_group_id' => $record?->worker_group_id ?? $assignment_for_work?->worker_group_id,
-                    'worker_group' => $record?->workerGroup?->name ?? $assignment_for_work?->workerGroup?->name,
+                    'worker_group' => $for_costs ? null : ($record?->workerGroup?->name ?? $assignment_for_work?->workerGroup?->name),
                     'support' => $in_project && (WorkerAttendance::INCIDENTS[$incident]['counts_as_worked'] ?? false)
                         && $support && (int) $support->from_project_work_id === $work->id
                         ? ['site_id' => $support->to_project_work_id, 'fraction' => $support->fraction] : null,
                     'overtime' => $day_hours, 'late' => $late_hours,
-                    'changed_by' => $record?->changedBy?->name ?? $record?->capturedBy?->name, 'reason' => $record?->change_reason,
+                    'changed_by' => $for_costs ? null : ($record?->changedBy?->name ?? $record?->capturedBy?->name), 'reason' => $record?->change_reason,
                 ];
             }
             $ordinary = max(0, array_sum(array_column($days, 'overtime')) - array_sum(array_column($days, 'late')));
@@ -258,7 +313,7 @@ class PayrollProjectCalculator
             }
             $row = [
                 'worker_id' => $worker->id, 'name' => $worker->fullName(), 'nickname' => $worker->nickname,
-                'position' => $worker->positionCategory?->name,
+                'position' => $for_costs ? null : $worker->positionCategory?->name,
                 'worker_group_id' => $last_paid_day['worker_group_id'] ?? null,
                 'worker_group' => $last_paid_day['worker_group'] ?? null,
                 'site_ids' => $site_membership, 'days' => $days, 'principal' => (int) $principal === $project_id,
@@ -287,13 +342,13 @@ class PayrollProjectCalculator
         ];
     }
 
-    public function rows(PayrollProject $project, bool $live = false): \Illuminate\Support\Collection
+    public function rows(PayrollProject $project, bool $live = false, bool $for_costs = false): \Illuminate\Support\Collection
     {
         return $project->status === 'closed' && ! $live
             ? ($project->relationLoaded('entries')
                 ? $project->entries->whereNotNull('frozen_row')
                 : $project->entries()->whereNotNull('frozen_row')->get())->pluck('frozen_row')
-            : $this->reviewData($project, true)['rows'];
+            : $this->reviewData($project, true, null, $for_costs)['rows'];
     }
 
     public function hrRow(PayrollProject $project, int $worker_id): array
@@ -430,12 +485,14 @@ class PayrollProjectCalculator
             }
             foreach ($new['days'] as $date => $day) {
                 $previous = $old['days'][$date] ?? [];
+                $label = fn (?string $code): string => $code === null ? '—' : (WorkerAttendance::INCIDENTS[$code]['label'] ?? $code);
+                $day_label = Carbon::parse($date)->format('d/m/Y');
                 if (($previous['incident'] ?? null) !== $day['incident'] || ($previous['site_id'] ?? null) !== $day['site_id']) {
-                    $changes[] = "{$name} · {$date} · ".($previous['incident'] ?? '—').' → '.($day['incident'] ?? '—')
+                    $changes[] = "{$name} · {$day_label} · ".$label($previous['incident'] ?? null).' → '.$label($day['incident'] ?? null)
                         .($day['changed_by'] ? " · {$day['changed_by']}" : '').($day['reason'] ? " · {$day['reason']}" : '');
                 }
                 if ((float) ($previous['overtime'] ?? 0) !== (float) $day['overtime'] || (float) ($previous['late'] ?? 0) !== (float) $day['late']) {
-                    $changes[] = "{$name} · {$date} · HE: ".($previous['overtime'] ?? 0)." → {$day['overtime']}"
+                    $changes[] = "{$name} · {$day_label} · HE: ".($previous['overtime'] ?? 0)." → {$day['overtime']}"
                         .($day['late'] > ($previous['late'] ?? 0) ? ' · HE fuera de plazo aprobada por RH' : '');
                 }
             }
@@ -517,6 +574,7 @@ class PayrollProjectCalculator
         }
         $settings = PayrollSetting::current();
         $daily = (float) $salary / 7;
+        $plain_days = 0;
         $worked = 0;
         $paid_days = 0;
         $notes = [];
@@ -541,7 +599,13 @@ class PayrollProjectCalculator
             } elseif ($incident === 'attendance' && isset($sundays[$date])) {
                 $value = $salary / $settings->sunday_divisor + $settings->sunday_bonus;
             }
-            $day_amounts[$date] = (int) round(($override ?? $value) * 100);
+            if ($override === null && $value === $daily) {
+                // Reparte los centavos de forma acumulada: 7 días normales suman exactamente el sueldo semanal.
+                $plain_days++;
+                $day_amounts[$date] = (int) round($salary * 100 * $plain_days / 7) - (int) round($salary * 100 * ($plain_days - 1) / 7);
+            } else {
+                $day_amounts[$date] = (int) round(($override ?? $value) * 100);
+            }
         }
         $rate = (float) ($entry?->overtime_rate ?? ($daily / 8 * 2));
         $overtime = (int) round($row['approved_overtime'] * $rate * 100);

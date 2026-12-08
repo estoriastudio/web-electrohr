@@ -229,8 +229,11 @@ class PayrollAdjustmentService
             'amount' => $amount / 100, 'concept' => mb_substr($concept, 0, 255), 'reason' => $reason, 'source' => $source,
             'created_by_user_id' => $actor_id,
         ]);
+        $worker = \App\Models\Worker::withoutGlobalScope('exclude_merged')->withTrashed()->find($worker_id);
+        $name = $worker ? trim("{$worker->first_name} {$worker->last_name}") : "trabajador #{$worker_id}";
+        $amount_label = ((float) $adjustment->amount < 0 ? '-' : '').'$'.number_format(abs((float) $adjustment->amount), 2);
         $this->audit($adjustment->id, $actor_id, 'PayrollAdjustment', 'create',
-            "registró el ajuste «{$concept}» para el trabajador #{$worker_id} por {$adjustment->amount}. Motivo: {$reason}");
+            "registró el ajuste «{$concept}» para {$name} por {$amount_label}. Motivo: {$reason}");
 
         return $adjustment;
     }

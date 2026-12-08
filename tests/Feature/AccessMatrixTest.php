@@ -79,14 +79,17 @@ class AccessMatrixTest extends TestCase
     {
         $supervisor = $this->userWithRoles('Supervisor');
         $this->assertSame(['assigned_workers'], $this->matrix->scopesFor($supervisor, 'hr_workers'));
-        $this->assertSame(['salary'], $this->matrix->hiddenFieldsFor($supervisor, 'hr_workers'));
+        // El sueldo ya no se oculta por campo: lo controla el permiso transversal hr_amounts.
+        $this->assertSame([], $this->matrix->hiddenFieldsFor($supervisor, 'hr_workers'));
+        $this->assertFalse($supervisor->can('hr_amounts.view'));
         $this->assertSame([], $this->matrix->scopesFor($supervisor, 'stocks'));
 
         $warehouseSupervisor = $this->userWithRoles('Almacén', 'Supervisor');
         $this->assertSame([AccessMatrix::ALL], $this->matrix->scopesFor($warehouseSupervisor, 'material_requests'));
 
         $hr = $this->userWithRoles('Recursos Humanos', 'Supervisor');
-        $this->assertSame([], $this->matrix->hiddenFieldsFor($hr, 'hr_workers'));
+        $this->assertSame([AccessMatrix::ALL], $this->matrix->scopesFor($hr, 'hr_workers'));
+        $this->assertTrue($hr->can('hr_amounts.view'));
     }
 
     public function test_migration_plan_maps_legacy_roles_to_profiles(): void

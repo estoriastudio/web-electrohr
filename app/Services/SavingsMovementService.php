@@ -16,7 +16,9 @@ class SavingsMovementService
     public function balanceInCents(Worker $worker, ?CarbonInterface $before = null): int
     {
         $balance = $worker->savingsMovements()->effective()
-            ->when($before, fn ($query) => $query->whereDate('period_start', '<', $before->toDateString()))
+            // El saldo inicial se captura en el periodo en curso, pero es dinero acumulado antes: cuenta desde ese periodo.
+            ->when($before, fn ($query) => $query->where(fn ($inner) => $inner->whereDate('period_start', '<', $before->toDateString())
+                ->orWhere(fn ($opening) => $opening->where('type', 'opening')->whereDate('period_start', '<=', $before->toDateString()))))
             ->selectRaw("coalesce(sum(case when type = 'payout' then -amount else amount end), 0) as balance")
             ->first()->balance;
 
@@ -58,7 +60,8 @@ class SavingsMovementService
         if ($existing || $reason !== null) {
             $balance = match (true) {
                 $existing !== null => (int) round($existing->amount * 100),
-                $preloaded => $worker->savingsMovements->filter(fn ($movement) => $movement->period_start->lt($period))
+                $preloaded => $worker->savingsMovements->filter(fn ($movement) => $movement->period_start->lt($period)
+                    || ($movement->type === 'opening' && $movement->period_start->lte($period)))
                     ->sum(fn ($movement) => (int) round($movement->amount * 100) * ($movement->type === 'payout' ? -1 : 1)),
                 default => $this->balanceInCents($worker, $period),
             };

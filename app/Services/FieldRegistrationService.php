@@ -77,6 +77,14 @@ class FieldRegistrationService
 
             $this->assignments->assign($worker, $work->id, $data['field_start_date'], $actor, 'field_registration', true);
 
+            // Si hoy ya se liberó la Obra, se reabre la captura 24 h para que la persona nueva no quede en Pendiente.
+            $attendance = app(DailyAttendanceService::class);
+            $today = today()->toDateString();
+            if ($data['field_start_date'] <= $today && $attendance->releases($work, $today)->exists()
+                && ! $attendance->unlocks($work, $today)->active()->exists()) {
+                $attendance->grant($work, $today, "Automática: alta en obra de {$worker->first_name} {$worker->last_name} después de liberar el día", null);
+            }
+
             if ($data['field_start_date'] < today()->toDateString()) {
                 $dates = collect(CarbonPeriod::create($data['field_start_date'], today()->subDay()->toDateString()))
                     ->map(fn (Carbon $date): string => $date->toDateString())->all();

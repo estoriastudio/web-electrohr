@@ -190,7 +190,10 @@
                             <tr>
                                 <td>{{ $event['date']->format('d/m/Y') }}</td>
                                 <td><span class="badge {{ $event['type'] === 'hire' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger' }} py-1 px-2 fs-12">{{ $event['type_label'] }}</span></td>
-                                <td>{{ trim($event['worker']->first_name.' '.$event['worker']->last_name) }}</td>
+                                <td>
+                                    {{ trim($event['worker']->first_name.' '.$event['worker']->last_name) }}
+                                    @if($event['worker']->status === 'pre_registered')<span class="badge bg-warning-subtle text-warning ms-1">Pre-registro</span>@endif
+                                </td>
                                 <td>{{ $event['work']?->name ?? 'Sin Obra' }}</td>
                                 <td>{{ $event['group']?->name ?? 'Sin cuadrilla' }}</td>
                                 <td>{{ $event['category']?->name ?? 'Sin cargo' }}</td>

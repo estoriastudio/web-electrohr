@@ -139,7 +139,9 @@ class WorkerReleaseRequestService
 
     private function reassign(WorkerReleaseRequest $release, array $data, User $actor): string
     {
-        $assignment = $this->assignments->reassign($release->worker->currentAssignment, (int) $data['project_work_id'], $data['start_date'], $actor);
+        $assignment = $this->assignments->withoutReleaseSync(fn () => $this->assignments->reassign(
+            $release->worker->currentAssignment, (int) $data['project_work_id'], $data['start_date'], $actor,
+        ));
 
         return "{$assignment->projectWork->name}, desde {$assignment->start_date->format('d/m/Y')}";
     }
