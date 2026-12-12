@@ -251,7 +251,7 @@
 											data-invoice-id="{{ $invoice->id }}"
 											data-invoice-folio="{{ $invoice->folio ?: ('FACT-' . $invoice->id) }}"
 											data-po-folio="{{ $po->folio ?: ('OC #' . $po->id) }}"
-											data-invoice-amount="{{ number_format((float) $invoice->amount, 2, '.', '') }}"
+											data-invoice-amount="{{ number_format($netScope, 2, '.', '') }}"
 											data-invoice-currency="{{ $invoice->currency }}"
 											data-current-status="{{ $invoice->status }}"
 											data-current-milestone-ids='@json($currentMilestoneIds)'
@@ -326,7 +326,7 @@
 								<span class="fw-semibold" id="modalMilestoneSelectedTotal">—</span>
 							</div>
 							<div class="d-flex justify-content-between align-items-center gap-2 mt-2">
-								<span class="text-muted fs-13">Importe de esta factura</span>
+								<span class="text-muted fs-13">Importe de esta factura (alcance líquido si tiene nota de crédito)</span>
 								<span class="fw-semibold" id="modalMilestoneInvoiceAmount">—</span>
 							</div>
 							<div class="d-flex justify-content-between align-items-center gap-2 mt-2 pt-2 border-top">

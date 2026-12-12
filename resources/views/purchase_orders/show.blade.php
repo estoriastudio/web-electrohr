@@ -1827,9 +1827,6 @@
                                                         'autorizado' => ['label' => 'Autorizar',  'icon' => 'ri-check-line',           'btn' => 'btn-soft-info',    'confirm' => '¿Autorizar este pago?'],
                                                         'rechazado'  => ['label' => 'Rechazar',   'icon' => 'ri-close-circle-line',    'btn' => 'btn-soft-danger',  'confirm' => '¿Rechazar este pago?'],
                                                     ],
-                                                    'autorizado' => [
-                                                        'por_autorizar' => ['label' => 'Revertir', 'icon' => 'ri-arrow-go-back-line', 'btn' => 'btn-soft-warning', 'confirm' => '¿Revertir a «Por autorizar»?'],
-                                                    ],
                                                     'rechazado' => [
                                                         'por_autorizar' => ['label' => 'Reactivar', 'icon' => 'ri-arrow-go-back-line', 'btn' => 'btn-soft-warning', 'confirm' => '¿Reactivar este pago a «Por autorizar»?'],
                                                     ],
@@ -1881,6 +1878,29 @@
                                                                 @endif
                                                             </li>
                                                         @endforeach
+                                                        @endcan
+
+                                                        {{-- Revertir autorización: Dirección y admin, mientras el PAY no tenga SPEI --}}
+                                                        @can('payment_authorizations.authorize')
+                                                        @if (in_array($payment->status, ['por_autorizar', 'autorizado'], true) && ! $payment->spei_receipt_path)
+                                                        <li>
+                                                            <button type="button" class="dropdown-item"
+                                                                    data-bs-toggle="modal" data-bs-target="#modalModifyPaymentAmount{{ $payment->id }}">
+                                                                <i class="ri-edit-line me-1"></i>Modificar monto
+                                                            </button>
+                                                        </li>
+                                                        @endif
+                                                        @if ($payment->status === 'autorizado' && ! $payment->spei_receipt_path)
+                                                        <li>
+                                                            <form action="{{ route('payments.revert_authorization', $payment) }}" method="POST">
+                                                                @csrf @method('PATCH')
+                                                                <button type="submit" class="dropdown-item"
+                                                                        onclick="return confirm('¿Revertir la autorización de este pago? Regresará a «Por autorizar».')">
+                                                                    <i class="ri-arrow-go-back-line me-1"></i>Revertir autorización
+                                                                </button>
+                                                            </form>
+                                                        </li>
+                                                        @endif
                                                         @endcan
 
                                                         @if ($canRequestPaymentReactivation)
@@ -1940,6 +1960,22 @@
                                                         @endif
 
                                                         {{-- Eliminar (un pago pagado solo se elimina desde «Corregir pago») --}}
+                                                        @if (in_array($payment->status, ['por_autorizar', 'autorizado'], true) && ! $payment->spei_receipt_path)
+                                                        @cannot('payments_payable.update')
+                                                        @can('payment_authorizations.authorize')
+                                                        <li><hr class="dropdown-divider"></li>
+                                                        <li>
+                                                            <form action="{{ route('payments.destroy_unpaid', $payment) }}" method="POST"
+                                                                  onsubmit="return confirm('¿Eliminar este pago?')">
+                                                                @csrf @method('DELETE')
+                                                                <button type="submit" class="dropdown-item text-danger">
+                                                                    <i class="ri-delete-bin-line me-1"></i>Eliminar pago
+                                                                </button>
+                                                            </form>
+                                                        </li>
+                                                        @endcan
+                                                        @endcannot
+                                                        @endif
                                                         @if (! in_array($payment->status, ['pagado', 'sustituido'], true))
                                                         @can('payments_payable.update')
                                                         <li><hr class="dropdown-divider"></li>
@@ -2009,6 +2045,11 @@
                             ])
                         @endforeach
                         @endif
+                        @can('payment_authorizations.authorize')
+                        @foreach ($milestone->payments->whereIn('status', ['por_autorizar', 'autorizado'])->whereNull('spei_receipt_path') as $payment)
+                            @include('payments.utilities.modify_amount_modal', ['payment' => $payment, 'currency' => $purchaseOrder->currency])
+                        @endforeach
+                        @endcan
                         @if ($canCorrectPaid)
                         @foreach ($milestone->payments->where('status', 'pagado') as $payment)
                             @include('payments.utilities.correct_modal', ['payment' => $payment, 'currency' => $purchaseOrder->currency])

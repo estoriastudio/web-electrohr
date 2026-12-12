@@ -661,6 +661,92 @@ class PaymentController extends Controller
             ->with('success', 'Solicitud enviada. El pago quedó pendiente de autorización nuevamente.');
     }
 
+    /** Regresa un PAY autorizado a «Por autorizar» mientras no tenga SPEI asociado (Dirección y admin). */
+    public function revertAuthorization(Payment $payment): RedirectResponse
+    {
+        $result = DB::transaction(function () use ($payment) {
+            $purchaseOrder = PurchaseOrder::query()
+                ->lockForUpdate()
+                ->findOrFail($payment->milestone->purchase_order_id);
+            $milestone = PurchaseOrderMilestone::query()->lockForUpdate()->findOrFail($payment->milestone_id);
+            $lockedPayment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
+
+            $purchaseOrder->ensureOpen();
+
+            if ($lockedPayment->status !== 'autorizado') {
+                return ['error' => 'Solo se puede revertir la autorización de pagos en estatus «Autorizado».'];
+            }
+
+            if ($lockedPayment->spei_receipt_path) {
+                return ['error' => 'Este PAY ya tiene un comprobante SPEI asociado y no se puede revertir su autorización.'];
+            }
+
+            $this->milestonePayments->ensureNotGenerated($lockedPayment);
+            $this->paymentSequenceValidator->ensureStatusSequence(
+                $purchaseOrder,
+                [$lockedPayment->id => 'por_autorizar'],
+            );
+
+            $lockedPayment->fill($this->originalAmountAttributes($lockedPayment));
+            $lockedPayment->status = 'por_autorizar';
+            $lockedPayment->checklist_verified_at = null;
+            $lockedPayment->save();
+            $this->milestonePayments->recalculateAfterPendingChange($milestone->id);
+
+            return [
+                'payment' => $lockedPayment,
+                'milestone' => $milestone,
+                'purchase_order' => $purchaseOrder,
+            ];
+        });
+
+        if (isset($result['error'])) {
+            return redirect()->route('purchase_orders.show', $payment->milestone->purchase_order_id)
+                ->with('error', $result['error']);
+        }
+
+        $this->notification->send([
+            'type' => 'Payment',
+            'action_by' => Auth::id(),
+            'model_action' => 'update',
+            'model_id' => $result['payment']->id,
+            'data' => 'revirtió la autorización del pago #'.$result['payment']->folio
+                .' del hito #'.$result['milestone']->id
+                .' de la orden de compra #'.$result['purchase_order']->folio
+                .'; regresó a «por_autorizar»',
+        ]);
+
+        return redirect()->route('purchase_orders.show', $result['purchase_order'])
+            ->with('success', 'Autorización revertida. El pago regresó a «Por autorizar».');
+    }
+
+    /** Modifica el monto de un PAY por autorizar o autorizado, sin SPEI (Dirección y admin). */
+    public function modifyAmount(Request $request, Payment $payment): RedirectResponse
+    {
+        $validated = $request->validate([
+            'amount' => 'required|numeric|min:0.01|decimal:0,2',
+        ]);
+
+        $result = $this->milestonePayments->modifyAmount($payment, (float) $validated['amount']);
+
+        return $this->withMovements(
+            redirect()->route('purchase_orders.show', $payment->milestone->purchase_order_id)
+                ->with('success', 'Monto del pago actualizado.'),
+            $result['movements'],
+        );
+    }
+
+    /** Elimina un PAY por autorizar o autorizado, sin SPEI (Dirección y admin). */
+    public function destroyUnpaid(Request $request, Payment $payment): RedirectResponse
+    {
+        if (! in_array($payment->status, ['por_autorizar', 'autorizado'], true) || $payment->spei_receipt_path) {
+            return redirect()->route('purchase_orders.show', $payment->milestone->purchase_order_id)
+                ->with('error', 'Solo se pueden eliminar PAY por autorizar o autorizados que no tengan comprobante SPEI.');
+        }
+
+        return $this->destroy($request, $payment);
+    }
+
     public function update(Request $request, Payment $payment): RedirectResponse
     {
         return DB::transaction(function () use ($request, $payment) {
@@ -760,6 +846,10 @@ class PaymentController extends Controller
         }
 
         if ($previousStatus === 'autorizado') {
+            if ($payment->spei_receipt_path) {
+                return $this->paymentUpdateRedirect($returnTo, $orderId)
+                    ->with('error', 'Este PAY ya tiene un comprobante SPEI asociado y no se puede revertir su autorización.');
+            }
             $this->milestonePayments->ensureNotGenerated($payment);
         }
         if ($previousStatus === 'rechazado') {

@@ -150,8 +150,8 @@
 								<span class="fw-semibold" id="invoiceMilestoneSelectedTotal">—</span>
 							</div>
 							<div class="d-flex justify-content-between align-items-center gap-2 mt-2">
-								<span class="text-muted fs-13">Importe de esta factura</span>
-								<span class="fw-semibold" id="invoiceMilestoneInvoiceAmount">{{ $invoice->currency }} {{ number_format((float) $invoice->amount, 2) }}</span>
+								<span class="text-muted fs-13">{{ $invoice->net_scope !== null ? 'Alcance líquido de esta factura' : 'Importe de esta factura' }}</span>
+								<span class="fw-semibold" id="invoiceMilestoneInvoiceAmount">{{ $invoice->currency }} {{ number_format((float) ($invoice->net_scope ?? $invoice->amount), 2) }}</span>
 							</div>
 							<div class="d-flex justify-content-between align-items-center gap-2 mt-2 pt-2 border-top">
 								<span class="text-muted fs-13">Diferencia (factura - hitos)</span>
@@ -239,7 +239,7 @@ document.addEventListener('DOMContentLoaded', function () {
 	const milestoneSelectedTotalEl = document.getElementById('invoiceMilestoneSelectedTotal');
 	const milestoneDifferenceEl = document.getElementById('invoiceMilestoneDifference');
 	const milestoneMatchStatusEl = document.getElementById('invoiceMilestoneMatchStatus');
-	const invoiceAmount = {{ number_format((float) $invoice->amount, 2, '.', '') }};
+	const invoiceAmount = {{ number_format((float) ($invoice->net_scope ?? $invoice->amount), 2, '.', '') }};
 	const invoiceCurrency = @json($invoice->currency);
 	const amountTolerance = 0.5;
 

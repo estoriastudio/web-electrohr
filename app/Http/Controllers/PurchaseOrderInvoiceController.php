@@ -476,7 +476,7 @@ class PurchaseOrderInvoiceController extends Controller
                 ]);
             }
 
-            $this->ensureMilestonesMatchInvoice($invoice->purchaseOrder, $selectedMilestoneIds->all(), (float) $invoice->amount, $invoice);
+            $this->ensureMilestonesMatchInvoice($invoice->purchaseOrder, $selectedMilestoneIds->all(), (float) ($invoice->net_scope ?? $invoice->amount), $invoice);
             $validIds = $selectedMilestoneIds;
 
             DB::transaction(function () use ($invoice, $validIds) {
@@ -528,7 +528,7 @@ class PurchaseOrderInvoiceController extends Controller
 
     /**
      * Una factura puede cubrir varios hitos, pero cada hito admite una sola factura vigente
-     * y la suma de los hitos debe igualar el importe de la factura.
+     * y la suma de los hitos debe igualar el importe de la factura (su alcance líquido si tiene nota de crédito).
      */
     private function ensureMilestonesMatchInvoice(PurchaseOrder $order, array $ids, float $invoiceAmount, ?PurchaseOrderInvoice $invoice = null): void
     {

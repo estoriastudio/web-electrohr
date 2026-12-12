@@ -201,6 +201,44 @@ class MilestonePaymentService
     }
 
     /**
+     * Corrección de Dirección/admin: cambia el monto de un PAY `por_autorizar` o `autorizado` sin SPEI.
+     * No genera resto ni abonos: el total del hito no puede excederse y los PAY pendientes que ya no
+     * caben se recalculan con la regla de siempre.
+     *
+     * @return array{movements: array<int, string>, warnings: array<int, string>}
+     */
+    public function modifyAmount(Payment $payment, float $newAmount): array
+    {
+        return $this->run($payment, false, function (PurchaseOrder $order, Payment $payment) use ($newAmount) {
+            $this->ensureActionable($payment, ['por_autorizar', 'autorizado'], 'amount');
+
+            if ($payment->spei_receipt_path) {
+                throw ValidationException::withMessages(['amount' => 'Este PAY ya tiene un comprobante SPEI asociado y no se puede modificar su monto.']);
+            }
+
+            $newAmount = round($newAmount, 2);
+            $previous = round((float) $payment->amount, 2);
+
+            if (abs($newAmount - $previous) <= self::EPSILON) {
+                throw ValidationException::withMessages(['amount' => 'El nuevo monto es igual al monto actual del PAY.']);
+            }
+
+            $payment->update([
+                'amount' => $newAmount,
+                'original_amount' => null,
+                'checklist_verified_at' => $payment->status === 'autorizado' ? $payment->checklist_verified_at : null,
+            ]);
+
+            $milestone = $this->milestone($payment->milestone_id);
+            $this->ensureWithinLimit($milestone, 'amount');
+            $this->log("Modifica {$payment->folio} de {$this->money($previous)} a {$this->money($newAmount)} (Hito {$this->position($milestone->id)}).");
+
+            $this->recalculatePending($milestone);
+            $this->noteTolerance($milestone);
+        });
+    }
+
+    /**
      * Recalcula los PAY pendientes del hito de $payment tras rechazar, eliminar o reactivar uno.
      *
      * @return array{movements: array<int, string>, warnings: array<int, string>}

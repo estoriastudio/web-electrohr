@@ -674,6 +674,12 @@ Route::namespace('App\Http\Controllers')->group(function () {
                 ->name('payments.authorization.selection.clear');
             Route::post('/pagos/autorizar/multiples', [PaymentController::class, 'authorizeMultiple'])
                 ->name('payments.authorize_multiple');
+            Route::patch('/pagos/{payment}/revertir-autorizacion', [PaymentController::class, 'revertAuthorization'])
+                ->name('payments.revert_authorization');
+            Route::patch('/pagos/{payment}/modificar-monto', [PaymentController::class, 'modifyAmount'])
+                ->name('payments.modify_amount');
+            Route::delete('/pagos/{payment}/eliminar-pendiente', [PaymentController::class, 'destroyUnpaid'])
+                ->name('payments.destroy_unpaid');
         });
         Route::middleware('permission:payments_payable.view')->group(function () {
             Route::post('/pagos/por-pagar/seleccion/sincronizar', [PaymentController::class, 'syncPayableSelection'])
