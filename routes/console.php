@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use App\Services\PurchaseOrderCedularBackfill;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -123,6 +124,86 @@ Artisan::command('payments:backfill-from-milestones {--dry-run : Simula sin guar
     $this->line("Omitidos por falta de due_date: {$skippedNoDueDate}");
 })->purpose('Genera pagos faltantes para hitos existentes sin pago vinculado');
 
+Artisan::command('purchase-orders:backfill-cedular {--apply : Aplica la actualización histórica autorizada}', function (PurchaseOrderCedularBackfill $backfill) {
+    $apply = (bool) $this->option('apply');
+
+    if ($apply) {
+        $this->warn('AUTORIZACIÓN EXPLÍCITA: se actualizarán únicamente OCs emitidas elegibles sin conflictos.');
+    } else {
+        $this->info('Previsualización: no se modificarán registros.');
+    }
+
+    $report = $apply ? $backfill->apply() : $backfill->preview();
+    $preview = $apply ? $report['preview'] : $report;
+
+    $this->table(
+        ['OC', 'Estado', 'Anterior', 'Propuesto', 'Pagos por autorizar', 'Motivo'],
+        collect($preview['eligible'])->map(fn (array $row) => [
+            $row['folio'],
+            $row['status'],
+            number_format($row['anterior'], 2),
+            number_format($row['propuesto'], 2),
+            collect($row['pagos_cambiarian'])->map(fn (array $payment) =>
+                "#{$payment['payment_id']}: ".number_format($payment['anterior'], 2).' -> '.number_format($payment['propuesto'], 2)
+            )->implode('; ') ?: 'Sin cambios',
+            $row['motivo'],
+        ])->all()
+    );
+
+    $this->table(
+        ['OC', 'Estado', 'Anterior', 'Propuesto', 'Motivo'],
+        collect($preview['conflicts'])->map(fn (array $row) => [
+            $row['folio'],
+            $row['status'],
+            number_format($row['anterior'], 2),
+            number_format($row['propuesto'], 2),
+            implode('; ', $row['motivos_conflicto']),
+        ])->all()
+    );
+
+    $this->table(
+        ['OC', 'Estado', 'Anterior', 'Propuesto', 'Motivo'],
+        collect($preview['closed'])->map(fn (array $row) => [
+            $row['folio'],
+            $row['status'],
+            number_format($row['anterior'], 2),
+            number_format($row['propuesto'], 2),
+            $row['motivo'],
+        ])->all()
+    );
+
+    $this->table(
+        ['OC', 'Estado', 'Anterior', 'Propuesto', 'Motivo'],
+        collect($preview['excluded'])->map(fn (array $row) => [
+            $row['folio'],
+            $row['status'],
+            number_format($row['anterior'], 2),
+            number_format($row['propuesto'], 2),
+            $row['motivo'],
+        ])->all()
+    );
+
+    $this->newLine();
+    $this->line('Elegibles: '.count($preview['eligible']));
+    $this->line('Conflictos omitidos: '.count($preview['conflicts']));
+    $this->line('Cerradas conservadas: '.count($preview['closed']));
+    $this->line('Excluidas: '.count($preview['excluded']));
+
+    if ($apply) {
+        $this->line('Actualizadas: '.collect($report['applied'])->where('resultado', 'actualizada')->count());
+        $this->line('Omitidas durante ejecución: '.collect($report['applied'])->where('resultado', '!=', 'actualizada')->count());
+        $this->line('Errores: '.count($report['errors']));
+        foreach ($report['errors'] as $error) {
+            $this->error("OC #{$error['folio']}: {$error['motivo']}");
+        }
+        $this->info('Actualización histórica finalizada.');
+    } else {
+        $this->comment('Repite con --apply solo después de revisar respaldo, recuperación y autorización.');
+    }
+
+    return self::SUCCESS;
+})->purpose('Previsualiza o aplica la nueva fórmula del impuesto cedular a OCs históricas emitidas');
+
 Artisan::command('purchase-orders:health', function () {
     $statusRanks = [
         'por_autorizar' => 1,
@@ -162,6 +243,7 @@ Artisan::command('purchase-orders:health', function () {
     $this->line('- Alertas de estatus: un pago inicial de un hito posterior está más avanzado que el de un hito anterior.');
     $this->line('- Pagos rechazados: el primer pago de un hito está rechazado y requiere revisión.');
     $this->line('- Alertas de fechas: la fecha de pago inicial de un hito posterior es anterior a una fecha previa; se excluyen hitos con plazo de crédito propio.');
+    $this->line('- OCs atemporales: se excluyen sus alertas de orden, estatus y fechas; los hallazgos no secuenciales siguen incluidos.');
     $this->line('- Hitos omitidos sin pagos: no tienen pago inicial para comparar y no generan alerta en esta revisión.');
     $this->line('- Bloqueadas por orden de hitos: un hito tiene pagos por autorizar o pagar, pero el hito anterior no tiene pagos pendientes y no está cubierto; hay que regularizarla en la base de datos.');
     $this->newLine();
@@ -195,7 +277,7 @@ Artisan::command('purchase-orders:health', function () {
 
         foreach ($milestones as $position => $milestone) {
             $milestone->setRelation('purchaseOrder', $purchaseOrder);
-            if ($position === 0) {
+            if ($position === 0 || $purchaseOrder->is_atemporal) {
                 continue;
             }
 
@@ -225,6 +307,10 @@ Artisan::command('purchase-orders:health', function () {
                 continue;
             }
 
+            if ($purchaseOrder->is_atemporal) {
+                continue;
+            }
+
             $currentRank = $statusRanks[$currentPayment->status] ?? null;
             if ($currentRank === null) {
                 continue;
@@ -249,6 +335,10 @@ Artisan::command('purchase-orders:health', function () {
                 $statusAlertFolios[$purchaseOrder->id] = $purchaseOrder->folio;
                 $this->warn("ALERTA [estatus] OC #{$purchaseOrder->folio}: Hito {$current['position']} (pago #{$currentPayment->folio}, {$currentPayment->status}) está más avanzado que Hito {$previous['position']} (pago #{$previousPayment->folio}, {$previousPayment->status}).");
             }
+        }
+
+        if ($purchaseOrder->is_atemporal) {
+            continue;
         }
 
         $latestComparablePayment = null;

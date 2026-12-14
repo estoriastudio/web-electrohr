@@ -77,6 +77,8 @@
     // Entregas y validación de hitos (matriz: Recepción de OC R y validación de hitos); el controlador aplica el alcance.
     // Pagos y montos pagados: solo quien consulta algún módulo de Pagos (Gerente y Supervisor no).
     $canSeePayments = auth()->user()->canAny(['payment_authorizations.view', 'payments_payable.view', 'payments_paid.view']);
+    $canCorrectPaid = auth()->user()->can('payments_payable.update')
+        && (auth()->user()->can('payment_authorizations.authorize') || auth()->user()->hasRole('Pagos'));
     $canRecordDeliveries = auth()->user()->canAny(['purchase_order_receipts.register', 'milestone_validations.authorize']);
     $canModifyPurchaseOrder = $purchaseOrder->status !== 'autorizada' || $isAdmin;
     $canCreateMilestone = $canModifyPurchaseOrder || $purchaseOrder->is_destajo;
@@ -1792,7 +1794,6 @@
                                             ];
                                             $ps = $payStatusMap[$payment->status] ?? ['label' => $payment->status, 'class' => 'bg-secondary-subtle text-secondary', 'bg' => 'bg-secondary-subtle', 'accent' => 'border-secondary', 'icon' => 'ri-question-line'];
                                             $isAdminUser = auth()->user()?->hasRole('admin');
-                                            $canCorrectPaid = auth()->user()->can('payment_authorizations.authorize') && auth()->user()->can('payments_payable.update');
                                             $originText = match ($payment->origin) {
                                                 \App\Models\Payment::ORIGIN_REST => $payment->sourcePayment ? 'Resto de '.$payment->sourcePayment->folio : 'Resto de un PAY eliminado',
                                                 \App\Models\Payment::ORIGIN_CREDIT => $payment->sourcePayment ? 'Abono del excedente de '.$payment->sourcePayment->folio : 'Abono de un PAY eliminado',
@@ -1825,9 +1826,6 @@
                                                     'por_autorizar', 'pospuesto' => [
                                                         'autorizado' => ['label' => 'Autorizar',  'icon' => 'ri-check-line',           'btn' => 'btn-soft-info',    'confirm' => '¿Autorizar este pago?'],
                                                         'rechazado'  => ['label' => 'Rechazar',   'icon' => 'ri-close-circle-line',    'btn' => 'btn-soft-danger',  'confirm' => '¿Rechazar este pago?'],
-                                                    ],
-                                                    'autorizado' => [
-                                                        'por_autorizar' => ['label' => 'Revertir', 'icon' => 'ri-arrow-go-back-line', 'btn' => 'btn-soft-warning', 'confirm' => '¿Revertir a «Por autorizar»?'],
                                                     ],
                                                     'rechazado' => [
                                                         'por_autorizar' => ['label' => 'Reactivar', 'icon' => 'ri-arrow-go-back-line', 'btn' => 'btn-soft-warning', 'confirm' => '¿Reactivar este pago a «Por autorizar»?'],
@@ -1882,6 +1880,29 @@
                                                         @endforeach
                                                         @endcan
 
+                                                        {{-- Revertir autorización: Dirección y admin, mientras el PAY no tenga SPEI --}}
+                                                        @can('payment_authorizations.authorize')
+                                                        @if (in_array($payment->status, ['por_autorizar', 'autorizado'], true) && ! $payment->spei_receipt_path)
+                                                        <li>
+                                                            <button type="button" class="dropdown-item"
+                                                                    data-bs-toggle="modal" data-bs-target="#modalModifyPaymentAmount{{ $payment->id }}">
+                                                                <i class="ri-edit-line me-1"></i>Modificar monto
+                                                            </button>
+                                                        </li>
+                                                        @endif
+                                                        @if ($payment->status === 'autorizado' && ! $payment->spei_receipt_path)
+                                                        <li>
+                                                            <form action="{{ route('payments.revert_authorization', $payment) }}" method="POST">
+                                                                @csrf @method('PATCH')
+                                                                <button type="submit" class="dropdown-item"
+                                                                        onclick="return confirm('¿Revertir la autorización de este pago? Regresará a «Por autorizar».')">
+                                                                    <i class="ri-arrow-go-back-line me-1"></i>Revertir autorización
+                                                                </button>
+                                                            </form>
+                                                        </li>
+                                                        @endif
+                                                        @endcan
+
                                                         @if ($canRequestPaymentReactivation)
                                                         @if ($payment->status === 'rechazado')
                                                         <li>
@@ -1907,7 +1928,7 @@
                                                         @endif
                                                         @endcan
 
-                                                        {{-- Corrección de admin sobre un pago pagado --}}
+                                                        {{-- Corrección de un pago pagado --}}
                                                         @if ($payment->status === 'pagado' && $canCorrectPaid)
                                                         <li>
                                                             <button type="button" class="dropdown-item"
@@ -1939,6 +1960,22 @@
                                                         @endif
 
                                                         {{-- Eliminar (un pago pagado solo se elimina desde «Corregir pago») --}}
+                                                        @if (in_array($payment->status, ['por_autorizar', 'autorizado'], true) && ! $payment->spei_receipt_path)
+                                                        @cannot('payments_payable.update')
+                                                        @can('payment_authorizations.authorize')
+                                                        <li><hr class="dropdown-divider"></li>
+                                                        <li>
+                                                            <form action="{{ route('payments.destroy_unpaid', $payment) }}" method="POST"
+                                                                  onsubmit="return confirm('¿Eliminar este pago?')">
+                                                                @csrf @method('DELETE')
+                                                                <button type="submit" class="dropdown-item text-danger">
+                                                                    <i class="ri-delete-bin-line me-1"></i>Eliminar pago
+                                                                </button>
+                                                            </form>
+                                                        </li>
+                                                        @endcan
+                                                        @endcannot
+                                                        @endif
                                                         @if (! in_array($payment->status, ['pagado', 'sustituido'], true))
                                                         @can('payments_payable.update')
                                                         <li><hr class="dropdown-divider"></li>
@@ -2007,6 +2044,13 @@
                                     : 'ATENCION: el hito no cumple su checklist ('.implode(', ', $milestoneChecklist['pending']).'). Se autorizara como excepcion de administrador.',
                             ])
                         @endforeach
+                        @endif
+                        @can('payment_authorizations.authorize')
+                        @foreach ($milestone->payments->whereIn('status', ['por_autorizar', 'autorizado'])->whereNull('spei_receipt_path') as $payment)
+                            @include('payments.utilities.modify_amount_modal', ['payment' => $payment, 'currency' => $purchaseOrder->currency])
+                        @endforeach
+                        @endcan
+                        @if ($canCorrectPaid)
                         @foreach ($milestone->payments->where('status', 'pagado') as $payment)
                             @include('payments.utilities.correct_modal', ['payment' => $payment, 'currency' => $purchaseOrder->currency])
                         @endforeach
@@ -2661,7 +2705,7 @@
                         {{-- Archivo PDF --}}
                         <div class="col-12">
                             <label class="form-label fw-medium">
-                                Archivo PDF
+                                Archivo PDF <span class="text-danger">*</span>
                                 <small class="text-muted fw-normal">(máx. 10 MB)</small>
                             </label>
                             <input id="adminInvoicePdfFile" type="file" class="form-control @error('pdf_file') is-invalid @enderror"
@@ -2673,11 +2717,11 @@
                         <div class="col-12">
                             <label class="form-label fw-medium">
                                 Archivo XML
-                                <small class="text-muted fw-normal">(CFDI timbrado)</small>
+                                <small class="text-muted fw-normal">(opcional, CFDI timbrado)</small>
                             </label>
                             <input id="adminInvoiceXmlFile" type="file" class="form-control @error('xml_file') is-invalid @enderror"
                                    name="xml_file" accept=".xml,text/xml" aria-describedby="adminInvoiceXmlHelp adminInvoiceXmlFeedback">
-                            <div id="adminInvoiceXmlHelp" class="form-text">Al cargar el XML se autocompletarán el folio fiscal (UUID) y el importe.</div>
+                            <div id="adminInvoiceXmlHelp" class="form-text">Al cargar el XML se autocompletarán el folio fiscal (UUID) y el importe. Si no cuentas con XML, captura el importe manualmente.</div>
                             <div id="adminInvoiceXmlFeedback" class="invalid-feedback {{ $errors->has('xml_file') ? 'd-block' : 'd-none' }}" role="alert">
                                 @error('xml_file'){{ $message }}@enderror
                             </div>
@@ -3923,13 +3967,12 @@ document.addEventListener('DOMContentLoaded', function () {
     var amountField = document.getElementById('adminInvoiceAmount');
     var submitButton = document.getElementById('adminInvoiceSubmit');
     var pdfField = document.getElementById('adminInvoicePdfFile');
-    var xmlField = document.getElementById('adminInvoiceXmlFile');
     if (!form) return;
 
-    // Habilita el botón solo con PDF, XML y, si la OC tiene hitos disponibles, al menos uno seleccionado
+    // Habilita el botón solo con PDF (el XML es opcional) y, si la OC tiene hitos disponibles, al menos uno seleccionado
     function syncSubmitButton() {
         if (!submitButton) return;
-        var hasFiles = !!(pdfField && pdfField.files.length && xmlField && xmlField.files.length);
+        var hasFiles = !!(pdfField && pdfField.files.length);
         var hasAvailableMilestones = form.querySelectorAll('input[name="milestone_ids[]"]:not(:disabled)').length > 0;
         var hasMilestone = form.querySelectorAll('input[name="milestone_ids[]"]:checked').length > 0;
         submitButton.disabled = !hasFiles || (hasAvailableMilestones && !hasMilestone);

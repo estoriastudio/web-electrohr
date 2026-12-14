@@ -261,7 +261,8 @@ return [
                 ],
                 'PAG' => [
                     'raw' => 'V',
-                    'actions' => ['view'],
+                    'actions' => ['view', 'download'],
+                    'decision' => 'Pagos también descarga el estado de cuenta (2026-11-19).',
                 ],
                 'PRV' => [
                     'raw' => 'V (solo el propio)',
@@ -735,7 +736,7 @@ return [
             'access' => [
                 'ALM' => [
                     'raw' => 'V C R',
-                    'actions' => ['view', 'create', 'register'],
+                    'actions' => ['view', 'create', 'update', 'register'],
                 ],
                 'ALM-A' => [
                     'raw' => 'V',
@@ -763,7 +764,7 @@ return [
                 ],
                 'ALM' => [
                     'raw' => 'V C R (ligada a Vale)',
-                    'actions' => ['view', 'create', 'register'],
+                    'actions' => ['view', 'create', 'update', 'register'],
                     'note' => 'ligada a Vale',
                 ],
                 'ALM-A' => [
@@ -965,13 +966,13 @@ return [
                     'scope' => 'assigned_projects',
                 ],
                 'DIR' => [
-                    'raw' => 'V (A)',
-                    'actions' => ['view', 'authorize'],
+                    'raw' => 'V D (A)',
+                    'actions' => ['view', 'authorize', 'download'],
                     'decision' => 'Fase 4: autoriza OC emitidas y las solicitudes de cambio o cancelación de OC autorizadas (2026-11-11).',
                 ],
                 'ALM' => [
-                    'raw' => 'V',
-                    'actions' => ['view'],
+                    'raw' => 'V D',
+                    'actions' => ['view', 'download'],
                 ],
                 'COM' => [
                     'raw' => 'V C E X D',
@@ -980,8 +981,8 @@ return [
                     'decision' => 'Cada comprador ve y opera solo sus OC (comprador asignado), como hoy (decisión 2026-11-10).',
                 ],
                 'PAG' => [
-                    'raw' => 'V',
-                    'actions' => ['view'],
+                    'raw' => 'V D',
+                    'actions' => ['view', 'download'],
                 ],
                 'PRV' => [
                     'raw' => 'V (propias, portal)',
@@ -1023,9 +1024,11 @@ return [
                     'actions' => ['view'],
                 ],
                 'COM' => [
-                    'raw' => 'V N',
-                    'actions' => ['view'],
+                    'raw' => 'V R (sus OC) N',
+                    'actions' => ['view', 'register'],
+                    'action_scopes' => ['register' => 'own_buyer'],
                     'notify' => true,
+                    'decision' => 'Registra entregas en las OC donde es el comprador; restaura HR-002 (HR-011, 2026-11-19).',
                 ],
                 'PAG' => [
                     'raw' => 'V N',
@@ -1465,8 +1468,10 @@ return [
                     'note' => 'entrega en Almacén Central',
                 ],
                 'COM' => [
-                    'raw' => 'V C E',
-                    'actions' => ['view', 'create', 'update'],
+                    'raw' => 'V C E A (sus OC)',
+                    'actions' => ['view', 'create', 'update', 'authorize'],
+                    'action_scopes' => ['authorize' => 'own_buyer'],
+                    'decision' => 'Registra el cumplimiento y confirma o revoca la entrega en las OC donde es el comprador; restaura HR-002 (HR-011, 2026-11-19).',
                 ],
                 'PAG' => [
                     'raw' => 'V',

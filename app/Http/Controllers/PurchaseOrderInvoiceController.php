@@ -235,8 +235,10 @@ class PurchaseOrderInvoiceController extends Controller
             'currency' => 'required|in:MXN,USD,EUR',
             'milestone_ids' => 'nullable|array',
             'milestone_ids.*' => 'exists:purchase_order_milestones,id',
-            'pdf_file' => 'nullable|file|mimes:pdf|max:10240',
+            'pdf_file' => 'required|file|mimes:pdf|max:10240',
             'xml_file' => ['nullable', 'file', $this->xmlExtensionRule(), 'max:10240'],
+        ], [
+            'pdf_file.required' => 'El archivo PDF de la factura es obligatorio.',
         ]);
 
         $validated['amount'] = round((float) $validated['amount'], 2);
@@ -474,7 +476,7 @@ class PurchaseOrderInvoiceController extends Controller
                 ]);
             }
 
-            $this->ensureMilestonesMatchInvoice($invoice->purchaseOrder, $selectedMilestoneIds->all(), (float) $invoice->amount, $invoice);
+            $this->ensureMilestonesMatchInvoice($invoice->purchaseOrder, $selectedMilestoneIds->all(), (float) ($invoice->net_scope ?? $invoice->amount), $invoice);
             $validIds = $selectedMilestoneIds;
 
             DB::transaction(function () use ($invoice, $validIds) {
@@ -526,7 +528,7 @@ class PurchaseOrderInvoiceController extends Controller
 
     /**
      * Una factura puede cubrir varios hitos, pero cada hito admite una sola factura vigente
-     * y la suma de los hitos debe igualar el importe de la factura.
+     * y la suma de los hitos debe igualar el importe de la factura (su alcance líquido si tiene nota de crédito).
      */
     private function ensureMilestonesMatchInvoice(PurchaseOrder $order, array $ids, float $invoiceAmount, ?PurchaseOrderInvoice $invoice = null): void
     {

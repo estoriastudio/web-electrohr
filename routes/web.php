@@ -676,7 +676,7 @@ Route::namespace('App\Http\Controllers')->group(function () {
             Route::get('/ordenes-de-compra/archivadas', [PurchaseOrderController::class, 'archived'])->name('purchase_orders.archived');
         });
 
-        // Reportar entregas por folio (Recepción de OC, R): Almacén; Gerente y Supervisor, sus proyectos.
+        // Reportar entregas por folio (Recepción de OC, R): Almacén; Gerente y Supervisor, sus proyectos; Compras, sus OC.
         Route::middleware('permission:purchase_order_receipts.register')->group(function () {
             Route::get('/ordenes-de-compra/reportar-entregas', [PurchaseOrderController::class, 'deliveryReport'])
                 ->name('purchase_orders.delivery_report');
@@ -697,7 +697,7 @@ Route::namespace('App\Http\Controllers')->group(function () {
             Route::delete('/ordenes-de-compra/{id}/eliminar-permanente', [PurchaseOrderController::class, 'forceDestroy'])->name('purchase_orders.force_destroy');
         });
 
-        // PDF con anexos: D de la matriz, solo Compras (sus OC) y admin (decisión 2026-11-10).
+        // PDF con anexos: D de la matriz. Compras (sus OC), Almacén, Dirección y Pagos (todas) y admin.
         Route::middleware('permission:purchase_orders.download')->group(function () {
             Route::post('/ordenes-de-compra/{purchase_order}/anexos', [PurchaseOrderController::class, 'saveAnnex'])->name('purchase_orders.annex.save');
             Route::post('/ordenes-de-compra/{purchase_order}/pdf-con-anexos', [PurchaseOrderController::class, 'downloadPdfWithAnnexes'])->name('purchase_orders.pdfWithAnnexes');
@@ -711,10 +711,12 @@ Route::namespace('App\Http\Controllers')->group(function () {
         });
         Route::delete('/ordenes-de-compra/{purchase_order}', [PurchaseOrderController::class, 'destroy'])
             ->middleware('permission:purchase_orders.cancel')->name('purchase_orders.destroy');
-        Route::middleware('permission:purchase_orders.update')->group(function () {
+        Route::middleware('role:admin|Dirección|Orden de compra')->group(function () {
             Route::get('/ordenes-de-compra/{purchase_order}/edit', [PurchaseOrderController::class, 'edit'])->name('purchase_orders.edit');
             Route::put('/ordenes-de-compra/{purchase_order}', [PurchaseOrderController::class, 'update'])->name('purchase_orders.update');
             Route::patch('/ordenes-de-compra/{purchase_order}', [PurchaseOrderController::class, 'update']);
+        });
+        Route::middleware('permission:purchase_orders.update')->group(function () {
             Route::patch('/ordenes-de-compra/{purchase_order}/archivar', [PurchaseOrderController::class, 'archive'])->name('purchase_orders.archive');
             Route::patch('/ordenes-de-compra/{purchase_order}/desarchivar', [PurchaseOrderController::class, 'unarchive'])->name('purchase_orders.unarchive');
             Route::patch('/ordenes-de-compra/{purchase_order}/comprador', [PurchaseOrderController::class, 'assignBuyer'])->name('purchase_orders.buyer.update');
@@ -753,6 +755,7 @@ Route::namespace('App\Http\Controllers')->group(function () {
         // Pagado (Pagos registra el pago). Compras y Dirección consultan.
         Route::middleware('permission:payment_authorizations.view')->group(function () {
             Route::get('/pagos/autorizar', [PaymentController::class, 'index'])->name('payments.index');
+            Route::get('/pagos/autorizar/exportar-excel', [PaymentController::class, 'exportAuthorization'])->name('payments.authorization.export');
         });
         Route::middleware('permission:payments_payable.view')->group(function () {
             Route::get('/pagos/por-pagar', [PaymentController::class, 'payable'])->name('payments.payable');
@@ -769,6 +772,12 @@ Route::namespace('App\Http\Controllers')->group(function () {
                 ->name('payments.authorization.selection.clear');
             Route::post('/pagos/autorizar/multiples', [PaymentController::class, 'authorizeMultiple'])
                 ->name('payments.authorize_multiple');
+            Route::patch('/pagos/{payment}/revertir-autorizacion', [PaymentController::class, 'revertAuthorization'])
+                ->name('payments.revert_authorization');
+            Route::patch('/pagos/{payment}/modificar-monto', [PaymentController::class, 'modifyAmount'])
+                ->name('payments.modify_amount');
+            Route::delete('/pagos/{payment}/eliminar-pendiente', [PaymentController::class, 'destroyUnpaid'])
+                ->name('payments.destroy_unpaid');
         });
         Route::middleware('permission:payments_payable.view')->group(function () {
             Route::post('/pagos/por-pagar/seleccion/sincronizar', [PaymentController::class, 'syncPayableSelection'])
@@ -867,13 +876,14 @@ Route::namespace('App\Http\Controllers')->group(function () {
         Route::delete('/evidencias/{evidence}', [PurchaseOrderEvidenceController::class, 'destroy'])
             ->middleware('permission:purchase_order_evidences.create')->name('evidences.destroy');
 
-        // Entregas por concepto (Recepción de OC, R): Almacén; Gerente y Supervisor en sus proyectos.
+        // Entregas por concepto (Recepción de OC, R): Almacén; Gerente y Supervisor en sus proyectos; Compras en sus OC.
         Route::middleware('permission:purchase_order_receipts.register')->group(function () {
             Route::post('/ordenes-de-compra/{purchase_order}/entregas', [PurchaseOrderController::class, 'storeDelivery'])
                 ->name('purchase_orders.deliveries.store');
         });
         // Validación de hitos (Fase 4, A de `milestone_validations` y de Hitos): registrar el cumplimiento o
-        // confirmar la entrega valida el hito y habilita su pago. Validan Gerente y Supervisor (sus proyectos) y Almacén.
+        // confirmar la entrega valida el hito y habilita su pago. Validan Gerente y Supervisor (sus proyectos), Almacén
+        // y Compras (sus OC).
         Route::middleware('permission:milestone_validations.authorize')->group(function () {
             Route::post('/ordenes-de-compra/{purchase_order}/cumplimientos', [PurchaseOrderMilestoneFulfillmentController::class, 'store'])
                 ->name('purchase_orders.fulfillments.store');
@@ -980,8 +990,8 @@ Route::namespace('App\Http\Controllers')->group(function () {
         });
 
         // ── Inventario ───────────────────────────────────────────────────────
-        // Existencias (`stocks`), Entradas (`stock_entries`) y Salidas (`stock_exits`). Corregir o borrar
-        // movimientos y ajustar existencias usa editar, que en la matriz solo tiene admin (decisión 2026-11-10).
+        // Entradas y Salidas permiten a Almacén corregir y borrar movimientos con sus permisos de edición.
+        // Ajustar existencias usa `stocks.update`, que permanece reservado para admin.
         Route::middleware('permission:stocks.view')->group(function () {
             Route::get('/inventario', [StockController::class, 'index'])->name('stocks.index');
             Route::get('/inventario/reportes/bajo-minimo', [StockController::class, 'lowStock'])->name('stocks.low_stock');

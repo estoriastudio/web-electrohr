@@ -27,6 +27,7 @@ class PurchaseOrder extends Model
         'purchase_request_id',
         'type',
         'is_destajo',
+        'is_atemporal',
         'supplier_id',
         'mobile_asset_id',
         'project_id',
@@ -73,6 +74,7 @@ class PurchaseOrder extends Model
         'retention_isr_rate' => 'decimal:4',
         'cedular_rate' => 'decimal:4',
         'is_destajo' => 'boolean',
+        'is_atemporal' => 'boolean',
         'is_delivered' => 'boolean',
         'recurrence_start_date' => 'date',
         'recurrence_end_date' => 'date',
@@ -373,7 +375,7 @@ class PurchaseOrder extends Model
             - $this->isr_amount
             - $this->retention_iva_amount
             - $this->retention_isr_amount
-            + $this->cedular_amount,
+            - $this->cedular_amount,
             2
         );
     }
@@ -400,7 +402,7 @@ class PurchaseOrder extends Model
 
             $this->update([
                 'amount' => round(
-                    $subtotal + $taxAmount - $isrAmount - $retentionIvaAmount - $retentionIsrAmount + $cedularAmount,
+                    $subtotal + $taxAmount - $isrAmount - $retentionIvaAmount - $retentionIsrAmount - $cedularAmount,
                     2
                 ),
             ]);

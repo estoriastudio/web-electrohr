@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\AuthorizationPaymentExport;
 use App\Exports\PaidPaymentExport;
 use App\Exports\PayablePaymentExport;
 use App\Models\Payment;
@@ -47,6 +48,52 @@ class PaymentController extends Controller
 
     public function index(Request $request): View
     {
+        // Selección para autorizar en lote: quien autoriza pagos (Dirección, admin).
+        $selectionState = Auth::user()->can('payment_authorizations.authorize')
+            ? $this->getAuthorizationSelectionState($request)
+            : ['selected_ids' => [], 'selected_count' => 0];
+
+        [
+            'payments' => $payments,
+            'urgentDate' => $urgentDate,
+            'search' => $search,
+            'dueDateFilter' => $dueDateFilter,
+            'currency' => $currency,
+            'paymentCondition' => $paymentCondition,
+            'checklists' => $checklists,
+            'checklistFilter' => $checklistFilter,
+            'pendingChecklistCount' => $pendingChecklistCount,
+        ] = $this->authorizationPayments($request);
+
+        $today = Carbon::today();
+        $payment_totals_by_currency = $payments
+            ->filter(fn (Payment $payment) => $checklists[$payment->milestone_id]['complete'])
+            ->groupBy(fn (Payment $payment) => $payment->milestone->purchaseOrder->currency)
+            ->map(fn ($currency_payments) => [
+                'total' => round((float) $currency_payments->sum('amount'), 2),
+                'overdue' => round((float) $currency_payments
+                    ->filter(fn (Payment $payment) => $payment->milestone->due_date?->lt($today))
+                    ->sum('amount'), 2),
+            ])
+            ->sortKeys();
+
+        return view('payments.index', compact('payments', 'urgentDate', 'search', 'dueDateFilter', 'currency', 'paymentCondition', 'selectionState', 'checklists', 'checklistFilter', 'pendingChecklistCount', 'payment_totals_by_currency'));
+    }
+
+    public function exportAuthorization(Request $request)
+    {
+        abort_if(Auth::user()->hasRole('supplier_portal_access'), 403);
+
+        $data = $this->authorizationPayments($request);
+
+        return Excel::download(
+            new AuthorizationPaymentExport($data['payments'], $data['checklists'], $data['urgentDate']),
+            'pagos-pendientes-de-autorizacion.xlsx'
+        );
+    }
+
+    private function authorizationPayments(Request $request): array
+    {
         $urgentDate = Carbon::now()->addDays(7);
         $search = trim($request->input('search', ''));
         $dueDateFilter = $request->input('due_date_filter', '');
@@ -59,11 +106,6 @@ class PaymentController extends Controller
         $checklistFilter = in_array($request->input('checklist_filter'), ['complete', 'pending', 'all'], true)
             ? $request->input('checklist_filter')
             : 'complete';
-        // Selección para autorizar en lote: quien autoriza pagos (Dirección, admin).
-        $selectionState = Auth::user()->can('payment_authorizations.authorize')
-            ? $this->getAuthorizationSelectionState($request)
-            : ['selected_ids' => [], 'selected_count' => 0];
-
         $payments = Payment::with([
             'sourcePayment:id,folio',
             'milestone.purchaseOrder.supplier',
@@ -133,7 +175,7 @@ class PaymentController extends Controller
             ->when($checklistFilter === 'pending', fn ($items) => $items->reject(fn ($payment) => $checklists[$payment->milestone_id]['complete']))
             ->values();
 
-        return view('payments.index', compact('payments', 'urgentDate', 'search', 'dueDateFilter', 'currency', 'paymentCondition', 'selectionState', 'checklists', 'checklistFilter', 'pendingChecklistCount'));
+        return compact('payments', 'urgentDate', 'search', 'dueDateFilter', 'currency', 'paymentCondition', 'checklists', 'checklistFilter', 'pendingChecklistCount');
     }
 
     public function syncAuthorizationSelection(Request $request): JsonResponse
@@ -292,6 +334,7 @@ class PaymentController extends Controller
         $paymentCondition = $this->selectedPaymentCondition($request);
 
         $payments = Payment::with(['milestone.purchaseOrder.supplier', 'milestone.purchaseOrder.projectRelation', 'milestone.purchaseOrder.workRelation'])
+            ->visibleTo(Auth::user(), 'payments_paid')
             ->has('milestone.purchaseOrder')
             ->join('purchase_order_milestones', 'payments.milestone_id', '=', 'purchase_order_milestones.id')
             ->join('purchase_orders', 'purchase_order_milestones.purchase_order_id', '=', 'purchase_orders.id')
@@ -319,13 +362,15 @@ class PaymentController extends Controller
 
     public function exportPaid(Request $request)
     {
+        abort_if($request->user()->hasRole('supplier_portal_access'), 403);
+
         $validated = $request->validate([
             'start_date' => ['required', 'date'],
             'end_date' => ['required', 'date', 'after_or_equal:start_date'],
         ]);
 
         return Excel::download(
-            new PaidPaymentExport($validated['start_date'], $validated['end_date']),
+            new PaidPaymentExport($validated['start_date'], $validated['end_date'], $request->user()),
             'pagos-pagados-'.$validated['start_date'].'-a-'.$validated['end_date'].'.xlsx'
         );
     }
@@ -616,6 +661,92 @@ class PaymentController extends Controller
             ->with('success', 'Solicitud enviada. El pago quedó pendiente de autorización nuevamente.');
     }
 
+    /** Regresa un PAY autorizado a «Por autorizar» mientras no tenga SPEI asociado (Dirección y admin). */
+    public function revertAuthorization(Payment $payment): RedirectResponse
+    {
+        $result = DB::transaction(function () use ($payment) {
+            $purchaseOrder = PurchaseOrder::query()
+                ->lockForUpdate()
+                ->findOrFail($payment->milestone->purchase_order_id);
+            $milestone = PurchaseOrderMilestone::query()->lockForUpdate()->findOrFail($payment->milestone_id);
+            $lockedPayment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
+
+            $purchaseOrder->ensureOpen();
+
+            if ($lockedPayment->status !== 'autorizado') {
+                return ['error' => 'Solo se puede revertir la autorización de pagos en estatus «Autorizado».'];
+            }
+
+            if ($lockedPayment->spei_receipt_path) {
+                return ['error' => 'Este PAY ya tiene un comprobante SPEI asociado y no se puede revertir su autorización.'];
+            }
+
+            $this->milestonePayments->ensureNotGenerated($lockedPayment);
+            $this->paymentSequenceValidator->ensureStatusSequence(
+                $purchaseOrder,
+                [$lockedPayment->id => 'por_autorizar'],
+            );
+
+            $lockedPayment->fill($this->originalAmountAttributes($lockedPayment));
+            $lockedPayment->status = 'por_autorizar';
+            $lockedPayment->checklist_verified_at = null;
+            $lockedPayment->save();
+            $this->milestonePayments->recalculateAfterPendingChange($milestone->id);
+
+            return [
+                'payment' => $lockedPayment,
+                'milestone' => $milestone,
+                'purchase_order' => $purchaseOrder,
+            ];
+        });
+
+        if (isset($result['error'])) {
+            return redirect()->route('purchase_orders.show', $payment->milestone->purchase_order_id)
+                ->with('error', $result['error']);
+        }
+
+        $this->notification->send([
+            'type' => 'Payment',
+            'action_by' => Auth::id(),
+            'model_action' => 'update',
+            'model_id' => $result['payment']->id,
+            'data' => 'revirtió la autorización del pago #'.$result['payment']->folio
+                .' del hito #'.$result['milestone']->id
+                .' de la orden de compra #'.$result['purchase_order']->folio
+                .'; regresó a «por_autorizar»',
+        ]);
+
+        return redirect()->route('purchase_orders.show', $result['purchase_order'])
+            ->with('success', 'Autorización revertida. El pago regresó a «Por autorizar».');
+    }
+
+    /** Modifica el monto de un PAY por autorizar o autorizado, sin SPEI (Dirección y admin). */
+    public function modifyAmount(Request $request, Payment $payment): RedirectResponse
+    {
+        $validated = $request->validate([
+            'amount' => 'required|numeric|min:0.01|decimal:0,2',
+        ]);
+
+        $result = $this->milestonePayments->modifyAmount($payment, (float) $validated['amount']);
+
+        return $this->withMovements(
+            redirect()->route('purchase_orders.show', $payment->milestone->purchase_order_id)
+                ->with('success', 'Monto del pago actualizado.'),
+            $result['movements'],
+        );
+    }
+
+    /** Elimina un PAY por autorizar o autorizado, sin SPEI (Dirección y admin). */
+    public function destroyUnpaid(Request $request, Payment $payment): RedirectResponse
+    {
+        if (! in_array($payment->status, ['por_autorizar', 'autorizado'], true) || $payment->spei_receipt_path) {
+            return redirect()->route('purchase_orders.show', $payment->milestone->purchase_order_id)
+                ->with('error', 'Solo se pueden eliminar PAY por autorizar o autorizados que no tengan comprobante SPEI.');
+        }
+
+        return $this->destroy($request, $payment);
+    }
+
     public function update(Request $request, Payment $payment): RedirectResponse
     {
         return DB::transaction(function () use ($request, $payment) {
@@ -642,7 +773,7 @@ class PaymentController extends Controller
         $orderId = $milestone->purchase_order_id;
         $milestone->purchaseOrder->ensureOpen();
         $returnTo = $validated['return_to'] ?? 'purchase_order';
-        // Autorizar, posponer, rechazar, reactivar y corregir pagos pagados es de quien autoriza pagos.
+        // Autorizar, posponer, rechazar y reactivar es de quien autoriza pagos.
         $isAdmin = Auth::user()->can('payment_authorizations.authorize');
 
         $hasStatusChange = array_key_exists('status', $validated) && ! is_null($validated['status']);
@@ -654,7 +785,7 @@ class PaymentController extends Controller
         }
 
         if ($payment->status === 'pagado') {
-            return $this->correctPaidPayment($request, $payment, $validated, $isAdmin, $returnTo);
+            return $this->correctPaidPayment($request, $payment, $validated, $isAdmin || $request->user()->hasRole('Pagos'), $returnTo);
         }
 
         if (! $hasStatusChange && ! $hasSpeiFile) {
@@ -715,6 +846,10 @@ class PaymentController extends Controller
         }
 
         if ($previousStatus === 'autorizado') {
+            if ($payment->spei_receipt_path) {
+                return $this->paymentUpdateRedirect($returnTo, $orderId)
+                    ->with('error', 'Este PAY ya tiene un comprobante SPEI asociado y no se puede revertir su autorización.');
+            }
             $this->milestonePayments->ensureNotGenerated($payment);
         }
         if ($previousStatus === 'rechazado') {
@@ -776,10 +911,9 @@ class PaymentController extends Controller
         );
     }
 
-    /** Un pago pagado solo lo corrige admin: importe, comprobante, regresarlo a autorizado. */
-    private function correctPaidPayment(Request $request, Payment $payment, array $validated, bool $isAdmin, string $returnTo): RedirectResponse
+    private function correctPaidPayment(Request $request, Payment $payment, array $validated, bool $canCorrect, string $returnTo): RedirectResponse
     {
-        abort_unless($isAdmin, 403, self::PAID_LOCKED_MESSAGE);
+        abort_unless($canCorrect, 403, self::PAID_LOCKED_MESSAGE);
 
         $orderId = $payment->milestone->purchase_order_id;
         $confirmed = (bool) ($validated['confirm_correction'] ?? false);
@@ -1142,13 +1276,14 @@ class PaymentController extends Controller
         $folio = $payment->folio;
         $milestoneId = $payment->milestone_id;
 
-        DB::transaction(function () use ($request, $payment, $orderId) {
+        DB::transaction(function () use ($request, $payment, $orderId, $isAdmin) {
             $order = PurchaseOrder::query()->lockForUpdate()->findOrFail($orderId);
             $order->ensureOpen();
             PurchaseOrderMilestone::query()->where('purchase_order_id', $orderId)->orderBy('id')->lockForUpdate()->get(['id']);
             $payment = Payment::query()->lockForUpdate()->findOrFail($payment->id);
 
             if ($payment->status === 'pagado') {
+                abort_unless($isAdmin, 403, self::PAID_LOCKED_MESSAGE);
                 $this->milestonePayments->deletePaid($payment, (bool) $request->boolean('confirm_correction'));
 
                 return;
@@ -1191,7 +1326,11 @@ class PaymentController extends Controller
 
         $isAdmin = Auth::user()->can('payment_authorizations.authorize');
         abort_if($validated['accion'] === 'autorizar' && ! $isAdmin, 403);
-        abort_if($payment->status === 'pagado' && ! $isAdmin, 403, self::PAID_LOCKED_MESSAGE);
+        if ($payment->status === 'pagado') {
+            $canCorrect = $isAdmin || $request->user()->hasRole('Pagos');
+            abort_unless($canCorrect, 403, self::PAID_LOCKED_MESSAGE);
+            abort_if(($validated['correccion'] ?? null) === 'eliminar' && ! $isAdmin, 403, self::PAID_LOCKED_MESSAGE);
+        }
 
         $amount = (float) $validated['monto'];
         $skipChecklist = $isAdmin && ($validated['origin'] ?? null) === 'purchase_order_detail';
@@ -1360,6 +1499,8 @@ class PaymentController extends Controller
      */
     public function downloadSpeiReceipt(Request $request, Payment $payment)
     {
+        abort_unless($payment->isVisibleTo($request->user(), 'payments_paid'), 403);
+
         $disk = Storage::disk('s3');
 
         if (! $payment->spei_receipt_path || ! $disk->exists($payment->spei_receipt_path)) {
@@ -1386,6 +1527,8 @@ class PaymentController extends Controller
      */
     public function contrarecibo(Payment $payment)
     {
+        abort_unless($payment->isVisibleTo(Auth::user(), 'payments_paid'), 403);
+
         $payment->load([
             'milestone.purchaseOrder.supplier',
             'milestone.purchaseOrder.projectRelation',
@@ -1410,11 +1553,14 @@ class PaymentController extends Controller
      */
     public function regularization(Request $request): View
     {
+        abort_if($request->user()->hasRole('supplier_portal_access'), 403);
+
         $search = trim($request->input('search', ''));
         $currency = $this->selectedCurrency($request);
         $buyerId = Auth::user()->invoiceBuyerFilter();
 
         $query = Payment::query()
+            ->visibleTo(Auth::user(), 'payments_paid')
             ->has('milestone.purchaseOrder')
             ->join('purchase_order_milestones', 'payments.milestone_id', '=', 'purchase_order_milestones.id')
             ->join('purchase_orders', 'purchase_order_milestones.purchase_order_id', '=', 'purchase_orders.id')

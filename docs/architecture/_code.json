@@ -1,11 +1,6 @@
 {
-<<<<<<< HEAD
     "generator": "estoria/docs:map 0.2.0",
     "generated_at": "2026-11-04T10:18:23-06:00",
-=======
-    "generator": "estoria/docs:map 0.5.0",
-    "generated_at": "2026-11-17T13:03:01-06:00",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
     "project": "ElectroHR",
     "laravel": "13.6.0",
     "packages": {
@@ -408,7 +403,9 @@
             "public": false,
             "notifies": false,
             "disks": [],
-            "specs": [],
+            "specs": [
+                "HR-013"
+            ],
             "depends_on": [
                 {
                     "module": "usuarios",
@@ -460,18 +457,10 @@
             "spec_name": null,
             "controllers": [
                 "PurchaseOrderController",
-<<<<<<< HEAD
-=======
-                "PurchaseOrderChangeRequestController",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "PurchaseOrderMilestoneFulfillmentController"
             ],
             "models": [
                 "PurchaseOrder",
-<<<<<<< HEAD
-=======
-                "PurchaseOrderChangeRequest",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "PurchaseOrderMilestoneFulfillment"
             ],
             "routes": [
@@ -483,7 +472,7 @@
                     "name": "purchase_orders.show",
                     "action": "PurchaseOrderController@show",
                     "view": "purchase_orders.show",
-                    "fp": "0fa03e885b",
+                    "fp": "a002415ed7",
                     "livewire": []
                 },
                 {
@@ -505,7 +494,7 @@
                     "name": "purchase_orders.index",
                     "action": "PurchaseOrderController@index",
                     "view": "purchase_orders.index",
-                    "fp": "d2e3dee545",
+                    "fp": "e0132e13f3",
                     "livewire": []
                 },
                 {
@@ -516,7 +505,7 @@
                     "name": "purchase_orders.archived",
                     "action": "PurchaseOrderController@archived",
                     "view": "purchase_orders.archive",
-                    "fp": "c02c374a6b",
+                    "fp": "2ca7fa5910",
                     "livewire": []
                 },
                 {
@@ -549,7 +538,7 @@
                     "name": "purchase_orders.soft_deleted",
                     "action": "PurchaseOrderController@softDeleted",
                     "view": "purchase_orders.soft_deleted",
-                    "fp": "a30bc94a61",
+                    "fp": "9b3ed0828e",
                     "livewire": []
                 },
                 {
@@ -626,7 +615,7 @@
                     "name": "purchase_orders.store",
                     "action": "PurchaseOrderController@store",
                     "view": null,
-                    "fp": "b5a7acd385",
+                    "fp": "5e62904431",
                     "livewire": []
                 },
                 {
@@ -648,7 +637,7 @@
                     "name": "purchase_orders.edit",
                     "action": "PurchaseOrderController@edit",
                     "view": "purchase_orders.edit",
-                    "fp": "48aa3f402e",
+                    "fp": "6b01ba8cfb",
                     "livewire": []
                 },
                 {
@@ -659,7 +648,7 @@
                     "name": "purchase_orders.update",
                     "action": "PurchaseOrderController@update",
                     "view": null,
-                    "fp": "0965d7a8d1",
+                    "fp": "d60673fd68",
                     "livewire": []
                 },
                 {
@@ -670,7 +659,7 @@
                     "name": null,
                     "action": "PurchaseOrderController@update",
                     "view": null,
-                    "fp": "bdfdf90f2b",
+                    "fp": "9884733704",
                     "livewire": []
                 },
                 {
@@ -714,7 +703,7 @@
                     "name": "purchase_orders.items.store",
                     "action": "PurchaseOrderController@storeItem",
                     "view": null,
-                    "fp": "2ec42bebfe",
+                    "fp": "988730f177",
                     "livewire": []
                 },
                 {
@@ -725,7 +714,7 @@
                     "name": "purchase_orders.items.update",
                     "action": "PurchaseOrderController@updateItem",
                     "view": null,
-                    "fp": "305962fea8",
+                    "fp": "7c28af7b46",
                     "livewire": []
                 },
                 {
@@ -736,7 +725,7 @@
                     "name": "purchase_orders.items.destroy",
                     "action": "PurchaseOrderController@destroyItem",
                     "view": null,
-                    "fp": "8a66211574",
+                    "fp": "819283ba7b",
                     "livewire": []
                 },
                 {
@@ -855,47 +844,7 @@
                     ],
                     "uri": "/ordenes-de-compra/{purchase_order}/entregas/{delivery}",
                     "name": "purchase_orders.deliveries.revert",
-<<<<<<< HEAD
                     "action": "PurchaseOrderController@revertDelivery"
-=======
-                    "action": "PurchaseOrderController@revertDelivery",
-                    "view": null,
-                    "fp": "e4fb26bc2a",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "POST"
-                    ],
-                    "uri": "/ordenes-de-compra/{purchase_order}/solicitudes-cambio",
-                    "name": "purchase_orders.change_requests.store",
-                    "action": "PurchaseOrderChangeRequestController@store",
-                    "view": null,
-                    "fp": "69f5e0bcac",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "POST"
-                    ],
-                    "uri": "/ordenes-de-compra/solicitudes-cambio/{changeRequest}/autorizar",
-                    "name": "purchase_orders.change_requests.approve",
-                    "action": "PurchaseOrderChangeRequestController@approve",
-                    "view": null,
-                    "fp": "6f052f63d5",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "POST"
-                    ],
-                    "uri": "/ordenes-de-compra/solicitudes-cambio/{changeRequest}/rechazar",
-                    "name": "purchase_orders.change_requests.reject",
-                    "action": "PurchaseOrderChangeRequestController@reject",
-                    "view": null,
-                    "fp": "d2b36f3e2a",
-                    "livewire": []
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 },
                 {
                     "methods": [
@@ -903,14 +852,7 @@
                     ],
                     "uri": "/ordenes-de-compra/{purchase_order}/cumplimientos",
                     "name": "purchase_orders.fulfillments.store",
-<<<<<<< HEAD
                     "action": "PurchaseOrderMilestoneFulfillmentController@store"
-=======
-                    "action": "PurchaseOrderMilestoneFulfillmentController@store",
-                    "view": null,
-                    "fp": "9911c71980",
-                    "livewire": []
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 }
             ],
             "public": false,
@@ -924,14 +866,7 @@
                     "module": "usuarios",
                     "via": [
                         "PurchaseOrder.closer (BelongsTo)",
-<<<<<<< HEAD
                         "PurchaseOrder.buyer (BelongsTo)",
-=======
-                        "PurchaseOrder.authorizedBy (BelongsTo)",
-                        "PurchaseOrder.buyer (BelongsTo)",
-                        "PurchaseOrderChangeRequest.requestedBy (BelongsTo)",
-                        "PurchaseOrderChangeRequest.decidedBy (BelongsTo)",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                         "PurchaseOrderMilestoneFulfillment.recorder (BelongsTo)"
                     ]
                 },
@@ -974,11 +909,7 @@
                     ]
                 },
                 {
-<<<<<<< HEAD
                     "module": "milestones",
-=======
-                    "module": "event_followups",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                     "via": [
                         "PurchaseOrderMilestoneFulfillment.milestone (BelongsTo)"
                     ]
@@ -1814,7 +1745,7 @@
                     "name": "suppliers.account_statement.index",
                     "action": "SupplierAccountStatementController@index",
                     "view": "suppliers.account_statement",
-                    "fp": "6f0e76d106",
+                    "fp": "fb609f36fe",
                     "livewire": []
                 },
                 {
@@ -1825,7 +1756,7 @@
                     "name": "suppliers.account_statement.export",
                     "action": "SupplierAccountStatementController@export",
                     "view": null,
-                    "fp": "6ede503f36",
+                    "fp": "4cd39dec46",
                     "livewire": []
                 },
                 {
@@ -1836,7 +1767,7 @@
                     "name": "suppliers.account_statement.export_documents",
                     "action": "SupplierAccountStatementController@exportDocuments",
                     "view": null,
-                    "fp": "003ba6ecc2",
+                    "fp": "6fae49f0ab",
                     "livewire": []
                 },
                 {
@@ -1847,7 +1778,7 @@
                     "name": "suppliers.account_statement.export_documents.report",
                     "action": "SupplierAccountStatementController@documentExportReport",
                     "view": null,
-                    "fp": "bda65f4bf7",
+                    "fp": "91e8a78679",
                     "livewire": []
                 },
                 {
@@ -1874,7 +1805,7 @@
                     "name": "suppliers.account_statement.order",
                     "action": "SupplierAccountStatementController@purchaseOrderSummary",
                     "view": "suppliers.partials._account_statement_oc_summary",
-                    "fp": "4ae7628d75",
+                    "fp": "626bb11d09",
                     "livewire": []
                 },
                 {
@@ -2689,14 +2620,7 @@
                     ],
                     "uri": "/proyectos/estimaciones/{estimate}",
                     "name": "projects.estimates.update",
-<<<<<<< HEAD
                     "action": "ProjectEstimateController@update"
-=======
-                    "action": "ProjectEstimateController@update",
-                    "view": null,
-                    "fp": "057376eae2",
-                    "livewire": []
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 },
                 {
                     "methods": [
@@ -2704,14 +2628,7 @@
                     ],
                     "uri": "/proyectos/estimaciones/{estimate}",
                     "name": "projects.estimates.destroy",
-<<<<<<< HEAD
                     "action": "ProjectEstimateController@destroy"
-=======
-                    "action": "ProjectEstimateController@destroy",
-                    "view": null,
-                    "fp": "1795e5258f",
-                    "livewire": []
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 },
                 {
                     "methods": [
@@ -2774,14 +2691,7 @@
                     ],
                     "uri": "/proyectos/{project}/convenios/{projectAgreement}/nombramientos",
                     "name": "projects.agreements.appointments.download",
-<<<<<<< HEAD
                     "action": "ProjectAgreementController@downloadAppointments"
-=======
-                    "action": "ProjectAgreementController@downloadAppointments",
-                    "view": null,
-                    "fp": "32be783d53",
-                    "livewire": []
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 },
                 {
                     "methods": [
@@ -2789,14 +2699,7 @@
                     ],
                     "uri": "/proyectos/estimaciones/{estimate}/facturas",
                     "name": "projects.estimates.invoices.store",
-<<<<<<< HEAD
                     "action": "ProjectEstimateInvoiceController@store"
-=======
-                    "action": "ProjectEstimateInvoiceController@store",
-                    "view": null,
-                    "fp": "95a6d9039f",
-                    "livewire": []
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 },
                 {
                     "methods": [
@@ -2804,14 +2707,7 @@
                     ],
                     "uri": "/proyectos/estimaciones/facturas/{invoice}/{format}",
                     "name": "projects.estimates.invoices.download",
-<<<<<<< HEAD
                     "action": "ProjectEstimateInvoiceController@download"
-=======
-                    "action": "ProjectEstimateInvoiceController@download",
-                    "view": null,
-                    "fp": "7ce6ada5c6",
-                    "livewire": []
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 },
                 {
                     "methods": [
@@ -2819,14 +2715,7 @@
                     ],
                     "uri": "/proyectos/estimaciones/facturas/{invoice}",
                     "name": "projects.estimates.invoices.destroy",
-<<<<<<< HEAD
                     "action": "ProjectEstimateInvoiceController@destroy"
-=======
-                    "action": "ProjectEstimateInvoiceController@destroy",
-                    "view": null,
-                    "fp": "e70fc673c0",
-                    "livewire": []
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 },
                 {
                     "methods": [
@@ -2834,14 +2723,7 @@
                     ],
                     "uri": "/proyectos/estimaciones/{estimate}/archivos",
                     "name": "projects.estimates.files.store",
-<<<<<<< HEAD
                     "action": "ProjectEstimateFileController@store"
-=======
-                    "action": "ProjectEstimateFileController@store",
-                    "view": null,
-                    "fp": "c61282cf8f",
-                    "livewire": []
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 },
                 {
                     "methods": [
@@ -2849,14 +2731,7 @@
                     ],
                     "uri": "/proyectos/estimaciones/archivos/{estimateFile}",
                     "name": "projects.estimates.files.download",
-<<<<<<< HEAD
                     "action": "ProjectEstimateFileController@download"
-=======
-                    "action": "ProjectEstimateFileController@download",
-                    "view": null,
-                    "fp": "cba6a90fff",
-                    "livewire": []
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 },
                 {
                     "methods": [
@@ -2864,14 +2739,7 @@
                     ],
                     "uri": "/proyectos/estimaciones/archivos/{estimateFile}",
                     "name": "projects.estimates.files.destroy",
-<<<<<<< HEAD
                     "action": "ProjectEstimateFileController@destroy"
-=======
-                    "action": "ProjectEstimateFileController@destroy",
-                    "view": null,
-                    "fp": "35b8b13886",
-                    "livewire": []
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 }
             ],
             "public": false,
@@ -2890,15 +2758,6 @@
                         "ProjectEstimate.creator (BelongsTo)",
                         "ProjectEstimateInvoice.uploader (BelongsTo)",
                         "ProjectEstimateFile.uploader (BelongsTo)"
-<<<<<<< HEAD
-=======
-                    ]
-                },
-                {
-                    "module": "project_works",
-                    "via": [
-                        "ProjectAgreement.works (BelongsToMany)"
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                     ]
                 }
             ]
@@ -2936,7 +2795,7 @@
                     "name": "my-projects.show",
                     "action": "EngineerProjectController@show",
                     "view": "my_projects.show",
-                    "fp": "f66ee75afd",
+                    "fp": "458f9476ed",
                     "livewire": []
                 }
             ],
@@ -3075,58 +2934,26 @@
             "nav_group": null,
             "spec_name": "Recursos Humanos",
             "controllers": [
-<<<<<<< HEAD
-=======
-                "WorkerController",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "WorkerFileController",
                 "WorkerDc3Controller",
                 "WorkerController",
                 "WorkerTerminationController",
                 "WorkerGroupController",
-<<<<<<< HEAD
                 "PositionCategoryController"
             ],
             "models": [
-=======
-                "WorkerAttendanceController",
-                "IncentiveController",
-                "WorkerVacationController",
-                "PositionCategoryController",
-                "PayrollPeriodController",
-                "PayrollLineController",
-                "PayrollCostReportController",
-                "PayrollFieldReportController",
-                "PieceworkWeeklyEntryController"
-            ],
-            "models": [
-                "Worker",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "WorkerFile",
                 "WorkerDc3",
                 "Worker",
                 "WorkerTermination",
                 "WorkerGroup",
-<<<<<<< HEAD
                 "PositionCategory"
-=======
-                "WorkerAttendance",
-                "Incentive",
-                "WorkerVacation",
-                "PositionCategory",
-                "PayrollPeriod",
-                "PayrollLine",
-                "PieceworkWeeklyEntry",
-                "PayrollLineExtraPayment",
-                "PieceworkDailyAmount"
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
             ],
             "routes": [
                 {
                     "methods": [
                         "GET"
                     ],
-<<<<<<< HEAD
                     "uri": "/human_resources/workers/{worker}/file/{document}/download",
                     "name": "human_resources.workers.file.download",
                     "action": "WorkerFileController@download"
@@ -3183,8 +3010,6 @@
                     "methods": [
                         "GET"
                     ],
-=======
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                     "uri": "/human_resources/workers/export",
                     "name": "human_resources.workers.export",
                     "action": "WorkerController@export",
@@ -3209,7 +3034,6 @@
                     ],
                     "uri": "/human_resources/workers/import-terminations",
                     "name": "human_resources.workers.import-terminations",
-<<<<<<< HEAD
                     "action": "WorkerController@importTerminations"
                 },
                 {
@@ -3227,12 +3051,6 @@
                     "uri": "/human_resources/workers",
                     "name": "human_resources.workers.index",
                     "action": "WorkerController@index"
-=======
-                    "action": "WorkerController@importTerminations",
-                    "view": null,
-                    "fp": "ca2561ef07",
-                    "livewire": []
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 },
                 {
                     "methods": [
@@ -3377,86 +3195,6 @@
                 },
                 {
                     "methods": [
-<<<<<<< HEAD
-=======
-                        "GET"
-                    ],
-                    "uri": "/human_resources/workers/{worker}/file",
-                    "name": "human_resources.workers.file.show",
-                    "action": "WorkerFileController@show",
-                    "view": "human_resources.workers.file",
-                    "fp": "5d985f3858",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/workers/{worker}/file/{document}/download",
-                    "name": "human_resources.workers.file.download",
-                    "action": "WorkerFileController@download",
-                    "view": null,
-                    "fp": "516a42b16e",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/workers/{worker}/file/edit",
-                    "name": "human_resources.workers.file.edit",
-                    "action": "WorkerFileController@edit",
-                    "view": null,
-                    "fp": "ea9e031095",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "PUT"
-                    ],
-                    "uri": "/human_resources/workers/{worker}/file",
-                    "name": "human_resources.workers.file.update",
-                    "action": "WorkerFileController@update",
-                    "view": null,
-                    "fp": "85ea1d646a",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/workers/{worker}/file/dc3/{dc3}/download",
-                    "name": "human_resources.workers.file.dc3.download",
-                    "action": "WorkerDc3Controller@download",
-                    "view": null,
-                    "fp": "d2c836464c",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "POST"
-                    ],
-                    "uri": "/human_resources/workers/{worker}/file/dc3",
-                    "name": "human_resources.workers.file.dc3.store",
-                    "action": "WorkerDc3Controller@store",
-                    "view": null,
-                    "fp": "9a726f88a6",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "DELETE"
-                    ],
-                    "uri": "/human_resources/workers/{worker}/file/dc3/{dc3}",
-                    "name": "human_resources.workers.file.dc3.destroy",
-                    "action": "WorkerDc3Controller@destroy",
-                    "view": null,
-                    "fp": "1f02f47fab",
-                    "livewire": []
-                },
-                {
-                    "methods": [
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                         "POST"
                     ],
                     "uri": "/human_resources/workers/{worker}/terminate",
@@ -3492,7 +3230,6 @@
                     "methods": [
                         "GET"
                     ],
-<<<<<<< HEAD
                     "uri": "/human_resources/worker-groups",
                     "name": "human_resources.worker-groups.index",
                     "action": "WorkerGroupController@index"
@@ -3504,14 +3241,6 @@
                     "uri": "/human_resources/worker-groups/create",
                     "name": "human_resources.worker-groups.create",
                     "action": "WorkerGroupController@create"
-=======
-                    "uri": "/human_resources/worker-groups/create",
-                    "name": "human_resources.worker-groups.create",
-                    "action": "WorkerGroupController@create",
-                    "view": null,
-                    "fp": "ba5e7ec594",
-                    "livewire": []
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 },
                 {
                     "methods": [
@@ -3519,47 +3248,7 @@
                     ],
                     "uri": "/human_resources/worker-groups",
                     "name": "human_resources.worker-groups.store",
-<<<<<<< HEAD
                     "action": "WorkerGroupController@store"
-=======
-                    "action": "WorkerGroupController@store",
-                    "view": null,
-                    "fp": "d07c9b05aa",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/worker-groups",
-                    "name": "human_resources.worker-groups.index",
-                    "action": "WorkerGroupController@index",
-                    "view": "human_resources.worker-groups.index",
-                    "fp": "c88379a4b7",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/worker-groups/{worker_group}",
-                    "name": "human_resources.worker-groups.show",
-                    "action": "WorkerGroupController@show",
-                    "view": "human_resources.worker-groups.show",
-                    "fp": "a8892a0516",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/worker-groups/{worker_group}/edit",
-                    "name": "human_resources.worker-groups.edit",
-                    "action": "WorkerGroupController@edit",
-                    "view": "human_resources.worker-groups.edit",
-                    "fp": "24cc667d24",
-                    "livewire": []
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 },
                 {
                     "methods": [
@@ -3568,14 +3257,7 @@
                     ],
                     "uri": "/human_resources/worker-groups/{worker_group}",
                     "name": "human_resources.worker-groups.update",
-<<<<<<< HEAD
                     "action": "WorkerGroupController@update"
-=======
-                    "action": "WorkerGroupController@update",
-                    "view": null,
-                    "fp": "fab7230a59",
-                    "livewire": []
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 },
                 {
                     "methods": [
@@ -3583,7 +3265,6 @@
                     ],
                     "uri": "/human_resources/worker-groups/{worker_group}",
                     "name": "human_resources.worker-groups.destroy",
-<<<<<<< HEAD
                     "action": "WorkerGroupController@destroy"
                 },
                 {
@@ -3601,35 +3282,19 @@
                     "uri": "/human_resources/position-categories/create",
                     "name": "human_resources.position-categories.create",
                     "action": "PositionCategoryController@create"
-=======
-                    "action": "WorkerGroupController@destroy",
-                    "view": null,
-                    "fp": "e9b75e0e71",
-                    "livewire": []
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 },
                 {
                     "methods": [
                         "POST"
                     ],
-<<<<<<< HEAD
                     "uri": "/human_resources/position-categories",
                     "name": "human_resources.position-categories.store",
                     "action": "PositionCategoryController@store"
-=======
-                    "uri": "/human_resources/worker-groups/{workerGroup}/relocate",
-                    "name": "human_resources.worker-groups.relocate",
-                    "action": "WorkerGroupController@relocate",
-                    "view": null,
-                    "fp": "5011015f36",
-                    "livewire": []
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 },
                 {
                     "methods": [
                         "GET"
                     ],
-<<<<<<< HEAD
                     "uri": "/human_resources/position-categories/{position_category}",
                     "name": "human_resources.position-categories.show",
                     "action": "PositionCategoryController@show"
@@ -3650,654 +3315,14 @@
                     "uri": "/human_resources/position-categories/{position_category}",
                     "name": "human_resources.position-categories.update",
                     "action": "PositionCategoryController@update"
-=======
-                    "uri": "/human_resources/worker-groups/{workerGroup}/members/search",
-                    "name": "human_resources.worker-groups.members.search",
-                    "action": "WorkerGroupController@searchEligibleMembers",
-                    "view": null,
-                    "fp": "5aaf9113e7",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "POST"
-                    ],
-                    "uri": "/human_resources/worker-groups/{workerGroup}/members",
-                    "name": "human_resources.worker-groups.members.add",
-                    "action": "WorkerGroupController@addMember",
-                    "view": null,
-                    "fp": "326ab875ac",
-                    "livewire": []
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 },
                 {
                     "methods": [
                         "DELETE"
                     ],
-<<<<<<< HEAD
                     "uri": "/human_resources/position-categories/{position_category}",
                     "name": "human_resources.position-categories.destroy",
                     "action": "PositionCategoryController@destroy"
-=======
-                    "uri": "/human_resources/worker-groups/{workerGroup}/members/{worker}",
-                    "name": "human_resources.worker-groups.members.remove",
-                    "action": "WorkerGroupController@removeMember",
-                    "view": null,
-                    "fp": "7d39841fc7",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/worker-attendances/export",
-                    "name": "human_resources.worker-attendances.export",
-                    "action": "WorkerAttendanceController@export",
-                    "view": null,
-                    "fp": "cbe12e03f4",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/worker-groups/{workerGroup}/attendance",
-                    "name": "human_resources.worker-groups.attendance",
-                    "action": "WorkerAttendanceController@groupAttendance",
-                    "view": "human_resources.worker-groups.attendance",
-                    "fp": "bc3c84ac66",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/worker-attendances/{workerAttendance}/absence-document",
-                    "name": "human_resources.worker-attendances.absence-document",
-                    "action": "WorkerAttendanceController@downloadAbsenceDocument",
-                    "view": null,
-                    "fp": "19380852f3",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "POST"
-                    ],
-                    "uri": "/human_resources/worker-groups/{workerGroup}/attendance/{worker}",
-                    "name": "human_resources.worker-groups.attendance.mark",
-                    "action": "WorkerAttendanceController@markGroupAttendance",
-                    "view": null,
-                    "fp": "800b0f75cc",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/worker-attendances/create",
-                    "name": "human_resources.worker-attendances.create",
-                    "action": "WorkerAttendanceController@create",
-                    "view": null,
-                    "fp": "f5fb71ed3a",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "POST"
-                    ],
-                    "uri": "/human_resources/worker-attendances",
-                    "name": "human_resources.worker-attendances.store",
-                    "action": "WorkerAttendanceController@store",
-                    "view": null,
-                    "fp": "bd906ec1ec",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/worker-attendances",
-                    "name": "human_resources.worker-attendances.index",
-                    "action": "WorkerAttendanceController@index",
-                    "view": "human_resources.attendances.index",
-                    "fp": "0416f7bc4c",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/worker-attendances/{worker_attendance}",
-                    "name": "human_resources.worker-attendances.show",
-                    "action": "WorkerAttendanceController@show",
-                    "view": "human_resources.attendances.show",
-                    "fp": "ace45faecc",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/worker-attendances/{worker_attendance}/edit",
-                    "name": "human_resources.worker-attendances.edit",
-                    "action": "WorkerAttendanceController@edit",
-                    "view": "human_resources.attendances.edit",
-                    "fp": "389d0733cb",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "PUT",
-                        "PATCH"
-                    ],
-                    "uri": "/human_resources/worker-attendances/{worker_attendance}",
-                    "name": "human_resources.worker-attendances.update",
-                    "action": "WorkerAttendanceController@update",
-                    "view": null,
-                    "fp": "8b63e7ec5a",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "DELETE"
-                    ],
-                    "uri": "/human_resources/worker-attendances/{worker_attendance}",
-                    "name": "human_resources.worker-attendances.destroy",
-                    "action": "WorkerAttendanceController@destroy",
-                    "view": null,
-                    "fp": "c6ee0c1e6a",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "POST"
-                    ],
-                    "uri": "/human_resources/worker-groups/{workerGroup}/attendance/{worker}/incentives",
-                    "name": "human_resources.worker-groups.attendance.incentives.store",
-                    "action": "WorkerAttendanceController@storeGroupIncentive",
-                    "view": null,
-                    "fp": "9dcfec1220",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/incentives/create",
-                    "name": "human_resources.incentives.create",
-                    "action": "IncentiveController@create",
-                    "view": null,
-                    "fp": "cde784d36b",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "POST"
-                    ],
-                    "uri": "/human_resources/incentives",
-                    "name": "human_resources.incentives.store",
-                    "action": "IncentiveController@store",
-                    "view": null,
-                    "fp": "e4858ef6d1",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/incentives",
-                    "name": "human_resources.incentives.index",
-                    "action": "IncentiveController@index",
-                    "view": "human_resources.incentives.index",
-                    "fp": "80594cdfc3",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/incentives/{incentive}",
-                    "name": "human_resources.incentives.show",
-                    "action": "IncentiveController@show",
-                    "view": null,
-                    "fp": "0684239f9c",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/incentives/{incentive}/edit",
-                    "name": "human_resources.incentives.edit",
-                    "action": "IncentiveController@edit",
-                    "view": null,
-                    "fp": "a8820b3dbf",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "PUT",
-                        "PATCH"
-                    ],
-                    "uri": "/human_resources/incentives/{incentive}",
-                    "name": "human_resources.incentives.update",
-                    "action": "IncentiveController@update",
-                    "view": null,
-                    "fp": "bfbcbeaa4b",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "DELETE"
-                    ],
-                    "uri": "/human_resources/incentives/{incentive}",
-                    "name": "human_resources.incentives.destroy",
-                    "action": "IncentiveController@destroy",
-                    "view": null,
-                    "fp": "461e8a03ec",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/worker-vacations/create",
-                    "name": "human_resources.worker-vacations.create",
-                    "action": "WorkerVacationController@create",
-                    "view": null,
-                    "fp": "6aca847fb9",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "POST"
-                    ],
-                    "uri": "/human_resources/worker-vacations",
-                    "name": "human_resources.worker-vacations.store",
-                    "action": "WorkerVacationController@store",
-                    "view": null,
-                    "fp": "de137a1acf",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/worker-vacations",
-                    "name": "human_resources.worker-vacations.index",
-                    "action": "WorkerVacationController@index",
-                    "view": "human_resources.vacations.index",
-                    "fp": "5e42658fc8",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/worker-vacations/{worker_vacation}",
-                    "name": "human_resources.worker-vacations.show",
-                    "action": "WorkerVacationController@show",
-                    "view": "human_resources.vacations.show",
-                    "fp": "d0ca47b8d3",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/worker-vacations/{worker_vacation}/edit",
-                    "name": "human_resources.worker-vacations.edit",
-                    "action": "WorkerVacationController@edit",
-                    "view": "human_resources.vacations.edit",
-                    "fp": "b5aca744c8",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "PUT",
-                        "PATCH"
-                    ],
-                    "uri": "/human_resources/worker-vacations/{worker_vacation}",
-                    "name": "human_resources.worker-vacations.update",
-                    "action": "WorkerVacationController@update",
-                    "view": null,
-                    "fp": "98a3b9b759",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "DELETE"
-                    ],
-                    "uri": "/human_resources/worker-vacations/{worker_vacation}",
-                    "name": "human_resources.worker-vacations.destroy",
-                    "action": "WorkerVacationController@destroy",
-                    "view": null,
-                    "fp": "460900d09a",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "POST"
-                    ],
-                    "uri": "/human_resources/worker-vacations/{workerVacation}/approve",
-                    "name": "human_resources.worker-vacations.approve",
-                    "action": "WorkerVacationController@approve",
-                    "view": null,
-                    "fp": "a53ed6d710",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "POST"
-                    ],
-                    "uri": "/human_resources/worker-vacations/{workerVacation}/cancel",
-                    "name": "human_resources.worker-vacations.cancel",
-                    "action": "WorkerVacationController@cancel",
-                    "view": null,
-                    "fp": "e01792b973",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/position-categories/create",
-                    "name": "human_resources.position-categories.create",
-                    "action": "PositionCategoryController@create",
-                    "view": null,
-                    "fp": "477bd308f9",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "POST"
-                    ],
-                    "uri": "/human_resources/position-categories",
-                    "name": "human_resources.position-categories.store",
-                    "action": "PositionCategoryController@store",
-                    "view": null,
-                    "fp": "4d61b5dca8",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/position-categories",
-                    "name": "human_resources.position-categories.index",
-                    "action": "PositionCategoryController@index",
-                    "view": "human_resources.position-categories.index",
-                    "fp": "40c17a3e38",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/position-categories/{position_category}",
-                    "name": "human_resources.position-categories.show",
-                    "action": "PositionCategoryController@show",
-                    "view": null,
-                    "fp": "1cfd45d6b8",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/position-categories/{position_category}/edit",
-                    "name": "human_resources.position-categories.edit",
-                    "action": "PositionCategoryController@edit",
-                    "view": null,
-                    "fp": "9c729ef25e",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "PUT",
-                        "PATCH"
-                    ],
-                    "uri": "/human_resources/position-categories/{position_category}",
-                    "name": "human_resources.position-categories.update",
-                    "action": "PositionCategoryController@update",
-                    "view": null,
-                    "fp": "3c15d1bc4f",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "DELETE"
-                    ],
-                    "uri": "/human_resources/position-categories/{position_category}",
-                    "name": "human_resources.position-categories.destroy",
-                    "action": "PositionCategoryController@destroy",
-                    "view": null,
-                    "fp": "d0edeac03c",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/payroll-periods",
-                    "name": "human_resources.payroll-periods.index",
-                    "action": "PayrollPeriodController@index",
-                    "view": "human_resources.payroll-periods.index",
-                    "fp": "146dc335f7",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "POST"
-                    ],
-                    "uri": "/human_resources/payroll-periods",
-                    "name": "human_resources.payroll-periods.store",
-                    "action": "PayrollPeriodController@store",
-                    "view": null,
-                    "fp": "c71552cea5",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "PUT",
-                        "PATCH"
-                    ],
-                    "uri": "/human_resources/payroll-periods/{payroll_period}",
-                    "name": "human_resources.payroll-periods.update",
-                    "action": "PayrollPeriodController@update",
-                    "view": null,
-                    "fp": "58241fe9d8",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "DELETE"
-                    ],
-                    "uri": "/human_resources/payroll-periods/{payroll_period}",
-                    "name": "human_resources.payroll-periods.destroy",
-                    "action": "PayrollPeriodController@destroy",
-                    "view": null,
-                    "fp": "b2ef02a44d",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "POST"
-                    ],
-                    "uri": "/human_resources/payroll-periods/{payrollPeriod}/close",
-                    "name": "human_resources.payroll-periods.close",
-                    "action": "PayrollPeriodController@close",
-                    "view": null,
-                    "fp": "86041f1bfa",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "POST"
-                    ],
-                    "uri": "/human_resources/payroll-periods/{payrollPeriod}/mark-paid",
-                    "name": "human_resources.payroll-periods.mark-paid",
-                    "action": "PayrollPeriodController@markPaid",
-                    "view": null,
-                    "fp": "ef8c6f5709",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "POST"
-                    ],
-                    "uri": "/human_resources/payroll-periods/{payrollPeriod}/authorize",
-                    "name": "human_resources.payroll-periods.authorize",
-                    "action": "PayrollPeriodController@authorizePayroll",
-                    "view": null,
-                    "fp": "31011ae5dd",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/payroll-lines",
-                    "name": "human_resources.payroll-lines.index",
-                    "action": "PayrollLineController@index",
-                    "view": "human_resources.payroll-lines.index",
-                    "fp": "c89f1c934d",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/payroll-lines/{payroll_line}",
-                    "name": "human_resources.payroll-lines.show",
-                    "action": "PayrollLineController@show",
-                    "view": "human_resources.payroll-lines.show",
-                    "fp": "4030e40e6a",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "POST"
-                    ],
-                    "uri": "/human_resources/payroll-periods/{payrollPeriod}/generate-lines",
-                    "name": "human_resources.payroll-periods.generate-lines",
-                    "action": "PayrollLineController@generate",
-                    "view": null,
-                    "fp": "ee24946f93",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "PUT",
-                        "PATCH"
-                    ],
-                    "uri": "/human_resources/payroll-lines/{payroll_line}",
-                    "name": "human_resources.payroll-lines.update",
-                    "action": "PayrollLineController@update",
-                    "view": null,
-                    "fp": "ddad4345ea",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "POST"
-                    ],
-                    "uri": "/human_resources/payroll-lines/{payrollLine}/rebuild",
-                    "name": "human_resources.payroll-lines.rebuild",
-                    "action": "PayrollLineController@rebuild",
-                    "view": null,
-                    "fp": "7145c39e4d",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/payroll/cost-by-project",
-                    "name": "human_resources.payroll.cost-by-project",
-                    "action": "PayrollCostReportController@byProjectWork",
-                    "view": "human_resources.payroll-reports.by-project-work",
-                    "fp": "bef0ce78a5",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/payroll/cost-by-worker-group",
-                    "name": "human_resources.payroll.cost-by-worker-group",
-                    "action": "PayrollCostReportController@byWorkerGroup",
-                    "view": "human_resources.payroll-reports.by-worker-group",
-                    "fp": "7e2c6f3420",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/payroll/field-report",
-                    "name": "human_resources.payroll.field-report",
-                    "action": "PayrollFieldReportController@index",
-                    "view": "human_resources.payroll-reports.field",
-                    "fp": "f68ad1c815",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "POST"
-                    ],
-                    "uri": "/human_resources/piecework-entries",
-                    "name": "human_resources.piecework-entries.store",
-                    "action": "PieceworkWeeklyEntryController@store",
-                    "view": null,
-                    "fp": "6602061e25",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/piecework-entries",
-                    "name": "human_resources.piecework-entries.index",
-                    "action": "PieceworkWeeklyEntryController@index",
-                    "view": "human_resources.piecework.index",
-                    "fp": "4ad449b57a",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "GET"
-                    ],
-                    "uri": "/human_resources/piecework-entries/{piecework_entry}",
-                    "name": "human_resources.piecework-entries.show",
-                    "action": "PieceworkWeeklyEntryController@show",
-                    "view": "human_resources.piecework.show",
-                    "fp": "536da79df7",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "PUT",
-                        "PATCH"
-                    ],
-                    "uri": "/human_resources/piecework-entries/{piecework_entry}",
-                    "name": "human_resources.piecework-entries.update",
-                    "action": "PieceworkWeeklyEntryController@update",
-                    "view": null,
-                    "fp": "59133ec489",
-                    "livewire": []
-                },
-                {
-                    "methods": [
-                        "DELETE"
-                    ],
-                    "uri": "/human_resources/piecework-entries/{piecework_entry}",
-                    "name": "human_resources.piecework-entries.destroy",
-                    "action": "PieceworkWeeklyEntryController@destroy",
-                    "view": null,
-                    "fp": "a78cd74181",
-                    "livewire": []
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 }
             ],
             "public": false,
@@ -4315,7 +3340,6 @@
                     "module": "project_works",
                     "via": [
                         "Worker.projectWork (BelongsTo)",
-<<<<<<< HEAD
                         "WorkerTermination.projectWork (BelongsTo)"
                     ]
                 },
@@ -4546,12 +3570,6 @@
                     "module": "projects",
                     "via": [
                         "WorkAssignment.project (BelongsTo)"
-=======
-                        "WorkerTermination.projectWork (BelongsTo)",
-                        "WorkerGroup.projectWork (BelongsTo)",
-                        "PayrollLine.projectWork (BelongsTo)",
-                        "PieceworkWeeklyEntry.projectWork (BelongsTo)"
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                     ]
                 },
                 {
@@ -5592,7 +4610,18 @@
                     "name": "payments.index",
                     "action": "PaymentController@index",
                     "view": "payments.index",
-                    "fp": "8bcee28aea",
+                    "fp": "2b7e887e50",
+                    "livewire": []
+                },
+                {
+                    "methods": [
+                        "GET"
+                    ],
+                    "uri": "/pagos/autorizar/exportar-excel",
+                    "name": "payments.authorization.export",
+                    "action": "PaymentController@exportAuthorization",
+                    "view": null,
+                    "fp": "01825fb207",
                     "livewire": []
                 },
                 {
@@ -5625,7 +4654,7 @@
                     "name": "payments.paid",
                     "action": "PaymentController@paid",
                     "view": "payments.paid",
-                    "fp": "925ac525a9",
+                    "fp": "2d71af78bd",
                     "livewire": []
                 },
                 {
@@ -5636,7 +4665,7 @@
                     "name": "payments.paid.export",
                     "action": "PaymentController@exportPaid",
                     "view": null,
-                    "fp": "af0b1c52c1",
+                    "fp": "8d8fc6117a",
                     "livewire": []
                 },
                 {
@@ -5746,7 +4775,7 @@
                     "name": "payments.preview",
                     "action": "PaymentController@preview",
                     "view": null,
-                    "fp": "aafedddb70",
+                    "fp": "a22231b7b4",
                     "livewire": []
                 },
                 {
@@ -5769,7 +4798,7 @@
                     "name": "payments.destroy",
                     "action": "PaymentController@destroy",
                     "view": null,
-                    "fp": "cce5c8977c",
+                    "fp": "72fddd5f32",
                     "livewire": []
                 },
                 {
@@ -5780,7 +4809,7 @@
                     "name": "payments.store",
                     "action": "PaymentController@store",
                     "view": null,
-                    "fp": "4be08d5d0d",
+                    "fp": "937f194000",
                     "livewire": []
                 },
                 {
@@ -5791,7 +4820,7 @@
                     "name": "payments.request_reactivation",
                     "action": "PaymentController@requestReactivation",
                     "view": null,
-                    "fp": "048a063526",
+                    "fp": "daa5bc1d74",
                     "livewire": []
                 },
                 {
@@ -5835,7 +4864,7 @@
                     "name": "payments.regularization",
                     "action": "PaymentController@regularization",
                     "view": "payments.regularization",
-                    "fp": "086e7a43ad",
+                    "fp": "a1026927be",
                     "livewire": []
                 },
                 {
@@ -5846,7 +4875,7 @@
                     "name": "payments.contrarecibo",
                     "action": "PaymentController@contrarecibo",
                     "view": null,
-                    "fp": "3bf8d5668a",
+                    "fp": "13ea2782c9",
                     "livewire": []
                 },
                 {
@@ -5857,7 +4886,7 @@
                     "name": "payments.spei_receipt.download",
                     "action": "PaymentController@downloadSpeiReceipt",
                     "view": null,
-                    "fp": "3bb4dff1e6",
+                    "fp": "d38f5ace2b",
                     "livewire": []
                 }
             ],
@@ -5866,7 +4895,12 @@
             "disks": [
                 "s3"
             ],
-            "specs": [],
+            "specs": [
+                "HR-008",
+                "HR-015",
+                "HR-007",
+                "HR-012"
+            ],
             "depends_on": [
                 {
                     "module": "invoices",
@@ -6317,7 +5351,9 @@
             "disks": [
                 "s3"
             ],
-            "specs": [],
+            "specs": [
+                "HR-009"
+            ],
             "depends_on": [
                 {
                     "module": "concepts",
@@ -7908,7 +6944,6 @@
                 "hours": "integer",
                 "resolved_at": "datetime"
             },
-<<<<<<< HEAD
             "columns": [
                 {
                     "name": "id",
@@ -8057,10 +7092,6 @@
                     "on_delete": "cascade"
                 }
             ],
-=======
-            "columns": [],
-            "foreign_keys": [],
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
             "relations": [
                 {
                     "name": "worker",
@@ -9160,7 +8191,8 @@
                 "PreventsCircularRecursion",
                 "TransformsToResource",
                 "ForwardsCalls",
-                "HasCollection"
+                "HasCollection",
+                "HasAccessScope"
             ],
             "fillable": [
                 "folio",
@@ -10844,7 +9876,6 @@
                 "start_date": "date",
                 "sent_at": "datetime"
             },
-<<<<<<< HEAD
             "columns": [
                 {
                     "name": "id",
@@ -10933,10 +9964,6 @@
                     "on_delete": "restrict"
                 }
             ],
-=======
-            "columns": [],
-            "foreign_keys": [],
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
             "relations": [
                 {
                     "name": "projectWork",
@@ -10992,7 +10019,6 @@
                 "HasCollection"
             ],
             "fillable": [
-<<<<<<< HEAD
                 "personnel_request_id",
                 "worker_id",
                 "status",
@@ -11120,192 +10146,6 @@
                     "on_delete": "cascade"
                 }
             ],
-=======
-                "payroll_line_id",
-                "incentive_id",
-                "amount"
-            ],
-            "casts": {
-                "id": "int",
-                "amount": "decimal:2"
-            },
-            "columns": [],
-            "foreign_keys": [],
-            "relations": [
-                {
-                    "name": "payrollLine",
-                    "type": "BelongsTo",
-                    "related": "PayrollLine",
-                    "related_class": "App\\Models\\PayrollLine",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "payroll_line_id",
-                    "owner_key": "id"
-                },
-                {
-                    "name": "incentive",
-                    "type": "BelongsTo",
-                    "related": "Incentive",
-                    "related_class": "App\\Models\\Incentive",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "incentive_id",
-                    "owner_key": "id"
-                }
-            ],
-            "module": "human_resources"
-        },
-        {
-            "class": "App\\Models\\PayrollPeriod",
-            "name": "PayrollPeriod",
-            "file": "app/Models/PayrollPeriod.php",
-            "table": "payroll_periods",
-            "soft_deletes": false,
-            "traits": [
-                "HasAttributes",
-                "HasEvents",
-                "HasGlobalScopes",
-                "HasRelationships",
-                "HasTimestamps",
-                "HasUniqueIds",
-                "HidesAttributes",
-                "GuardsAttributes",
-                "PreventsCircularRecursion",
-                "TransformsToResource",
-                "ForwardsCalls",
-                "HasCollection"
-            ],
-            "fillable": [
-                "week_number",
-                "year",
-                "start_date",
-                "end_date",
-                "cutoff_date",
-                "status",
-                "authorized_by",
-                "authorized_at",
-                "notes"
-            ],
-            "casts": {
-                "id": "int",
-                "authorized_at": "datetime",
-                "start_date": "date",
-                "end_date": "date",
-                "cutoff_date": "date"
-            },
-            "columns": [],
-            "foreign_keys": [],
-            "relations": [
-                {
-                    "name": "authorizedBy",
-                    "type": "BelongsTo",
-                    "related": "User",
-                    "related_class": "App\\Models\\User",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "authorized_by",
-                    "owner_key": "id"
-                },
-                {
-                    "name": "lines",
-                    "type": "HasMany",
-                    "related": "PayrollLine",
-                    "related_class": "App\\Models\\PayrollLine",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "payroll_period_id",
-                    "local_key": "id"
-                }
-            ],
-            "module": "human_resources"
-        },
-        {
-            "class": "App\\Models\\PieceworkDailyAmount",
-            "name": "PieceworkDailyAmount",
-            "file": "app/Models/PieceworkDailyAmount.php",
-            "table": "piecework_daily_amounts",
-            "soft_deletes": false,
-            "traits": [
-                "HasAttributes",
-                "HasEvents",
-                "HasGlobalScopes",
-                "HasRelationships",
-                "HasTimestamps",
-                "HasUniqueIds",
-                "HidesAttributes",
-                "GuardsAttributes",
-                "PreventsCircularRecursion",
-                "TransformsToResource",
-                "ForwardsCalls",
-                "HasCollection"
-            ],
-            "fillable": [
-                "piecework_weekly_entry_id",
-                "date",
-                "day_of_week",
-                "amount"
-            ],
-            "casts": {
-                "id": "int",
-                "date": "date",
-                "amount": "decimal:2"
-            },
-            "columns": [],
-            "foreign_keys": [],
-            "relations": [
-                {
-                    "name": "pieceworkWeeklyEntry",
-                    "type": "BelongsTo",
-                    "related": "PieceworkWeeklyEntry",
-                    "related_class": "App\\Models\\PieceworkWeeklyEntry",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "piecework_weekly_entry_id",
-                    "owner_key": "id"
-                }
-            ],
-            "module": "human_resources"
-        },
-        {
-            "class": "App\\Models\\PieceworkWeeklyEntry",
-            "name": "PieceworkWeeklyEntry",
-            "file": "app/Models/PieceworkWeeklyEntry.php",
-            "table": "piecework_weekly_entries",
-            "soft_deletes": false,
-            "traits": [
-                "HasAttributes",
-                "HasEvents",
-                "HasGlobalScopes",
-                "HasRelationships",
-                "HasTimestamps",
-                "HasUniqueIds",
-                "HidesAttributes",
-                "GuardsAttributes",
-                "PreventsCircularRecursion",
-                "TransformsToResource",
-                "ForwardsCalls",
-                "HasCollection"
-            ],
-            "fillable": [
-                "worker_id",
-                "project_work_id",
-                "worker_group_id",
-                "foreman_worker_id",
-                "position_category_id",
-                "week_number",
-                "year",
-                "meals_amount",
-                "total_amount",
-                "notes"
-            ],
-            "casts": {
-                "id": "int",
-                "meals_amount": "decimal:2",
-                "total_amount": "decimal:2"
-            },
-            "columns": [],
-            "foreign_keys": [],
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
             "relations": [
                 {
                     "name": "personnelRequest",
@@ -15467,192 +14307,6 @@
             "module": "usuarios"
         },
         {
-<<<<<<< HEAD
-=======
-            "class": "App\\Models\\PurchaseOrderMilestoneCredit",
-            "name": "PurchaseOrderMilestoneCredit",
-            "file": "app/Models/PurchaseOrderMilestoneCredit.php",
-            "table": "purchase_order_milestone_credits",
-            "soft_deletes": false,
-            "traits": [
-                "HasAttributes",
-                "HasEvents",
-                "HasGlobalScopes",
-                "HasRelationships",
-                "HasTimestamps",
-                "HasUniqueIds",
-                "HidesAttributes",
-                "GuardsAttributes",
-                "PreventsCircularRecursion",
-                "TransformsToResource",
-                "ForwardsCalls",
-                "HasCollection"
-            ],
-            "fillable": [
-                "purchase_order_id",
-                "milestone_id",
-                "source_payment_id",
-                "amount",
-                "user_id"
-            ],
-            "casts": {
-                "id": "int",
-                "amount": "decimal:2"
-            },
-            "columns": [
-                {
-                    "name": "id",
-                    "type": "bigint",
-                    "full_type": "bigint(20) unsigned",
-                    "nullable": false,
-                    "default": null,
-                    "auto": true
-                },
-                {
-                    "name": "purchase_order_id",
-                    "type": "bigint",
-                    "full_type": "bigint(20) unsigned",
-                    "nullable": false,
-                    "default": null,
-                    "auto": false
-                },
-                {
-                    "name": "milestone_id",
-                    "type": "bigint",
-                    "full_type": "bigint(20) unsigned",
-                    "nullable": false,
-                    "default": null,
-                    "auto": false
-                },
-                {
-                    "name": "source_payment_id",
-                    "type": "bigint",
-                    "full_type": "bigint(20) unsigned",
-                    "nullable": false,
-                    "default": null,
-                    "auto": false
-                },
-                {
-                    "name": "amount",
-                    "type": "decimal",
-                    "full_type": "decimal(15,2)",
-                    "nullable": false,
-                    "default": null,
-                    "auto": false
-                },
-                {
-                    "name": "user_id",
-                    "type": "bigint",
-                    "full_type": "bigint(20) unsigned",
-                    "nullable": true,
-                    "default": null,
-                    "auto": false
-                },
-                {
-                    "name": "created_at",
-                    "type": "timestamp",
-                    "full_type": "timestamp",
-                    "nullable": true,
-                    "default": null,
-                    "auto": true
-                },
-                {
-                    "name": "updated_at",
-                    "type": "timestamp",
-                    "full_type": "timestamp",
-                    "nullable": true,
-                    "default": null,
-                    "auto": true
-                }
-            ],
-            "foreign_keys": [
-                {
-                    "columns": [
-                        "milestone_id"
-                    ],
-                    "foreign_table": "purchase_order_milestones",
-                    "foreign_columns": [
-                        "id"
-                    ],
-                    "on_delete": "cascade"
-                },
-                {
-                    "columns": [
-                        "purchase_order_id"
-                    ],
-                    "foreign_table": "purchase_orders",
-                    "foreign_columns": [
-                        "id"
-                    ],
-                    "on_delete": "cascade"
-                },
-                {
-                    "columns": [
-                        "source_payment_id"
-                    ],
-                    "foreign_table": "payments",
-                    "foreign_columns": [
-                        "id"
-                    ],
-                    "on_delete": "restrict"
-                },
-                {
-                    "columns": [
-                        "user_id"
-                    ],
-                    "foreign_table": "users",
-                    "foreign_columns": [
-                        "id"
-                    ],
-                    "on_delete": "set null"
-                }
-            ],
-            "relations": [
-                {
-                    "name": "purchaseOrder",
-                    "type": "BelongsTo",
-                    "related": "PurchaseOrder",
-                    "related_class": "App\\Models\\PurchaseOrder",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "purchase_order_id",
-                    "owner_key": "id"
-                },
-                {
-                    "name": "milestone",
-                    "type": "BelongsTo",
-                    "related": "PurchaseOrderMilestone",
-                    "related_class": "App\\Models\\PurchaseOrderMilestone",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "milestone_id",
-                    "owner_key": "id"
-                },
-                {
-                    "name": "sourcePayment",
-                    "type": "BelongsTo",
-                    "related": "Payment",
-                    "related_class": "App\\Models\\Payment",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "source_payment_id",
-                    "owner_key": "id"
-                },
-                {
-                    "name": "user",
-                    "type": "BelongsTo",
-                    "related": "User",
-                    "related_class": "App\\Models\\User",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "user_id",
-                    "owner_key": "id"
-                }
-            ],
-            "module": null
-        },
-        {
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
             "class": "App\\Models\\PurchaseOrderMilestoneFulfillment",
             "name": "PurchaseOrderMilestoneFulfillment",
             "file": "app/Models/PurchaseOrderMilestoneFulfillment.php",
@@ -21342,41 +19996,6 @@
             "module": "human_resources"
         },
         {
-<<<<<<< HEAD
-=======
-            "class": "App\\Models\\WorkerGroupMember",
-            "name": "WorkerGroupMember",
-            "file": "app/Models/WorkerGroupMember.php",
-            "table": "worker_group_members",
-            "soft_deletes": false,
-            "traits": [
-                "HasAttributes",
-                "HasEvents",
-                "HasGlobalScopes",
-                "HasRelationships",
-                "HasTimestamps",
-                "HasUniqueIds",
-                "HidesAttributes",
-                "GuardsAttributes",
-                "PreventsCircularRecursion",
-                "TransformsToResource",
-                "ForwardsCalls",
-                "HasCollection",
-                "AsPivot"
-            ],
-            "fillable": [],
-            "casts": {
-                "id": "int",
-                "joined_at": "date",
-                "left_at": "date"
-            },
-            "columns": [],
-            "foreign_keys": [],
-            "relations": [],
-            "module": null
-        },
-        {
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
             "class": "App\\Models\\WorkerTermination",
             "name": "WorkerTermination",
             "file": "app/Models/WorkerTermination.php",
@@ -21566,79 +20185,18 @@
                 }
             ],
             "module": "human_resources"
-<<<<<<< HEAD
-=======
-        },
-        {
-            "class": "App\\Models\\WorkerVacation",
-            "name": "WorkerVacation",
-            "file": "app/Models/WorkerVacation.php",
-            "table": "worker_vacations",
-            "soft_deletes": false,
-            "traits": [
-                "HasAttributes",
-                "HasEvents",
-                "HasGlobalScopes",
-                "HasRelationships",
-                "HasTimestamps",
-                "HasUniqueIds",
-                "HidesAttributes",
-                "GuardsAttributes",
-                "PreventsCircularRecursion",
-                "TransformsToResource",
-                "ForwardsCalls",
-                "HasCollection",
-                "HasAccessScope"
-            ],
-            "fillable": [
-                "worker_id",
-                "start_date",
-                "end_date",
-                "total_days",
-                "request_date",
-                "status",
-                "notes"
-            ],
-            "casts": {
-                "id": "int",
-                "start_date": "date",
-                "end_date": "date",
-                "request_date": "date"
-            },
-            "columns": [],
-            "foreign_keys": [],
-            "relations": [
-                {
-                    "name": "worker",
-                    "type": "BelongsTo",
-                    "related": "Worker",
-                    "related_class": "App\\Models\\Worker",
-                    "external": false,
-                    "detected_by": "return_type",
-                    "foreign_key": "worker_id",
-                    "owner_key": "id"
-                }
-            ],
-            "module": "human_resources"
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
         }
     ],
     "architecture": {
         "version": 1,
-<<<<<<< HEAD
         "declared": true,
         "shared": [
             "Concept",
             "ProjectWork",
-=======
-        "declared": false,
-        "shared": [
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
             "User"
         ],
         "modules": [
             {
-<<<<<<< HEAD
                 "key": "almacen",
                 "name": "Almacén",
                 "area": null,
@@ -21722,17 +20280,6 @@
                         ]
                     }
                 ]
-=======
-                "key": "access_simulation",
-                "name": "Access Simulation",
-                "area": null,
-                "declared": false,
-                "from": [
-                    "access_simulation"
-                ],
-                "models": [],
-                "depends_on": []
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
             },
             {
                 "key": "concept_categories",
@@ -21746,18 +20293,7 @@
                     "ConceptCategory",
                     "ConceptSubcategory"
                 ],
-<<<<<<< HEAD
                 "depends_on": []
-=======
-                "depends_on": [
-                    {
-                        "module": "usuarios",
-                        "via": [
-                            "ConceptCategory.users (BelongsToMany)"
-                        ]
-                    }
-                ]
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
             },
             {
                 "key": "concepts",
@@ -21768,12 +20304,7 @@
                     "concepts"
                 ],
                 "models": [
-<<<<<<< HEAD
                     "Concept"
-=======
-                    "Concept",
-                    "SiteDeliveryConfirmationItem"
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 ],
                 "depends_on": [
                     {
@@ -21797,56 +20328,6 @@
                 "depends_on": []
             },
             {
-<<<<<<< HEAD
-=======
-                "key": "direction",
-                "name": "Bandeja de Dirección",
-                "area": "Portal Proveedor",
-                "declared": false,
-                "from": [
-                    "direction"
-                ],
-                "models": [],
-                "depends_on": []
-            },
-            {
-                "key": "event_followups",
-                "name": "Seguimiento de eventos",
-                "area": "Compras",
-                "declared": false,
-                "from": [
-                    "event_followups"
-                ],
-                "models": [
-                    "PurchaseOrderMilestone",
-                    "PurchaseOrderMilestoneCredit"
-                ],
-                "depends_on": [
-                    {
-                        "module": "payments",
-                        "via": [
-                            "PurchaseOrderMilestoneCredit.sourcePayment (BelongsTo)"
-                        ]
-                    },
-                    {
-                        "module": "supplier_portal",
-                        "via": [
-                            "PurchaseOrderMilestone.purchaseOrder (BelongsTo)",
-                            "PurchaseOrderMilestoneCredit.purchaseOrder (BelongsTo)"
-                        ]
-                    },
-                    {
-                        "module": "usuarios",
-                        "via": [
-                            "PurchaseOrderMilestone.followupUpdatedBy (BelongsTo)",
-                            "PurchaseOrderMilestone.deliveryConfirmedBy (BelongsTo)",
-                            "PurchaseOrderMilestoneCredit.user (BelongsTo)"
-                        ]
-                    }
-                ]
-            },
-            {
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "key": "evidences",
                 "name": "Evidences",
                 "area": null,
@@ -21859,22 +20340,12 @@
                 ],
                 "depends_on": [
                     {
-<<<<<<< HEAD
-=======
-                        "module": "event_followups",
-                        "via": [
-                            "PurchaseOrderEvidence.milestone (BelongsTo)"
-                        ]
-                    },
-                    {
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                         "module": "invoices",
                         "via": [
                             "PurchaseOrderEvidence.invoice (BelongsTo)"
                         ]
                     },
                     {
-<<<<<<< HEAD
                         "module": "milestones",
                         "via": [
                             "PurchaseOrderEvidence.milestone (BelongsTo)"
@@ -21882,9 +20353,6 @@
                     },
                     {
                         "module": "ordenes_de_compra",
-=======
-                        "module": "supplier_portal",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                         "via": [
                             "PurchaseOrderEvidence.purchaseOrder (BelongsTo)"
                         ]
@@ -21909,52 +20377,6 @@
                 "depends_on": []
             },
             {
-<<<<<<< HEAD
-=======
-                "key": "human_resources",
-                "name": "Trabajadores",
-                "area": "Recursos Humanos",
-                "declared": false,
-                "from": [
-                    "human_resources"
-                ],
-                "models": [
-                    "Incentive",
-                    "PayrollLine",
-                    "PayrollLineExtraPayment",
-                    "PayrollPeriod",
-                    "PieceworkDailyAmount",
-                    "PieceworkWeeklyEntry",
-                    "PositionCategory",
-                    "Worker",
-                    "WorkerAttendance",
-                    "WorkerDc3",
-                    "WorkerFile",
-                    "WorkerGroup",
-                    "WorkerTermination",
-                    "WorkerVacation"
-                ],
-                "depends_on": [
-                    {
-                        "module": "project_works",
-                        "via": [
-                            "PayrollLine.projectWork (BelongsTo)",
-                            "PieceworkWeeklyEntry.projectWork (BelongsTo)",
-                            "Worker.projectWork (BelongsTo)",
-                            "WorkerGroup.projectWork (BelongsTo)",
-                            "WorkerTermination.projectWork (BelongsTo)"
-                        ]
-                    },
-                    {
-                        "module": "usuarios",
-                        "via": [
-                            "PayrollPeriod.authorizedBy (BelongsTo)"
-                        ]
-                    }
-                ]
-            },
-            {
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "key": "invoices",
                 "name": "Contado",
                 "area": "Compras",
@@ -21967,17 +20389,7 @@
                 ],
                 "depends_on": [
                     {
-<<<<<<< HEAD
                         "module": "ordenes_de_compra",
-=======
-                        "module": "event_followups",
-                        "via": [
-                            "PurchaseOrderInvoice.milestones (BelongsToMany)"
-                        ]
-                    },
-                    {
-                        "module": "supplier_portal",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                         "via": [
                             "PurchaseOrderInvoice.purchaseOrder (BelongsTo)"
                         ]
@@ -22005,67 +20417,6 @@
                 ]
             },
             {
-<<<<<<< HEAD
-=======
-                "key": "material_requests",
-                "name": "SOLMATs",
-                "area": "Almacén",
-                "declared": false,
-                "from": [
-                    "material_requests"
-                ],
-                "models": [
-                    "MaterialRequest",
-                    "MaterialRequestChangeNote",
-                    "MaterialRequestItem",
-                    "MaterialRequestItemProjectWork"
-                ],
-                "depends_on": [
-                    {
-                        "module": "concept_categories",
-                        "via": [
-                            "MaterialRequest.conceptCategory (BelongsTo)"
-                        ]
-                    },
-                    {
-                        "module": "concepts",
-                        "via": [
-                            "MaterialRequestItem.concept (BelongsTo)"
-                        ]
-                    },
-                    {
-                        "module": "project_works",
-                        "via": [
-                            "MaterialRequest.projectWorks (BelongsToMany)",
-                            "MaterialRequestItemProjectWork.projectWork (BelongsTo)"
-                        ]
-                    },
-                    {
-                        "module": "projects",
-                        "via": [
-                            "MaterialRequest.project (BelongsTo)"
-                        ]
-                    },
-                    {
-                        "module": "purchase_requests",
-                        "via": [
-                            "MaterialRequest.linkedPurchaseRequests (BelongsToMany)"
-                        ]
-                    },
-                    {
-                        "module": "usuarios",
-                        "via": [
-                            "MaterialRequest.requestedBy (BelongsTo)",
-                            "MaterialRequestChangeNote.requestedBy (BelongsTo)",
-                            "MaterialRequestChangeNote.resolvedBy (BelongsTo)",
-                            "MaterialRequestChangeNote.authorizedBy (BelongsTo)",
-                            "MaterialRequestItemProjectWork.committedBy (BelongsTo)"
-                        ]
-                    }
-                ]
-            },
-            {
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "key": "material_vouchers",
                 "name": "Vales de Material",
                 "area": "Almacén",
@@ -22113,7 +20464,6 @@
                 "from": [
                     "milestones"
                 ],
-<<<<<<< HEAD
                 "models": [
                     "PurchaseOrderMilestone"
                 ],
@@ -22125,10 +20475,6 @@
                         ]
                     }
                 ]
-=======
-                "models": [],
-                "depends_on": []
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
             },
             {
                 "key": "mobile_assets",
@@ -22164,18 +20510,12 @@
                     "notifications"
                 ],
                 "models": [
-<<<<<<< HEAD
                     "Notification"
-=======
-                    "Notification",
-                    "NotificationRecipient"
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 ],
                 "depends_on": [
                     {
                         "module": "usuarios",
                         "via": [
-<<<<<<< HEAD
                             "Notification.user (BelongsTo)"
                         ]
                     }
@@ -22256,23 +20596,14 @@
                             "PurchaseOrder.buyer (BelongsTo)",
                             "PurchaseOrderItemDelivery.deliveredByUser (BelongsTo)",
                             "PurchaseOrderMilestoneFulfillment.recorder (BelongsTo)"
-=======
-                            "Notification.user (BelongsTo)",
-                            "NotificationRecipient.user (BelongsTo)"
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                         ]
                     }
                 ]
             },
             {
                 "key": "payments",
-<<<<<<< HEAD
                 "name": "Autorizaciones",
                 "area": "Pagos",
-=======
-                "name": "Alta de facturas",
-                "area": "Compras",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "declared": false,
                 "from": [
                     "payments"
@@ -22282,7 +20613,6 @@
                 ],
                 "depends_on": [
                     {
-<<<<<<< HEAD
                         "module": "invoices",
                         "via": [
                             "Payment.regularizationInvoice (BelongsTo)"
@@ -22292,17 +20622,6 @@
                         "module": "milestones",
                         "via": [
                             "Payment.milestone (BelongsTo)"
-=======
-                        "module": "event_followups",
-                        "via": [
-                            "Payment.milestone (BelongsTo)"
-                        ]
-                    },
-                    {
-                        "module": "invoices",
-                        "via": [
-                            "Payment.regularizationInvoice (BelongsTo)"
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                         ]
                     }
                 ]
@@ -22352,15 +20671,6 @@
                 ],
                 "depends_on": [
                     {
-<<<<<<< HEAD
-=======
-                        "module": "project_works",
-                        "via": [
-                            "ProjectAgreement.works (BelongsToMany)"
-                        ]
-                    },
-                    {
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                         "module": "usuarios",
                         "via": [
                             "Project.manager (BelongsTo)",
@@ -22372,7 +20682,6 @@
                 ]
             },
             {
-<<<<<<< HEAD
                 "key": "recursos_humanos",
                 "name": "Recursos Humanos",
                 "area": null,
@@ -22463,42 +20772,11 @@
                             "WorkSupport.worker (BelongsTo)",
                             "WorkerAttendance.worker (BelongsTo)",
                             "WorkerAttendance.workerGroup (BelongsTo)"
-=======
-                "key": "purchase_orders",
-                "name": "Buscar OCs",
-                "area": "Almacén",
-                "declared": false,
-                "from": [
-                    "purchase_orders"
-                ],
-                "models": [
-                    "PurchaseOrderChangeRequest",
-                    "PurchaseOrderMilestoneFulfillment"
-                ],
-                "depends_on": [
-                    {
-                        "module": "event_followups",
-                        "via": [
-                            "PurchaseOrderMilestoneFulfillment.milestone (BelongsTo)"
-                        ]
-                    },
-                    {
-                        "module": "evidences",
-                        "via": [
-                            "PurchaseOrderMilestoneFulfillment.evidence (BelongsTo)"
-                        ]
-                    },
-                    {
-                        "module": "supplier_portal",
-                        "via": [
-                            "PurchaseOrderChangeRequest.purchaseOrder (BelongsTo)"
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                         ]
                     },
                     {
                         "module": "usuarios",
                         "via": [
-<<<<<<< HEAD
                             "AttendanceHistory.user (BelongsTo)",
                             "CaptureUnlock.grantedByUser (BelongsTo)",
                             "HrAuditLog.user (BelongsTo)",
@@ -22506,27 +20784,15 @@
                             "PersonnelRequest.requestedByUser (BelongsTo)",
                             "PersonnelRequestLine.resolvedByUser (BelongsTo)",
                             "WorkAssignment.approvedByUser (BelongsTo)"
-=======
-                            "PurchaseOrderChangeRequest.requestedBy (BelongsTo)",
-                            "PurchaseOrderChangeRequest.decidedBy (BelongsTo)",
-                            "PurchaseOrderMilestoneFulfillment.recorder (BelongsTo)"
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                         ]
                     }
                 ]
             },
             {
-<<<<<<< HEAD
                 "key": "solcom",
                 "name": "SOLCOM",
                 "area": null,
                 "declared": true,
-=======
-                "key": "purchase_requests",
-                "name": "SOLCOMs",
-                "area": "Compras",
-                "declared": false,
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "from": [
                     "purchase_requests"
                 ],
@@ -22543,22 +20809,9 @@
                         ]
                     },
                     {
-<<<<<<< HEAD
                         "module": "project_works",
                         "via": [
                             "PurchaseRequest.projectWork (BelongsTo)"
-=======
-                        "module": "material_requests",
-                        "via": [
-                            "PurchaseRequest.materialRequest (BelongsTo)"
-                        ]
-                    },
-                    {
-                        "module": "project_works",
-                        "via": [
-                            "PurchaseRequest.projectWork (BelongsTo)",
-                            "PurchaseRequest.projectWorks (BelongsToMany)"
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                         ]
                     },
                     {
@@ -22568,32 +20821,23 @@
                         ]
                     },
                     {
-<<<<<<< HEAD
                         "module": "solmat",
                         "via": [
                             "PurchaseRequest.materialRequest (BelongsTo)"
                         ]
                     },
                     {
-=======
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                         "module": "usuarios",
                         "via": [
                             "PurchaseRequest.requestedBy (BelongsTo)",
                             "PurchaseRequest.assignedTo (BelongsTo)",
                             "PurchaseRequestChangeNote.requestedBy (BelongsTo)",
-<<<<<<< HEAD
                             "PurchaseRequestChangeNote.resolvedBy (BelongsTo)"
-=======
-                            "PurchaseRequestChangeNote.resolvedBy (BelongsTo)",
-                            "PurchaseRequestChangeNote.directionDecidedBy (BelongsTo)"
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                         ]
                     }
                 ]
             },
             {
-<<<<<<< HEAD
                 "key": "solmat",
                 "name": "SOLMAT",
                 "area": null,
@@ -22618,112 +20862,27 @@
                         "module": "concepts",
                         "via": [
                             "MaterialRequestItem.concept (BelongsTo)"
-=======
-                "key": "site_deliveries",
-                "name": "Entregas en obra",
-                "area": "Portal Proveedor",
-                "declared": false,
-                "from": [
-                    "site_deliveries"
-                ],
-                "models": [
-                    "SiteDeliveryConfirmation",
-                    "StockExit",
-                    "StockExitItem"
-                ],
-                "depends_on": [
-                    {
-                        "module": "concepts",
-                        "via": [
-                            "StockExit.concept (BelongsTo)",
-                            "StockExitItem.concept (BelongsTo)"
-                        ]
-                    },
-                    {
-                        "module": "human_resources",
-                        "via": [
-                            "StockExit.recipientWorker (BelongsTo)"
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                         ]
                     },
                     {
                         "module": "project_works",
                         "via": [
-<<<<<<< HEAD
                             "MaterialRequestItemProjectWork.projectWork (BelongsTo)"
-=======
-                            "StockExit.projectWork (BelongsTo)"
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                         ]
                     },
                     {
                         "module": "projects",
                         "via": [
-<<<<<<< HEAD
                             "MaterialRequest.project (BelongsTo)"
-=======
-                            "StockExit.project (BelongsTo)"
-                        ]
-                    },
-                    {
-                        "module": "stocks",
-                        "via": [
-                            "StockExit.returnStockEntry (BelongsTo)"
-                        ]
-                    },
-                    {
-                        "module": "tools",
-                        "via": [
-                            "StockExit.tool (BelongsTo)"
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                         ]
                     },
                     {
                         "module": "usuarios",
                         "via": [
-<<<<<<< HEAD
                             "MaterialRequest.requestedBy (BelongsTo)",
                             "MaterialRequestChangeNote.requestedBy (BelongsTo)",
                             "MaterialRequestChangeNote.resolvedBy (BelongsTo)",
                             "MaterialRequestItemProjectWork.committedBy (BelongsTo)"
-=======
-                            "SiteDeliveryConfirmation.confirmedBy (BelongsTo)",
-                            "StockExit.createdBy (BelongsTo)"
-                        ]
-                    }
-                ]
-            },
-            {
-                "key": "stocks",
-                "name": "Consulta",
-                "area": "Inventario",
-                "declared": false,
-                "from": [
-                    "stocks"
-                ],
-                "models": [
-                    "StockEntry",
-                    "StockEntryItem"
-                ],
-                "depends_on": [
-                    {
-                        "module": "concepts",
-                        "via": [
-                            "StockEntry.concept (BelongsTo)",
-                            "StockEntryItem.concept (BelongsTo)"
-                        ]
-                    },
-                    {
-                        "module": "tools",
-                        "via": [
-                            "StockEntry.tool (BelongsTo)"
-                        ]
-                    },
-                    {
-                        "module": "usuarios",
-                        "via": [
-                            "StockEntry.createdBy (BelongsTo)"
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                         ]
                     }
                 ]
@@ -22769,85 +20928,6 @@
                 ]
             },
             {
-<<<<<<< HEAD
-=======
-                "key": "supplier_portal",
-                "name": "Mis Órdenes de Compra",
-                "area": "Portal Proveedor",
-                "declared": false,
-                "from": [
-                    "supplier_portal"
-                ],
-                "models": [
-                    "PurchaseOrder",
-                    "PurchaseOrderAnnex",
-                    "PurchaseOrderItem",
-                    "PurchaseOrderItemDelivery"
-                ],
-                "depends_on": [
-                    {
-                        "module": "concepts",
-                        "via": [
-                            "PurchaseOrderItem.concept (BelongsTo)"
-                        ]
-                    },
-                    {
-                        "module": "event_followups",
-                        "via": [
-                            "PurchaseOrderItemDelivery.milestone (BelongsTo)"
-                        ]
-                    },
-                    {
-                        "module": "evidences",
-                        "via": [
-                            "PurchaseOrderItemDelivery.evidence (BelongsTo)"
-                        ]
-                    },
-                    {
-                        "module": "mobile_assets",
-                        "via": [
-                            "PurchaseOrder.mobileAsset (BelongsTo)"
-                        ]
-                    },
-                    {
-                        "module": "project_works",
-                        "via": [
-                            "PurchaseOrder.workRelation (BelongsTo)",
-                            "PurchaseOrder.projectWorks (BelongsToMany)"
-                        ]
-                    },
-                    {
-                        "module": "projects",
-                        "via": [
-                            "PurchaseOrder.projectRelation (BelongsTo)"
-                        ]
-                    },
-                    {
-                        "module": "purchase_requests",
-                        "via": [
-                            "PurchaseOrder.purchaseRequest (BelongsTo)",
-                            "PurchaseOrderItem.purchaseRequestItem (BelongsTo)"
-                        ]
-                    },
-                    {
-                        "module": "suppliers",
-                        "via": [
-                            "PurchaseOrder.supplier (BelongsTo)"
-                        ]
-                    },
-                    {
-                        "module": "usuarios",
-                        "via": [
-                            "PurchaseOrder.closer (BelongsTo)",
-                            "PurchaseOrder.authorizedBy (BelongsTo)",
-                            "PurchaseOrder.buyer (BelongsTo)",
-                            "PurchaseOrderItemDelivery.deliveredByUser (BelongsTo)"
-                        ]
-                    }
-                ]
-            },
-            {
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "key": "suppliers",
                 "name": "Proveedores",
                 "area": "Portal Proveedor",
@@ -22950,29 +21030,19 @@
             {
                 "key": "usuarios",
                 "name": "Usuarios",
-<<<<<<< HEAD
                 "area": null,
                 "declared": true,
-=======
-                "area": "Configuración",
-                "declared": false,
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "from": [
                     "usuarios"
                 ],
                 "models": [
-<<<<<<< HEAD
                     "User",
                     "UserInfo"
-=======
-                    "User"
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 ],
                 "depends_on": []
             }
         ],
         "models": {
-<<<<<<< HEAD
             "AttendanceDayClosure": {
                 "class": "App\\Models\\AttendanceDayClosure",
                 "module": "rh",
@@ -22988,8 +21058,6 @@
                 "module": "rh",
                 "source": "technical"
             },
-=======
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
             "Concept": {
                 "class": "App\\Models\\Concept",
                 "module": "concepts",
@@ -23006,7 +21074,6 @@
                 "source": "inherited",
                 "via": "ConceptCategory"
             },
-<<<<<<< HEAD
             "HrAuditLog": {
                 "class": "App\\Models\\HrAuditLog",
                 "module": "rh",
@@ -23023,13 +21090,6 @@
                 "source": "inherited",
                 "via": "Worker"
             },
-=======
-            "Incentive": {
-                "class": "App\\Models\\Incentive",
-                "module": "human_resources",
-                "source": "technical"
-            },
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
             "MaintenanceLog": {
                 "class": "App\\Models\\MaintenanceLog",
                 "module": "maintenance_logs",
@@ -23037,40 +21097,24 @@
             },
             "MaterialRequest": {
                 "class": "App\\Models\\MaterialRequest",
-<<<<<<< HEAD
                 "module": "solmat",
-=======
-                "module": "material_requests",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "source": "technical"
             },
             "MaterialRequestChangeNote": {
                 "class": "App\\Models\\MaterialRequestChangeNote",
-<<<<<<< HEAD
                 "module": "solmat",
-=======
-                "module": "material_requests",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "source": "prefix",
                 "via": "MaterialRequest"
             },
             "MaterialRequestItem": {
                 "class": "App\\Models\\MaterialRequestItem",
-<<<<<<< HEAD
                 "module": "solmat",
-=======
-                "module": "material_requests",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "source": "prefix",
                 "via": "MaterialRequest"
             },
             "MaterialRequestItemProjectWork": {
                 "class": "App\\Models\\MaterialRequestItemProjectWork",
-<<<<<<< HEAD
                 "module": "solmat",
-=======
-                "module": "material_requests",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "source": "prefix",
                 "via": "MaterialRequestItem"
             },
@@ -23103,7 +21147,6 @@
             },
             "NotificationRecipient": {
                 "class": "App\\Models\\NotificationRecipient",
-<<<<<<< HEAD
                 "module": "auditoria",
                 "source": "declared"
             },
@@ -23117,18 +21160,12 @@
                 "module": "recursos_humanos",
                 "source": "inherited",
                 "via": "Worker"
-=======
-                "module": "notifications",
-                "source": "prefix",
-                "via": "Notification"
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
             },
             "Payment": {
                 "class": "App\\Models\\Payment",
                 "module": "payments",
                 "source": "technical"
             },
-<<<<<<< HEAD
             "PersonnelRequest": {
                 "class": "App\\Models\\PersonnelRequest",
                 "module": "rh",
@@ -23137,42 +21174,11 @@
             "PersonnelRequestLine": {
                 "class": "App\\Models\\PersonnelRequestLine",
                 "module": "rh",
-=======
-            "PayrollLine": {
-                "class": "App\\Models\\PayrollLine",
-                "module": "human_resources",
-                "source": "technical"
-            },
-            "PayrollLineExtraPayment": {
-                "class": "App\\Models\\PayrollLineExtraPayment",
-                "module": "human_resources",
-                "source": "prefix",
-                "via": "PayrollLine"
-            },
-            "PayrollPeriod": {
-                "class": "App\\Models\\PayrollPeriod",
-                "module": "human_resources",
-                "source": "technical"
-            },
-            "PieceworkDailyAmount": {
-                "class": "App\\Models\\PieceworkDailyAmount",
-                "module": "human_resources",
-                "source": "inherited",
-                "via": "PieceworkWeeklyEntry"
-            },
-            "PieceworkWeeklyEntry": {
-                "class": "App\\Models\\PieceworkWeeklyEntry",
-                "module": "human_resources",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "source": "technical"
             },
             "PositionCategory": {
                 "class": "App\\Models\\PositionCategory",
-<<<<<<< HEAD
                 "module": "recursos_humanos",
-=======
-                "module": "human_resources",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "source": "technical"
             },
             "Project": {
@@ -23213,31 +21219,15 @@
             },
             "PurchaseOrder": {
                 "class": "App\\Models\\PurchaseOrder",
-<<<<<<< HEAD
                 "module": "ordenes_de_compra",
-=======
-                "module": "supplier_portal",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "source": "technical"
             },
             "PurchaseOrderAnnex": {
                 "class": "App\\Models\\PurchaseOrderAnnex",
-<<<<<<< HEAD
                 "module": "ordenes_de_compra",
                 "source": "prefix",
                 "via": "PurchaseOrder"
             },
-=======
-                "module": "supplier_portal",
-                "source": "prefix",
-                "via": "PurchaseOrder"
-            },
-            "PurchaseOrderChangeRequest": {
-                "class": "App\\Models\\PurchaseOrderChangeRequest",
-                "module": "purchase_orders",
-                "source": "technical"
-            },
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
             "PurchaseOrderEvidence": {
                 "class": "App\\Models\\PurchaseOrderEvidence",
                 "module": "evidences",
@@ -23250,31 +21240,19 @@
             },
             "PurchaseOrderItem": {
                 "class": "App\\Models\\PurchaseOrderItem",
-<<<<<<< HEAD
                 "module": "ordenes_de_compra",
-=======
-                "module": "supplier_portal",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "source": "prefix",
                 "via": "PurchaseOrder"
             },
             "PurchaseOrderItemDelivery": {
                 "class": "App\\Models\\PurchaseOrderItemDelivery",
-<<<<<<< HEAD
                 "module": "ordenes_de_compra",
-=======
-                "module": "supplier_portal",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "source": "prefix",
                 "via": "PurchaseOrderItem"
             },
             "PurchaseOrderMilestone": {
                 "class": "App\\Models\\PurchaseOrderMilestone",
-<<<<<<< HEAD
                 "module": "milestones",
-=======
-                "module": "event_followups",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "source": "technical"
             },
             "PurchaseOrderMilestoneAdjustment": {
@@ -23282,45 +21260,24 @@
                 "module": null,
                 "source": "unresolved"
             },
-<<<<<<< HEAD
             "PurchaseOrderMilestoneFulfillment": {
                 "class": "App\\Models\\PurchaseOrderMilestoneFulfillment",
                 "module": "ordenes_de_compra",
-=======
-            "PurchaseOrderMilestoneCredit": {
-                "class": "App\\Models\\PurchaseOrderMilestoneCredit",
-                "module": "event_followups",
-                "source": "prefix",
-                "via": "PurchaseOrderMilestone"
-            },
-            "PurchaseOrderMilestoneFulfillment": {
-                "class": "App\\Models\\PurchaseOrderMilestoneFulfillment",
-                "module": "purchase_orders",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "source": "technical"
             },
             "PurchaseRequest": {
                 "class": "App\\Models\\PurchaseRequest",
-<<<<<<< HEAD
                 "module": "solcom",
-=======
-                "module": "purchase_requests",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "source": "technical"
             },
             "PurchaseRequestChangeNote": {
                 "class": "App\\Models\\PurchaseRequestChangeNote",
-<<<<<<< HEAD
                 "module": "solcom",
-=======
-                "module": "purchase_requests",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "source": "prefix",
                 "via": "PurchaseRequest"
             },
             "PurchaseRequestItem": {
                 "class": "App\\Models\\PurchaseRequestItem",
-<<<<<<< HEAD
                 "module": "solcom",
                 "source": "prefix",
                 "via": "PurchaseRequest"
@@ -23334,60 +21291,22 @@
             "StockEntry": {
                 "class": "App\\Models\\StockEntry",
                 "module": "almacen",
-=======
-                "module": "purchase_requests",
-                "source": "prefix",
-                "via": "PurchaseRequest"
-            },
-            "SiteDeliveryConfirmation": {
-                "class": "App\\Models\\SiteDeliveryConfirmation",
-                "module": "site_deliveries",
-                "source": "inherited",
-                "via": "StockExit"
-            },
-            "SiteDeliveryConfirmationItem": {
-                "class": "App\\Models\\SiteDeliveryConfirmationItem",
-                "module": "concepts",
-                "source": "inherited",
-                "via": "Concept"
-            },
-            "StockCertificate": {
-                "class": "App\\Models\\StockCertificate",
-                "module": null,
-                "source": "unresolved"
-            },
-            "StockEntry": {
-                "class": "App\\Models\\StockEntry",
-                "module": "stocks",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "source": "technical"
             },
             "StockEntryItem": {
                 "class": "App\\Models\\StockEntryItem",
-<<<<<<< HEAD
                 "module": "almacen",
-=======
-                "module": "stocks",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "source": "prefix",
                 "via": "StockEntry"
             },
             "StockExit": {
                 "class": "App\\Models\\StockExit",
-<<<<<<< HEAD
                 "module": "almacen",
-=======
-                "module": "site_deliveries",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "source": "technical"
             },
             "StockExitItem": {
                 "class": "App\\Models\\StockExitItem",
-<<<<<<< HEAD
                 "module": "almacen",
-=======
-                "module": "site_deliveries",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "source": "prefix",
                 "via": "StockExit"
             },
@@ -23433,7 +21352,6 @@
             },
             "UserInfo": {
                 "class": "App\\Models\\UserInfo",
-<<<<<<< HEAD
                 "module": "usuarios",
                 "source": "declared"
             },
@@ -23455,70 +21373,31 @@
             "Worker": {
                 "class": "App\\Models\\Worker",
                 "module": "recursos_humanos",
-=======
-                "module": null,
-                "source": "unresolved"
-            },
-            "Worker": {
-                "class": "App\\Models\\Worker",
-                "module": "human_resources",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "source": "technical"
             },
             "WorkerAttendance": {
                 "class": "App\\Models\\WorkerAttendance",
-<<<<<<< HEAD
                 "module": "rh",
-=======
-                "module": "human_resources",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "source": "technical"
             },
             "WorkerDc3": {
                 "class": "App\\Models\\WorkerDc3",
-<<<<<<< HEAD
                 "module": "recursos_humanos",
-=======
-                "module": "human_resources",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "source": "technical"
             },
             "WorkerFile": {
                 "class": "App\\Models\\WorkerFile",
-<<<<<<< HEAD
                 "module": "recursos_humanos",
-=======
-                "module": "human_resources",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "source": "technical"
             },
             "WorkerGroup": {
                 "class": "App\\Models\\WorkerGroup",
-<<<<<<< HEAD
                 "module": "recursos_humanos",
                 "source": "technical"
             },
             "WorkerTermination": {
                 "class": "App\\Models\\WorkerTermination",
                 "module": "recursos_humanos",
-=======
-                "module": "human_resources",
-                "source": "technical"
-            },
-            "WorkerGroupMember": {
-                "class": "App\\Models\\WorkerGroupMember",
-                "module": null,
-                "source": "unresolved"
-            },
-            "WorkerTermination": {
-                "class": "App\\Models\\WorkerTermination",
-                "module": "human_resources",
-                "source": "technical"
-            },
-            "WorkerVacation": {
-                "class": "App\\Models\\WorkerVacation",
-                "module": "human_resources",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "source": "technical"
             }
         }
@@ -23538,30 +21417,16 @@
                 "ProjectAgreementController",
                 "ProjectEstimateInvoiceController",
                 "ProjectEstimateFileController",
-<<<<<<< HEAD
                 "ProjectWorkController",
-=======
-                "WorkerController",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "WorkerFileController",
                 "WorkerDc3Controller",
                 "WorkerController",
                 "WorkerTerminationController",
                 "WorkerGroupController",
-<<<<<<< HEAD
                 "PositionCategoryController",
                 "PersonnelRequestController",
                 "CaptureUnlockController",
                 "HrSettingController",
-=======
-                "WorkerAttendanceController",
-                "IncentiveController",
-                "WorkerVacationController",
-                "PositionCategoryController",
-                "PayrollPeriodController",
-                "PayrollLineController",
-                "PieceworkWeeklyEntryController",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "ToolControlController",
                 "ToolController",
                 "SiteDeliveryController",
@@ -23590,23 +21455,12 @@
                 "ProjectWork",
                 "ProjectEstimate",
                 "ProjectAgreement",
-<<<<<<< HEAD
                 "ProjectWork",
                 "WorkerFile",
                 "WorkerDc3",
                 "Worker",
                 "WorkerTermination",
                 "WorkerGroup",
-=======
-                "Worker",
-                "WorkerTermination",
-                "WorkerFile",
-                "WorkerDc3",
-                "WorkerGroup",
-                "Incentive",
-                "WorkerAttendance",
-                "WorkerVacation",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 "PositionCategory",
                 "PersonnelRequest",
                 "CaptureUnlock",
@@ -23636,16 +21490,9 @@
                     "ProjectAgreementController",
                     "ProjectEstimateInvoiceController",
                     "ProjectEstimateFileController",
-<<<<<<< HEAD
                     "WorkerFileController",
                     "WorkerDc3Controller",
                     "WorkerController",
-=======
-                    "WorkerController",
-                    "WorkerFileController",
-                    "WorkerDc3Controller",
-                    "WorkerAttendanceController",
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                     "ToolController",
                     "ToolCalibrationController",
                     "PurchaseOrderMilestoneController",
@@ -23670,10 +21517,6 @@
             "module_key": "suppliers",
             "extends": null,
             "status": "implementado",
-<<<<<<< HEAD
-=======
-            "archived": false,
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
             "file": "docs/specs/HR-001-suppliers-estado-de-cuenta-de-proveedores.spec.json"
         },
         {
@@ -23684,36 +21527,24 @@
             "module_key": "ordenes_de_compra",
             "extends": null,
             "status": "implementado",
-<<<<<<< HEAD
-=======
-            "archived": false,
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
             "file": "docs/specs/HR-002-ordenes-de-compra-cumplimiento-de-hitos.spec.json"
         },
         {
+          
             "id": "HR-003",
             "type": "new",
             "title": "",
             "module": "Proyectos",
-<<<<<<< HEAD
             "module_key": "proyectos_{project}_documentos_{docType}",
             "extends": null,
             "status": "aprobado",
             "file": "docs/specs/HR-003-proyectos-project-documentos-doctype.spec.json"
-=======
-            "module_key": "proyectos",
-            "extends": null,
-            "status": "implementado",
-            "archived": false,
-            "file": "docs/specs/HR-003-proyectos.spec.json"
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
         },
         {
             "id": "HR-004",
             "type": "ext-sub",
             "title": "Repositorio de archivos de estimaciones",
             "module": "Estimaciones",
-<<<<<<< HEAD
             "module_key": "estimaciones",
             "extends": null,
             "status": "aprobado",
@@ -23868,35 +21699,21 @@
             "extends": null,
             "status": "aprobado",
             "file": "docs/specs/ARCH-001-architecture-tipado-y-pertenencia-de-modelos.spec.json"
-=======
-            "module_key": "proyectos",
-            "extends": null,
-            "status": "implementado",
-            "archived": false,
-            "file": "docs/specs/HR-004-proyectos-repositorio-de-archivos-de-estimaciones.spec.json"
-        },
-        {
-            "id": "HR-005",
-            "type": "ext-rule",
-            "title": "Descripción de hasta 2500 caracteres en SOLMAT, SOLCOM y OC",
-            "module": "Suministros",
-            "module_key": "concepts",
-            "extends": null,
-            "status": "implementado",
-            "archived": false,
-            "file": "docs/specs/HR-005-concepts-descripcion-de-hasta-2500-caracteres-en-solmat.spec.json"
-        },
-        {
-            "id": "HR-006",
-            "type": "ext-rule",
-            "title": "Autorización parcial, pagos de más y abonos entre hitos",
-            "module": "Hitos",
-            "module_key": "milestones",
-            "extends": null,
-            "status": "aprobado",
             "archived": false,
             "file": "docs/specs/HR-006-milestones-autorizacion-parcial-pagos-de-mas-y-abonos.spec.json"
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
+            "archived": true,
+            "file": "docs/specs/_archive/HR-012-payments-pagos-corrige-pagos-en-hitos-de-ordenes-de.spec.json"
+        },
+        {
+            "id": "HR-013",
+            "type": "ext-rule",
+            "title": "Órdenes de compra y pagos permiten OC atemporales",
+            "module": "Ordenes de Compra",
+            "module_key": "ordenes_de_compra",
+            "extends": "HR-012",
+            "status": "implementado",
+            "archived": true,
+            "file": "docs/specs/_archive/HR-013-ordenes-de-compra-ordenes-de-compra-y-pagos-permiten-oc.spec.json"
         }
     ],
     "manuals": {
@@ -23906,9 +21723,10 @@
                 "file": "docs/manual/milestones.md",
                 "name": "Hitos de pago",
                 "status": "generado",
-                "generated_at": "2026-11-17",
+                "generated_at": "2026-11-25",
                 "covers": [
-                    "HR-006"
+                    "HR-006",
+                    "HR-012"
                 ],
                 "pending": 3,
                 "steps": [
@@ -23963,6 +21781,13 @@
                 ]
             },
             {
+                "module": "payments",
+                "name": "Alta de facturas",
+                "specs": [
+                    "HR-008"
+                ]
+            },
+            {
                 "module": "projects",
                 "name": "Proyectos",
                 "specs": [
@@ -23970,10 +21795,10 @@
                 ]
             },
             {
-                "module": "purchase_orders",
-                "name": "Buscar OCs",
+                "module": "stocks",
+                "name": "Consulta",
                 "specs": [
-                    "HR-002"
+                    "HR-009"
                 ]
             },
             {
@@ -23987,110 +21812,9 @@
     },
     "warnings": [
         {
-<<<<<<< HEAD
             "code": "model_without_module",
             "subject": "PurchaseOrderMilestoneAdjustment",
             "message": "No se pudo asignar a un módulo: solo tiene padres compartidos (User). Decláralo en `architecture.modules.*.models` de docs/specs/_project.json."
-=======
-            "code": "table_missing",
-            "subject": "Incentive",
-            "message": "La tabla `incentives` no existe. ¿Faltan migraciones por correr?"
-        },
-        {
-            "code": "relation_without_return_type",
-            "subject": "Notification::user",
-            "message": "Relación sin return type. Agrega `: BelongsTo` para que se detecte por tipo."
-        },
-        {
-            "code": "table_missing",
-            "subject": "PayrollLine",
-            "message": "La tabla `payroll_lines` no existe. ¿Faltan migraciones por correr?"
-        },
-        {
-            "code": "table_missing",
-            "subject": "PayrollLineExtraPayment",
-            "message": "La tabla `payroll_line_extra_payments` no existe. ¿Faltan migraciones por correr?"
-        },
-        {
-            "code": "table_missing",
-            "subject": "PayrollPeriod",
-            "message": "La tabla `payroll_periods` no existe. ¿Faltan migraciones por correr?"
-        },
-        {
-            "code": "table_missing",
-            "subject": "PieceworkDailyAmount",
-            "message": "La tabla `piecework_daily_amounts` no existe. ¿Faltan migraciones por correr?"
-        },
-        {
-            "code": "table_missing",
-            "subject": "PieceworkWeeklyEntry",
-            "message": "La tabla `piecework_weekly_entries` no existe. ¿Faltan migraciones por correr?"
-        },
-        {
-            "code": "relation_without_return_type",
-            "subject": "Supplier::purchaseOrders",
-            "message": "Relación sin return type. Agrega `: HasMany` para que se detecte por tipo."
-        },
-        {
-            "code": "relation_without_return_type",
-            "subject": "Supplier::materialVouchers",
-            "message": "Relación sin return type. Agrega `: HasMany` para que se detecte por tipo."
-        },
-        {
-            "code": "relation_without_return_type",
-            "subject": "Supplier::contacts",
-            "message": "Relación sin return type. Agrega `: HasMany` para que se detecte por tipo."
-        },
-        {
-            "code": "relation_without_return_type",
-            "subject": "Supplier::primaryContact",
-            "message": "Relación sin return type. Agrega `: HasOne` para que se detecte por tipo."
-        },
-        {
-            "code": "relation_without_return_type",
-            "subject": "Supplier::locations",
-            "message": "Relación sin return type. Agrega `: HasMany` para que se detecte por tipo."
-        },
-        {
-            "code": "relation_without_return_type",
-            "subject": "SupplierContact::supplier",
-            "message": "Relación sin return type. Agrega `: BelongsTo` para que se detecte por tipo."
-        },
-        {
-            "code": "relation_without_return_type",
-            "subject": "SupplierLocation::supplier",
-            "message": "Relación sin return type. Agrega `: BelongsTo` para que se detecte por tipo."
-        },
-        {
-            "code": "table_missing",
-            "subject": "WorkerGroupMember",
-            "message": "La tabla `worker_group_members` no existe. ¿Faltan migraciones por correr?"
-        },
-        {
-            "code": "table_missing",
-            "subject": "WorkerVacation",
-            "message": "La tabla `worker_vacations` no existe. ¿Faltan migraciones por correr?"
-        },
-        {
-            "code": "model_without_module",
-            "subject": "PurchaseOrderMilestoneAdjustment",
-            "message": "No se pudo asignar a un módulo: solo tiene padres compartidos (User). Decláralo en `architecture.modules.*.models` de docs/specs/_project.json."
-        },
-        {
-            "code": "model_without_module",
-            "subject": "StockCertificate",
-            "message": "No se pudo asignar a un módulo: padres en módulos distintos: concepts (Concept), stocks (StockEntry). Marca los catálogos en `architecture.shared` o declara el modelo en `architecture.modules.*.models` de _project.json."
-        },
-        {
-            "code": "model_without_module",
-            "subject": "UserInfo",
-            "message": "No se pudo asignar a un módulo: no tiene relaciones belongsTo. Decláralo en `architecture.modules.*.models` de docs/specs/_project.json."
-        },
-        {
-            "code": "model_without_module",
-            "subject": "WorkerGroupMember",
-            "message": "No se pudo asignar a un módulo: no tiene relaciones belongsTo. Decláralo en `architecture.modules.*.models` de docs/specs/_project.json."
->>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
         }
     ]
 }
