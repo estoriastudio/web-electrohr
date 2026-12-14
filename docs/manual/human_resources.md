@@ -52,6 +52,16 @@ Con **RH Ayudante** no ves importes ni la letra del incentivo. Con **Revisor de 
 Entra a **Recursos Humanos → Asistencias**. Si ves **Captura general**, cambia a **Consulta por Obra**. Elige **Obra** y **Fecha**, o usa **Hoy** o **Ayer**. Filtra por **Nombre o apodo**, **Cuadrilla**, **Cargo** o **Estado**. Revisa el aviso de captura y las marcas del padrón. Debajo puedes consultar **Descansos de esta Obra**.
 <!-- /step -->
 
+<!-- human:human_resources.daily-attendance.index -->
+![Padrón de la Obra con las acciones de captura marcadas](img/human_resources/asistencias-padron.jpg)
+
+1. Marca personas para actuar sobre varias a la vez.
+2. Con personas marcadas aparece la captura en bloque: **Incidencia**, **Motivo** y **Aplicar en bloque**.
+3. Pulsa la incidencia de una persona (o **Pendiente**) para capturarla o cambiarla.
+4. **Apoyo…** solo aparece en las filas con incidencia trabajada.
+5. **Liberar incidencias** cierra el día de la Obra cuando ya no quedan filas pendientes.
+<!-- /human -->
+
 <!-- step:human_resources.daily-attendance.index@capture fp:0d46270251 -->
 #### Capturar una incidencia
 
@@ -200,6 +210,15 @@ Al final de **Personal disponible**, pulsa **Ver más** si hay resultados adicio
 Indica **A partir de**, marca al menos una persona y pulsa **Agregar seleccionados**. Verifica que aparezcan en **Borrador** antes de enviarlo.
 <!-- /step -->
 
+<!-- human:human_resources.staff-requests.index@addSelectedWorkers -->
+![Solicitud de personal con un borrador sin enviar](img/human_resources/solicitud-personal.jpg)
+
+1. Elige el **Proyecto / Obra** que solicita.
+2. Marca a las personas en **Personal disponible** y agrégalas.
+3. Revisa el **Borrador**: todavía no se ha enviado a RH.
+4. **Enviar solicitud a RH** la envía.
+<!-- /human -->
+
 <!-- step:human_resources.staff-requests.index@addSelectedGroup fp:6fdd648658 -->
 #### Agregar una cuadrilla al borrador
 
@@ -271,6 +290,15 @@ Si abriste el detalle de una solicitud de tu Obra y la línea aún está pendien
 
 En **Conflictos**, revisa la ubicación actual y las Obras que solicitan a la persona. Usa **Asignar aquí** en la Obra que elijas, **Dejar donde está** u **Otra Obra…**. Para una tercera Obra, selecciona el destino y la fecha de inicio. Al resolver, se rechazan las demás solicitudes en conflicto de esa persona.
 <!-- /step -->
+
+<!-- human:human_resources.staff-requests.lines.resolve-conflict -->
+![Caso en Conflictos con las opciones para resolverlo](img/human_resources/conflictos.jpg)
+
+1. Revisa dónde está la persona hoy.
+2. **Asignar aquí**: la mueve a la Obra que la solicita.
+3. **Dejar donde está**: se queda en su Obra actual.
+4. **Otra Obra**: elige destino y fecha, y pulsa **Asignar a otra Obra**.
+<!-- /human -->
 
 <!-- step:human_resources.worker-assignments.assign fp:f40084c500 -->
 #### Asignar personal sin Obra
@@ -706,6 +734,15 @@ Abre **Recursos Humanos → Préstamos y caja de ahorro → Beneficiarios y form
 En el listado o perfil, abre **Cambiar forma de pago…**. Elige **Su cuenta**, **Otro trabajador**, **Otra persona** o **Efectivo**. Para **Otro trabajador**, indica a quién se paga; para **Otra persona**, elige una **Cuenta registrada** o **Registrar una cuenta nueva**. La cuenta nueva requiere titular y número de hasta 18 caracteres; banco y parentesco son opcionales. Captura **Motivo** (obligatorio, máximo 1,000 caracteres) y pulsa **Guardar cambio**. También puedes registrar una cuenta desde el listado de beneficiarios sin asignarla en ese momento.
 <!-- /step -->
 
+<!-- human:human_resources.payout-methods.store -->
+![Ventana Cambiar forma de pago](img/human_resources/forma-de-pago.jpg)
+
+1. **Forma de pago**: define cuáles de los campos siguientes debes llenar.
+2. Para **Otro trabajador**: a quién se le paga.
+3. Para **Otra persona**: una cuenta registrada o una cuenta nueva.
+4. **Motivo** del cambio, obligatorio.
+<!-- /human -->
+
 <!-- step:human_resources.payout-methods.payees.deactivate fp:57d5f7c782 -->
 #### Desactivar una cuenta de beneficiario
 
@@ -774,6 +811,14 @@ Indica los porcentajes de **Libranza A (%)**, **Libranza B (%)** y **Libranza C 
 Entra a **Recursos Humanos → Revisión de incidencias**. Selecciona **Periodo** y **Proyecto** y pulsa **Consultar**. Filtra por **Obra**, **Cuadrilla** o **Nombre**. Revisa las incidencias por día, HE capturadas y fuera de plazo e incentivo. Con **Revisor de Nómina** no ves importes.
 <!-- /step -->
 
+<!-- human:human_resources.payroll-projects.index -->
+![Tabla de incidencias, horas extra e incentivo del periodo](img/human_resources/revision-incidencias.jpg)
+
+1. **HE registradas**: las que se capturaron en campo. En el día aparecen bajo la incidencia (ver la lupa).
+2. **HE aprobadas**: las puedes ajustar en esta columna.
+3. **Incentivo**: confirma o cambia la letra. En cada día, **A** es Asistencia, **F** Falta y **LA** Libranza A.
+<!-- /human -->
+
 <!-- step:human_resources.payroll-projects.show fp:f86bc921f5 -->
 #### Abrir el resumen de revisión
 
@@ -798,6 +843,14 @@ Revisa el incentivo propuesto de la persona. Si corresponde, cambia la selecció
 En **Obras del Proyecto**, pulsa **Marcar como revisada** después de revisar sus filas. Si necesitas volver a revisarla, pulsa **Quitar revisión** mientras se permita editar.
 <!-- /step -->
 
+<!-- human:human_resources.payroll-projects.site-reviewed -->
+![Obras del Proyecto durante la revisión](img/human_resources/revision-obras.jpg)
+
+1. Una Obra ya revisada muestra quién la marcó.
+2. Pulsa **Marcar como revisada** en cada Obra pendiente.
+3. **Revisar Proyecto** se habilita cuando todas las Obras están marcadas; debajo se indica cuáles faltan.
+<!-- /human -->
+
 <!-- step:human_resources.payroll-projects.review fp:fb23bb53bd -->
 #### Enviar el Proyecto revisado a RH jefe
 
@@ -817,6 +870,15 @@ Aplica los filtros y pulsa **Exportar CSV** en **Incidencias, horas extra e ince
 
 Abre **Recursos Humanos → Nómina de RH jefe**. Elige **Periodo** y **Proyecto** y pulsa **Consultar**. Acota con **Obra**, **Cuadrilla** o **Buscar trabajador**. Revisa montos por día, HE, ajustes, reembolsos, descuentos, salario propuesto y final.
 <!-- /step -->
+
+<!-- human:human_resources.payroll-projects.hr -->
+![Nómina de RH jefe de un Proyecto revisado](img/human_resources/nomina-rh.jpg)
+
+1. **Cerrar Proyecto** congela los importes.
+2. **Regresar al Revisor** devuelve el Proyecto a revisión de incidencias.
+3. Celda editable de un día (ver la lupa): arriba la incidencia y el importe calculado, abajo la captura manual.
+4. Celda editable de **Valor HE**.
+<!-- /human -->
 
 <!-- step:human_resources.payroll-projects.hr#columnas fp:8633f3a111 -->
 #### Mostrar u ocultar columnas
@@ -885,6 +947,14 @@ En **Nómina de RH jefe**, selecciona un periodo **Autorizado por Dirección** y
 
 Abre **Recursos Humanos → Autorización de dispersión**. Elige **Periodo** y pulsa **Consultar**. Revisa estatus, **Obras revisadas**, **Propuesto**, **Diferencia**, **Total** y el aviso de pago anticipado, si lo hay. Si un Proyecto no está listo, la pantalla muestra por qué no puedes autorizar.
 <!-- /step -->
+
+<!-- human:human_resources.payroll-periods.authorization -->
+![Autorización de dispersión de un periodo cerrado](img/human_resources/autorizacion.jpg)
+
+1. **Obras revisadas**: revisadas contra el total del Proyecto.
+2. **Diferencia** entre lo propuesto y el total final.
+3. **Devolver a RH jefe** si algo debe corregirse antes de autorizar.
+<!-- /human -->
 
 <!-- step:human_resources.payroll-projects.return-to-hr fp:75d37422f2 -->
 #### Devolver un Proyecto a RH jefe
