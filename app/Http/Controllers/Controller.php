@@ -26,6 +26,18 @@ abstract class Controller
         );
     }
 
+    /** Regresa a la pestaña de la bandeja de personal conservando los filtros con que se abrió (acciones en bloque). */
+    protected function inboxUrl(string $tab): string
+    {
+        $inbox = route('human_resources.worker-assignments.index');
+        $previous = url()->previous();
+        parse_str((string) parse_url($previous, PHP_URL_QUERY), $query);
+
+        return str_starts_with($previous, $inbox) && ($query['tab'] ?? null) === $tab
+            ? $previous
+            : route('human_resources.worker-assignments.index', ['tab' => $tab]);
+    }
+
     /** 403 si la matriz de acceso no le da al usuario esta acción sobre el registro (permiso y alcance). */
     protected function authorizeAccess(Model $record, string $view, string $action = 'view'): void
     {

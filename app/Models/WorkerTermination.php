@@ -16,11 +16,13 @@ class WorkerTermination extends Model
         'reason',
         'termination_date',
         'notes',
+        'cancelled_at',
     ];
 
     protected $casts = [
         'salary' => 'decimal:2',
         'termination_date' => 'date',
+        'cancelled_at' => 'datetime',
     ];
 
     public function worker(): BelongsTo

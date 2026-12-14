@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Payment;
+use App\Models\PayrollAdjustment;
 use App\Models\PayrollPeriod;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderChangeRequest;
@@ -52,6 +53,16 @@ class DirectionInboxController extends Controller
             ->orderByDesc('week_number')
             ->limit(10)
             ->get();
+        $payrollAdjustments = collect();
+        $canViewDispersion = request()->user()->can('hr_amounts.view')
+            && request()->user()->canAny(['hr_payroll.authorize', 'hr_payroll.view']);
+        if ($payrollPeriods->isNotEmpty()
+            && $canViewDispersion
+            && Schema::hasTable('payroll_adjustments')) {
+            $payrollAdjustments = PayrollAdjustment::query()
+                ->whereIn('payroll_period_id', $payrollPeriods->modelKeys())
+                ->with(['worker', 'originPeriod'])->orderBy('id')->get()->groupBy('payroll_period_id');
+        }
 
         return view('direction.inbox', [
             'payments' => $payments,
@@ -63,6 +74,8 @@ class DirectionInboxController extends Controller
             'changesCount' => $changesQuery->count(),
             'payrollPeriods' => $payrollPeriods,
             'payrollAvailable' => $payrollAvailable,
+            'payrollAdjustments' => $payrollAdjustments,
+            'canViewDispersion' => $canViewDispersion,
         ]);
     }
 }

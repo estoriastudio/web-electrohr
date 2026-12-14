@@ -173,24 +173,38 @@
 <div class="card mt-3">
     <div class="card-header border-bottom d-flex justify-content-between align-items-center">
         <h4 class="card-title mb-0"><i class="ri-money-dollar-box-line me-1"></i> Nóminas por autorizar y por pagar</h4>
-        @can('hr_payroll.view')
-            <a href="{{ route('human_resources.payroll-periods.index') }}" class="btn btn-sm btn-light">Ver periodos</a>
-        @endcan
+        @if($canViewDispersion)
+            <a href="{{ route('human_resources.payroll-periods.authorization') }}" class="btn btn-sm btn-light">Autorización de dispersión</a>
+        @endif
     </div>
     <div class="card-body p-0">
         <ul class="list-group list-group-flush">
             @forelse ($payrollPeriods as $period)
                 <li class="list-group-item d-flex justify-content-between align-items-center">
-                    <span>Semana {{ $period->week_number }} / {{ $period->year }}</span>
+                    <div>
+                        Semana {{ $period->week_number }} / {{ $period->year }}
+                        @if($canViewDispersion && $period->status === 'closed' && auth()->user()->can('hr_payroll.authorize'))
+                            <small class="d-block">El periodo {{ $period->start_date->format('d/m/Y') }}–{{ $period->end_date->format('d/m/Y') }} está listo para autorizar la dispersión.</small>
+                        @endif
+                        @if($payrollAdjustments->has($period->id))
+                            <details class="mt-1">
+                                <summary>Ajustes de nómina</summary>
+                                <ul class="list-unstyled mb-0">
+                                    @foreach($payrollAdjustments->get($period->id) as $adjustment)
+                                        <li>
+                                            {{ $adjustment->worker?->fullName() ?? 'Trabajador #'.$adjustment->worker_id }}
+                                            · ${{ number_format((float) $adjustment->amount, 2) }} · {{ $adjustment->concept }}
+                                            <small class="d-block">Origen: {{ $adjustment->originPeriod->start_date->format('d/m/Y') }}–{{ $adjustment->originPeriod->end_date->format('d/m/Y') }} · {{ $adjustment->reason }}</small>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </details>
+                        @endif
+                    </div>
                     <span class="d-flex align-items-center gap-2">
                         <span class="badge {{ $payrollStatus[$period->status]['class'] ?? '' }}">{{ $payrollStatus[$period->status]['label'] ?? $period->status }}</span>
-                        @if ($period->status === 'closed')
-                            @can('hr_payroll.authorize')
-                                <form method="POST" action="{{ route('human_resources.payroll-periods.authorize', $period) }}" onsubmit="return confirm('¿Autorizar la nómina {{ $period->week_number }}/{{ $period->year }}?')">
-                                    @csrf
-                                    <button type="submit" class="btn btn-sm btn-success">Autorizar</button>
-                                </form>
-                            @endcan
+                        @if($canViewDispersion)
+                            <a class="btn btn-sm btn-light" href="{{ route('human_resources.payroll-periods.authorization', ['period' => $period->id]) }}">Ver dispersión</a>
                         @endif
                     </span>
                 </li>

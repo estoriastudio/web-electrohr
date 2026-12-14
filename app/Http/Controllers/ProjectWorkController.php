@@ -6,9 +6,14 @@ use App\Models\Project;
 use App\Models\ProjectWork;
 use App\Models\User;
 use App\Services\NotificationService;
+use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -38,14 +43,24 @@ class ProjectWorkController extends Controller
             'contract_start_date' => 'nullable|date',
             'contract_end_date' => 'nullable|date|after_or_equal:contract_start_date',
             'contract_value' => 'nullable|string|max:255',
+            ...$this->captureSupervisorRules(),
         ]);
+        $capture_supervisor_ids = Arr::pull($validated, 'capture_supervisor_ids') ?? [];
+        if ($capture_supervisor_ids !== []) {
+            Gate::authorize('projects.update');
+        }
         $this->ensureEngineerResponsibles($validated);
 
         $project = Project::findOrFail($validated['project_id']);
-        $work = ProjectWork::create(array_merge($validated, [
-            'currency' => $project->currency,
-            'status' => 'active',
-        ]));
+        $work = DB::transaction(function () use ($validated, $project, $capture_supervisor_ids) {
+            $work = ProjectWork::create(array_merge($validated, [
+                'currency' => $project->currency,
+                'status' => 'active',
+            ]));
+            $this->syncCaptureSupervisors($work, $capture_supervisor_ids);
+
+            return $work;
+        });
 
         $this->notification->send([
             'type' => 'ProjectWork',
@@ -67,6 +82,7 @@ class ProjectWorkController extends Controller
             'project',
             'supervisorUser',
             'residentUser',
+            'captureSupervisors' => fn ($users) => $users->orderBy('name'),
             'purchaseOrders' => function ($q) {
                 $q->with('supplier')
                     ->withCount('milestones')
@@ -80,6 +96,7 @@ class ProjectWorkController extends Controller
     public function edit(ProjectWork $projectWork): View
     {
         $engineers = User::projectStaff()->orderBy('name')->get(['id', 'name']);
+        $projectWork->load('captureSupervisors');
 
         return view('project_works.edit', compact('projectWork', 'engineers'));
     }
@@ -96,10 +113,19 @@ class ProjectWorkController extends Controller
             'contract_end_date' => 'nullable|date|after_or_equal:contract_start_date',
             'contract_value' => 'nullable|string|max:255',
             'currency' => 'nullable|string|max:10',
+            ...$this->captureSupervisorRules($projectWork->is_office),
+        ], [
+            'capture_supervisor_ids.prohibited' => 'La Oficina no tiene supervisores de captura.',
         ]);
+        $capture_supervisor_ids = Arr::pull($validated, 'capture_supervisor_ids') ?? [];
         $this->ensureEngineerResponsibles($validated);
 
-        $projectWork->update($validated);
+        DB::transaction(function () use ($projectWork, $validated, $capture_supervisor_ids) {
+            $projectWork->update($validated);
+            if (! $projectWork->is_office) {
+                $this->syncCaptureSupervisors($projectWork, $capture_supervisor_ids);
+            }
+        });
 
         $this->notification->send([
             'type' => 'ProjectWork',
@@ -145,5 +171,25 @@ class ProjectWorkController extends Controller
                 ]);
             }
         }
+    }
+
+    private function captureSupervisorRules(bool $is_office = false): array
+    {
+        return [
+            'capture_supervisor_ids' => ['nullable', 'array', Rule::prohibitedIf($is_office)],
+            'capture_supervisor_ids.*' => ['bail', 'required', 'integer', function (string $attribute, mixed $value, Closure $fail): void {
+                if (! User::projectStaff()->whereKey($value)->exists()) {
+                    $fail('Selecciona usuarios con rol Gerente de Proyecto o Supervisor.');
+                }
+            }],
+        ];
+    }
+
+    private function syncCaptureSupervisors(ProjectWork $work, array $selected_ids): void
+    {
+        $work->captureSupervisors()->sync(array_merge($selected_ids, array_filter([
+            $work->supervisor_user_id,
+            $work->resident_user_id,
+        ])));
     }
 }

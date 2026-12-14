@@ -1,0 +1,242 @@
+{
+  "version": 3,
+  "type": "public",
+  "variant": "crud",
+  "meta": {
+    "id": "HR-046",
+    "title": "Reporte dinámico de altas y bajas",
+    "module": "Recursos Humanos",
+    "module_key": "human_resources",
+    "extends": "",
+    "author": "Jorge Peña",
+    "reviewers": "",
+    "status": "aprobado",
+    "branch": "",
+    "created": "2026-12-01",
+    "implemented": ""
+  },
+  "v": {
+    "goal": "Ver cuánta gente entró y salió en un rango de fechas, agrupada como se necesite: filas por Obra, Proyecto, cuadrilla, cargo o motivo y columnas por semana o mes; cada celda con altas, bajas y neto. Sin montos.",
+    "flow": "1. Fechas desde y hasta; filtros tipo (alta, baja), Proyecto, Obra, cuadrilla, cargo y motivo.\n2. Filas por: Obra, Proyecto, Cuadrilla, Cargo o Motivo. Columnas por: Semana o Mes. Medida: altas, bajas, neto o ambas.\n3. Totales por fila y columna; abajo, el detalle (fecha, tipo, persona, Obra, cuadrilla, cargo, motivo).\n4. Exporta CSV.",
+    "prefix": "",
+    "middleware": "auth + permission:hr_movements_report.view",
+    "search": "",
+    "uploads": false,
+    "disk": "public",
+    "uploads_notes": "",
+    "uploads_on_replace": "delete",
+    "uploads_on_delete": "keep",
+    "uploads_existing": "none",
+    "uploads_move": "",
+    "import_cfg": "",
+    "uri": "/human_resources/reports/staff-movements",
+    "route_name": "human_resources.reports.staff-movements",
+    "interactive": true,
+    "cache": false,
+    "cache_ttl": "",
+    "seo": true,
+    "seo_notes": "",
+    "access": "admin",
+    "location": "page",
+    "roles": "RH jefe, RH ayudante, Dirección y admin (`hr_movements_report.view`)",
+    "host_view": "index",
+    "position": "",
+    "follow_filters": true,
+    "export_excel": false,
+    "export_pdf": false,
+    "target_ref": null,
+    "current": "",
+    "uses_livewire": false,
+    "table": "",
+    "strategy": "nullable",
+    "backfill": "",
+    "impact": {
+      "validation": true,
+      "forms": true,
+      "index": true,
+      "filters": false,
+      "show": true,
+      "import_export": false
+    },
+    "controller": "",
+    "method": "",
+    "verb": "POST",
+    "action_uri": "",
+    "action_route": "",
+    "who": "",
+    "input": "",
+    "response": "redirect",
+    "trigger": "",
+    "notify": true,
+    "notify_data": "",
+    "rule_current": "",
+    "rule_new": "",
+    "historic": "",
+    "enforce": "controller",
+    "parent": "",
+    "nesting": "shallow",
+    "placement": "tab",
+    "child_render": "blade",
+    "child_ops": {
+      "create": true,
+      "edit": true,
+      "delete": true,
+      "show": false
+    }
+  },
+  "models": [
+    {
+      "name": "",
+      "table": "",
+      "auditable": true,
+      "soft_deletes": false,
+      "fields": [
+        {
+          "name": "",
+          "type": "",
+          "nullable": false,
+          "extra": ""
+        }
+      ],
+      "relations": [
+        {
+          "kind": "belongsTo",
+          "model": "",
+          "key": ""
+        }
+      ]
+    }
+  ],
+  "newFields": [
+    {
+      "action": "add",
+      "name": "",
+      "type": "",
+      "nullable": false,
+      "where": "",
+      "extra": ""
+    }
+  ],
+  "views": [
+    {
+      "name": "index",
+      "render": "blade",
+      "behavior": "Listado con búsqueda. Crear vía modal."
+    },
+    {
+      "name": "show",
+      "render": "blade",
+      "behavior": "Detalle del registro."
+    },
+    {
+      "name": "edit",
+      "render": "blade",
+      "behavior": "Formulario de edición."
+    }
+  ],
+  "statuses": [
+    {
+      "value": "",
+      "label": "",
+      "to": ""
+    }
+  ],
+  "sources": [
+    {
+      "model": "Worker",
+      "filter": "Alta = hire_date, o field_start_date si vino de un alta en obra (HR-030); dentro del rango; sin fusionados",
+      "fields": "Nombre, cargo, cuadrilla"
+    },
+    {
+      "model": "WorkerTermination",
+      "filter": "Bajas con fecha en el rango que no se cancelaron",
+      "fields": "Fecha, motivo"
+    },
+    {
+      "model": "WorkerAssignment",
+      "filter": "Asignación en la fecha del movimiento (o la última antes)",
+      "fields": "Proyecto y Obra"
+    }
+  ],
+  "indicators": [
+    {
+      "name": "Altas",
+      "calc": "Número de altas",
+      "group": "Fila elegida",
+      "period": "Semana (viernes a jueves) o mes",
+      "show": "Celda"
+    },
+    {
+      "name": "Bajas",
+      "calc": "Número de bajas",
+      "group": "Fila elegida",
+      "period": "Semana o mes",
+      "show": "Celda"
+    },
+    {
+      "name": "Neto",
+      "calc": "Altas − bajas",
+      "group": "Fila elegida",
+      "period": "Semana o mes",
+      "show": "Celda"
+    }
+  ],
+  "filters": [
+    {
+      "filter": "Desde / hasta",
+      "default": "Últimos 90 días a hoy (prototipo movements.js:31)"
+    },
+    {
+      "filter": "Filas",
+      "default": "Obra"
+    },
+    {
+      "filter": "Columnas",
+      "default": "Mes"
+    },
+    {
+      "filter": "Medida",
+      "default": "Ambas"
+    }
+  ],
+  "files": [
+    ""
+  ],
+  "keep": [
+    ""
+  ],
+  "risks": [
+    ""
+  ],
+  "cases": [
+    "Las altas del 01/09 (arranque) y del 07/09 (refuerzo de Microsoft) y las bajas aparecen en su semana (D6-34).",
+    "Los totales de la tabla cuadran con el detalle (D6-34).",
+    "Motivo de alta: \"Alta en obra\" o \"Contratación\"; de baja: el motivo de la baja."
+  ],
+  "rules": [
+    "Contexto adicional obligatorio: leer docs/rh-v6-plan-de-specs.md (glosario prototipo → ERP y orden de los specs RH v6), docs/roles-permissions-matrix.md y database/data/access_matrix.php, y los specs HR-016, HR-019, HR-030 y HR-032. La referencia funcional es el prototipo RH v6 (js/rules.js); cada regla cita la función que la describe.",
+    "Reglas del prototipo `staffMovements`."
+  ],
+  "validations": [
+    {
+      "field": "",
+      "rule": ""
+    }
+  ],
+  "questions": [
+    {
+      "q": "",
+      "a": ""
+    }
+  ],
+  "exceptions": [
+    ""
+  ],
+  "oosOff": [],
+  "oosCustom": [],
+  "docsOff": [
+    "docs/purchase-order-payment-health-flow.md",
+    "docs/supplier-account-statement.md",
+    "docs/checklist-de-hitos-autorizacion-de-pagos.md"
+  ]
+}

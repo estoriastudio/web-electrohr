@@ -15,8 +15,9 @@
         'pre_registered' => ['Pre-registro', 'bg-warning-subtle text-warning'],
         'active' => ['Activo', 'bg-success-subtle text-success'],
         'terminated' => ['Baja', 'bg-danger-subtle text-danger'],
+        'merged' => ['Fusionado', 'bg-secondary-subtle text-secondary'],
     ][$worker->status] ?? ['Sin definir', 'bg-secondary-subtle text-secondary'];
-    $paymentType = $worker->payment_type === 'piecework' ? 'Destajo' : 'Sueldo semanal';
+    $paymentType = 'Sueldo semanal';
     $workerFile = $worker->file;
     $isFileComplete = $workerFile?->isComplete() ?? false;
     $documents = [
@@ -34,12 +35,11 @@
     ];
     $availableDocuments = collect($documents)->filter(fn ($document, $path) => filled($workerFile?->{$path}))->count();
     $vacationStatuses = [
-        'in_progress' => ['En curso', 'bg-warning-subtle text-warning'],
+        'requested' => ['Por aprobar', 'bg-warning-subtle text-warning'],
         'approved' => ['Aprobada', 'bg-success-subtle text-success'],
-        'taken' => ['Tomada', 'bg-primary-subtle text-primary'],
+        'rejected' => ['Rechazada', 'bg-danger-subtle text-danger'],
         'cancelled' => ['Cancelada', 'bg-secondary-subtle text-secondary'],
     ];
-    $incentiveLabels = ['incentive' => 'Incentivo', 'overtime' => 'Horas extra', 'day_off_exchange' => 'Libranza', 'emergency' => 'Emergencia'];
 @endphp
 
 <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
@@ -55,11 +55,24 @@
             <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
                 <h4 class="mb-0">{{ $worker->first_name }} {{ $worker->last_name }}</h4>
                 <span class="badge {{ $workerStatus[1] }} py-1 px-2 fs-12">{{ $workerStatus[0] }}</span>
+                @if($worker->file_incomplete)
+                    <span class="badge bg-warning-subtle text-warning py-1 px-2 fs-12">Expediente incompleto</span>
+                @endif
+                @if($worker->status !== 'terminated' && $worker->currentAssignment?->pendingReleaseRequest)
+                    <span class="badge bg-warning-subtle text-warning py-1 px-2 fs-12">Salida en RH</span>
+                @endif
             </div>
             <span class="text-muted fs-13">No. de empleado (NSS): {{ $worker->nss }}</span>
         </div>
     </div>
     <div class="d-flex flex-wrap gap-2">
+        @if($can_report_release && ! $worker->currentAssignment->pendingReleaseRequest)
+            <button type="button" class="btn btn-soft-warning" data-bs-toggle="modal" data-bs-target="#createReleaseModal">Ya no está en mi Obra…</button>
+        @endif
+        @if($can_propose_rest)
+            <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#createRestRequestModal">Proponer descanso…</button>
+        @endif
+        <a class="btn btn-outline-primary" href="{{ route('human_resources.workers.file.download-all', $worker) }}"><i class="ri-file-pdf-2-line me-1"></i>Descargar documentación (PDF)</a>
         <a class="btn btn-light" href="{{ route('human_resources.workers.file.show', $worker) }}"><i class="ri-folder-line me-1"></i>Expediente</a>
         @if($canManageWorker)
             <a class="btn btn-primary" href="{{ route('human_resources.workers.edit', $worker) }}"><i class="ri-edit-line me-1"></i>Editar</a>
@@ -67,20 +80,30 @@
     </div>
 </div>
 
+@if($can_report_release && (! $worker->currentAssignment->pendingReleaseRequest || $errors->getBag('releaseRequest')->any()))
+    @include('human_resources.release-requests._create-modal', ['release_worker' => $worker])
+@endif
+@if($can_propose_rest)
+    @include('human_resources.rest-requests._create-modal', ['rest_worker' => $worker, 'rest_work' => $worker->currentAssignment->projectWork, 'rest_last' => $last_rest])
+@endif
+
 <div class="row g-3">
     <div class="col-xl-8">
-        <div class="card h-100">
+        <div @class(['card', 'h-100' => ! $canViewAmounts])>
             <div class="card-header border-bottom"><h4 class="card-title mb-0"><i class="ri-briefcase-4-line me-2 text-primary"></i>Resumen laboral</h4></div>
             <div class="card-body">
                 <div class="row g-4">
                     <div class="col-sm-6 col-lg-3"><span class="text-muted d-block fs-12 mb-1">Puesto</span><span class="text-dark fw-medium">{{ $worker->positionCategory?->name ?: 'Sin asignar' }}</span></div>
                     <div class="col-sm-6 col-lg-3"><span class="text-muted d-block fs-12 mb-1">Obra actual</span><span class="text-dark fw-medium">{{ $worker->currentProjectWork()?->name ?: 'Sin asignar' }}</span></div>
-                    @if($canSeeSalary)
+                    @can('hr_amounts.view')
                         <div class="col-sm-6 col-lg-3"><span class="text-muted d-block fs-12 mb-1">Esquema de pago</span><span class="text-dark fw-medium">{{ $paymentType }}</span></div>
                         <div class="col-sm-6 col-lg-3"><span class="text-muted d-block fs-12 mb-1">Sueldo semanal</span><span class="text-dark fw-medium">${{ number_format((float) $worker->weekly_salary, 2) }}</span></div>
-                    @endif
+                    @endcan
                     <div class="col-sm-6 col-lg-3"><span class="text-muted d-block fs-12 mb-1">Fecha de alta</span><span class="text-dark fw-medium">{{ $worker->hire_date?->format('d/m/Y') ?: 'Pendiente' }}</span></div>
                     <div class="col-sm-6 col-lg-3"><span class="text-muted d-block fs-12 mb-1">Perfil</span><span class="text-dark fw-medium">{{ $worker->is_dc5 ? 'DC5 - Agente capacitado' : 'Sin DC5' }}</span></div>
+                    @if($vacation_days)
+                        <div class="col-sm-6 col-lg-3"><span class="text-muted d-block fs-12 mb-1">Vacaciones tomadas en {{ today()->year }}</span><span class="text-dark fw-medium">{{ $vacation_days['taken'] }} día(s)</span></div>
+                    @endif
                 </div>
                 <hr class="my-4">
                 <h6 class="text-muted text-uppercase fs-12 mb-3">Datos personales y contacto</h6>
@@ -91,29 +114,74 @@
                     <div class="col-md-6"><span class="text-muted d-block fs-12 mb-1">Teléfono de emergencia</span><span>{{ $worker->emergency_contact_phone ?: '—' }}</span></div>
                     <div class="col-md-6"><span class="text-muted d-block fs-12 mb-1">NSS</span><span>{{ $worker->nss ?: '—' }}</span></div>
                 </div>
+                @if($worker->field_registered_at)
+                    <hr class="my-4">
+                    <h6 class="text-muted text-uppercase fs-12 mb-3">Alta en Obra</h6>
+                    <div class="row g-3">
+                        <div class="col-md-6"><span class="text-muted d-block fs-12 mb-1">Obra de registro</span><span>{{ $worker->fieldProjectWork?->name ?: '—' }}</span></div>
+                        <div class="col-md-6"><span class="text-muted d-block fs-12 mb-1">Registró</span><span>{{ $worker->fieldRegisteredBy?->name ?: '—' }}</span></div>
+                        <div class="col-md-6"><span class="text-muted d-block fs-12 mb-1">Fecha de registro</span><span>{{ $worker->field_registered_at->format('d/m/Y H:i') }}</span></div>
+                        <div class="col-md-6"><span class="text-muted d-block fs-12 mb-1">Primer día trabajado</span><span>{{ $worker->field_start_date?->format('d/m/Y') ?: '—' }}</span></div>
+                        @can('hr_amounts.view')
+                            <div class="col-md-6"><span class="text-muted d-block fs-12 mb-1">Sueldo acordado</span><span>${{ number_format((float) $worker->agreed_weekly_salary, 2) }}</span></div>
+                        @endcan
+                    </div>
+                @endif
             </div>
         </div>
+        @if($canViewAmounts)
+            @include('human_resources.payout-methods._profile')
+            @if($receipt_periods->isNotEmpty())
+                <div class="card">
+                    <div class="card-header"><h5 class="card-title mb-0">Recibos de nómina</h5></div>
+                    <div class="list-group list-group-flush">
+                        @foreach($receipt_periods as $period)
+                            <a class="list-group-item list-group-item-action" href="{{ route('human_resources.workers.payroll-receipts.show', [$worker, $period]) }}">
+                                <i class="ri-file-pdf-line me-1"></i> {{ $period->start_date->format('d/m/Y') }}–{{ $period->end_date->format('d/m/Y') }}
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+        @endif
+        @if($can_view_loans)
+            @include('human_resources.worker-loans._profile')
+            @include('human_resources.standing-deductions._profile')
+        @endif
     </div>
     <div class="col-xl-4">
-        @if($canManageWorker)
+        @if($canManageWorker || $canManageTerminations)
         <div class="card">
             <div class="card-header border-bottom"><h4 class="card-title mb-0"><i class="ri-flashlight-line me-2 text-primary"></i>Acciones laborales</h4></div>
             <div class="card-body d-grid gap-2">
-                @if ($worker->status === 'terminated')
+                @if ($worker->status === 'terminated' && $canManageTerminations)
                     <form method="POST" action="{{ route('human_resources.workers.reactivate', $worker) }}">
                         @csrf
-                        <button class="btn btn-success w-100" type="submit"><i class="ri-user-follow-line me-1"></i>Reactivar trabajador</button>
+                        <label class="form-label mb-1" for="rehire-reason">Motivo de recontratación</label>
+                        <input class="form-control mb-2" id="rehire-reason" name="reason" maxlength="1000" required>
+                        <button class="btn btn-success w-100" type="submit"><i class="ri-user-follow-line me-1"></i>Recontratar</button>
                     </form>
+                    @if($canCancelTermination)
+                        <form method="POST" action="{{ route('human_resources.workers.cancel-termination', $worker) }}">
+                            @csrf
+                            <label class="form-label mb-1" for="cancel-termination-reason">Motivo de cancelación</label>
+                            <input class="form-control mb-2" id="cancel-termination-reason" name="reason" maxlength="1000" required>
+                            <button class="btn btn-outline-warning w-100" type="submit"><i class="ri-arrow-go-back-line me-1"></i>Cancelar baja (registrada por error)</button>
+                        </form>
+                    @endif
                 @endif
+                @if($canManageWorker)
                 @if ($worker->status !== 'active' && $worker->status !== 'terminated')
-                    @if($isFileComplete)
+                    @if($worker->field_registered_at)
+                        <a class="btn btn-outline-primary" href="{{ route('human_resources.worker-assignments.index', ['tab' => 'altas']) }}"><i class="ri-user-settings-line me-1"></i>Completar alta en obra</a>
+                    @elseif($isFileComplete)
                         <form method="POST" action="{{ route('human_resources.workers.activate', $worker) }}">@csrf<button class="btn btn-success w-100" type="submit"><i class="ri-user-follow-line me-1"></i>Dar de alta</button></form>
                     @else
-                        @role('admin')
+                        @can('hr_workers.update')
                             <form method="POST" action="{{ route('human_resources.workers.activate', $worker) }}">@csrf<button class="btn btn-outline-warning w-100" type="submit"><i class="ri-user-follow-line me-1"></i>Dar de alta sin expediente completo</button></form>
                         @else
                         <a class="btn btn-outline-primary" href="{{ route('human_resources.workers.file.show', $worker) }}"><i class="ri-folder-upload-line me-1"></i>Completar expediente para dar de alta</a>
-                        @endrole
+                        @endcan
                     @endif
                 @endif
                 @if ($worker->status !== 'pre_registered' && $worker->status !== 'terminated')
@@ -122,13 +190,24 @@
                 @if ($worker->status !== 'terminated')
                     <button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#terminateWorkerModal"><i class="ri-user-unfollow-line me-1"></i>Registrar baja</button>
                 @endif
+                @can('hr_assignments.update')
+                    @if($worker->status !== 'terminated' && $worker->currentAssignment?->projectWork?->is_office)
+                        <form method="POST" action="{{ route('human_resources.worker-assignments.office.remove', $worker) }}">@csrf<button class="btn btn-outline-secondary w-100" type="submit"><i class="ri-building-line me-1"></i>Quitar de Oficina</button></form>
+                    @elseif($worker->status !== 'terminated')
+                        <form method="POST" action="{{ route('human_resources.worker-assignments.office.add', $worker) }}" onsubmit="return confirm('¿Agregar a este trabajador a Oficina?')">@csrf<button class="btn btn-outline-primary w-100" type="submit"><i class="ri-building-line me-1"></i>Agregar a Oficina</button></form>
+                    @endif
+                @endcan
+                @endif
             </div>
         </div>
         @endif
         <div class="card mt-3">
             <div class="card-header border-bottom d-flex justify-content-between align-items-center">
                 <div><h4 class="card-title mb-0"><i class="ri-folder-line me-2 text-primary"></i>Expediente</h4><span class="text-muted fs-12">{{ $availableDocuments }} de {{ count($documents) }} documentos disponibles</span></div>
-                <a class="btn btn-light btn-sm" href="{{ route('human_resources.workers.file.show', $worker) }}" title="Gestionar expediente"><i class="ri-arrow-right-line align-middle fs-18"></i></a>
+                <div class="d-flex gap-1">
+                    <a class="btn btn-outline-primary btn-sm" href="{{ route('human_resources.workers.file.download-all', $worker) }}" title="Descargar documentación en PDF"><i class="ri-file-pdf-2-line"></i></a>
+                    <a class="btn btn-light btn-sm" href="{{ route('human_resources.workers.file.show', $worker) }}" title="Gestionar expediente"><i class="ri-arrow-right-line align-middle fs-18"></i></a>
+                </div>
             </div>
             <div class="list-group list-group-flush">
                 @foreach($documents as $path => $document)
@@ -152,7 +231,24 @@
             </div>
             <div class="list-group list-group-flush">
                 @forelse($worker->dc3s as $dc3)
-                    <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" href="{{ route('human_resources.workers.file.dc3.download', [$worker, $dc3]) }}"><span class="fw-medium">{{ $dc3->label }}</span><i class="ri-download-2-line text-muted"></i></a>
+                    @php($dc3Expired = $dc3->valid_until?->isBefore(today()) ?? false)
+                    <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-2" href="{{ route('human_resources.workers.file.dc3.download', [$worker, $dc3]) }}">
+                        <span class="flex-grow-1">
+                            <span class="fw-medium">{{ $dc3->course ?: $dc3->label }}</span>
+                            <span class="d-block text-muted fs-12">
+                                @if($dc3->area){{ $dc3->area }} · @endif
+                                @if($dc3->hours){{ $dc3->hours }} h · @endif
+                                @if($dc3->provider){{ $dc3->provider }} · @endif
+                                @if($dc3->issued_at)Emitida {{ $dc3->issued_at->format('d/m/Y') }} · @endif
+                                @if($dc3->valid_until)
+                                    <span class="{{ $dc3Expired ? 'text-danger' : 'text-success' }}">{{ $dc3Expired ? 'Vencida el' : 'Vigente hasta' }} {{ $dc3->valid_until->format('d/m/Y') }}</span>
+                                @else
+                                    Vigencia sin fecha registrada
+                                @endif
+                            </span>
+                        </span>
+                        <i class="ri-download-2-line text-muted"></i>
+                    </a>
                 @empty
                     <div class="list-group-item text-muted fs-13">Sin certificaciones DC3 registradas.</div>
                 @endforelse
@@ -161,54 +257,57 @@
     </div>
 </div>
 
-@can('hr_payroll.view')
-<div class="card mt-3">
-    <div class="card-header border-bottom d-flex justify-content-between align-items-center">
-        <div><h4 class="card-title mb-0"><i class="ri-file-text-line me-2 text-primary"></i>Recibos de nómina</h4><span class="text-muted fs-12">Pagos semanales realizados.</span></div>
-        <span class="badge bg-success-subtle text-success py-1 px-2 fs-12">{{ $worker->payrollLines->count() }}</span>
-    </div>
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table align-middle text-nowrap table-hover table-centered mb-0">
-                <thead class="bg-light-subtle"><tr><th>Semana</th><th>Periodo</th><th>Obra</th><th class="text-end">Pago realizado</th><th class="text-end">Recibo</th></tr></thead>
-                <tbody>
-                    @forelse($worker->payrollLines as $payrollLine)
-                        <tr>
-                            <td class="fw-medium">{{ $payrollLine->payrollPeriod->week_number }}/{{ $payrollLine->payrollPeriod->year }}</td>
-                            <td>{{ $payrollLine->payrollPeriod->start_date->format('d/m/Y') }} - {{ $payrollLine->payrollPeriod->end_date->format('d/m/Y') }}</td>
-                            <td>{{ $payrollLine->projectWork?->name ?: 'Sin obra asignada' }}</td>
-                            <td class="text-end fw-semibold">${{ number_format((float) $payrollLine->total_amount, 2) }}</td>
-                            <td class="text-end"><a href="{{ route('human_resources.workers.payroll-receipt.download', [$worker, $payrollLine]) }}" class="btn btn-light btn-sm" title="Descargar recibo PDF"><i class="ri-download-2-line"></i></a></td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="5" class="text-center text-muted py-4"><i class="ri-inbox-line fs-24 d-block mb-1"></i>No hay pagos de nómina realizados.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
-@endcan
-
-@if($canManageWorker)
 <div class="card mt-3">
     <div class="card-header border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div><h4 class="card-title mb-0"><i class="ri-team-line me-2 text-primary"></i>Historial de cuadrillas</h4><span class="text-muted fs-12">Asignaciones anteriores y actual del trabajador.</span></div>
         <span class="badge bg-light-subtle text-dark border py-1 px-2 fs-12">{{ $worker->groups->count() }}</span>
     </div>
-    <div class="card-body p-0"><div class="table-responsive"><table class="table align-middle text-nowrap table-hover table-centered mb-0"><thead class="bg-light-subtle"><tr><th>Cuadrilla</th><th>Obra</th><th>Ingreso</th><th>Salida</th></tr></thead><tbody>@forelse($worker->groups as $group)<tr><td class="fw-medium">{{ $group->name }}</td><td>{{ $group->projectWork?->name ?: '—' }}</td><td>{{ $group->pivot->joined_at?->format('d/m/Y') }}</td><td>@if($group->pivot->left_at){{ $group->pivot->left_at->format('d/m/Y') }}@else<span class="badge bg-success-subtle text-success py-1 px-2 fs-12">Actual</span>@endif</td></tr>@empty<tr><td colspan="4" class="text-center text-muted py-4"><i class="ri-inbox-line fs-24 d-block mb-1"></i>Sin historial de cuadrillas.</td></tr>@endforelse</tbody></table></div></div>
+    <div class="card-body p-0"><div class="table-responsive"><table class="table align-middle text-nowrap table-hover table-centered mb-0"><thead class="bg-light-subtle"><tr><th>Cuadrilla</th><th>Ingreso</th><th>Salida</th></tr></thead><tbody>@forelse($worker->groups as $group)<tr><td class="fw-medium">{{ $group->name }}</td><td>{{ $group->pivot->joined_at?->format('d/m/Y') }}</td><td>@if($group->pivot->left_at){{ $group->pivot->left_at->format('d/m/Y') }}@else<span class="badge bg-success-subtle text-success py-1 px-2 fs-12">Actual</span>@endif</td></tr>@empty<tr><td colspan="3" class="text-center text-muted py-4"><i class="ri-inbox-line fs-24 d-block mb-1"></i>Sin historial de cuadrillas.</td></tr>@endforelse</tbody></table></div></div>
 </div>
-@endif
 
-@can('hr_incentives.view')
 <div class="card mt-3">
-    <div class="card-header border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <div><h4 class="card-title mb-0"><i class="ri-medal-line me-2 text-primary"></i>Incentivos</h4><span class="text-muted fs-12">Se incluyen automáticamente en la nómina de la semana correspondiente.</span></div>
-        @if($worker->status !== 'terminated' && auth()->user()->can('hr_incentives.create'))<button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#createWorkerIncentiveModal"><i class="ri-add-line me-1"></i>Registrar incentivo</button>@endif
+    <div class="card-header border-bottom"><h4 class="card-title mb-0"><i class="ri-map-pin-line me-2 text-primary"></i>Historial de Obras</h4></div>
+    <div class="table-responsive">
+        <table class="table align-middle text-nowrap table-hover table-centered mb-0">
+            <thead class="bg-light-subtle"><tr><th>Obra</th><th>Cuadrilla</th><th>Periodo</th><th>Estado</th></tr></thead>
+            <tbody>
+                @forelse($worker->assignments->sortByDesc('start_date') as $assignment)
+                    <tr>
+                        <td>{{ $assignment->projectWork?->name ?: 'Obra no disponible' }}</td>
+                        <td>{{ $assignment->workerGroup?->name ?: 'Sin cuadrilla' }}</td>
+                        <td>{{ $assignment->start_date?->format('d/m/Y') ?: '—' }} - {{ $assignment->end_date?->format('d/m/Y') ?: 'Actual' }}</td>
+                        <td>
+                            @if($assignment->status === 'active')
+                                <span class="badge bg-success-subtle text-success">Vigente</span>
+                            @elseif($assignment->status === 'void')
+                                <span class="badge bg-secondary-subtle text-secondary">Anulada</span>
+                            @else
+                                <span class="badge bg-light-subtle text-dark">{{ $assignment->end_date ? 'Finalizada' : 'Histórica' }}</span>
+                            @endif
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="4" class="text-center text-muted py-4">Sin historial de asignaciones.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
     </div>
-    <div class="card-body p-0"><div class="table-responsive"><table class="table align-middle text-nowrap table-hover table-centered mb-0"><thead class="bg-light-subtle"><tr><th>Fecha</th><th>Concepto</th><th>Tipo</th><th>Estatus</th><th>Notas</th><th class="text-end">Acciones</th></tr></thead><tbody>@forelse($worker->incentives as $incentive)<tr><td>{{ $incentive->incentive_date->format('d/m/Y') }}</td><td>{{ $incentiveLabels[$incentive->category] ?? $incentive->category }}</td><td>@if($incentive->category === 'overtime' && $incentive->overtime_hours !== null)<span class="badge bg-info-subtle text-info py-1 px-2 fs-12">{{ $incentive->overtime_hours }} h x ${{ number_format((float) $incentive->overtime_hourly_rate, 2) }}</span>@else<span class="badge bg-info-subtle text-info py-1 px-2 fs-12">{{ $incentive->rate_type }}</span>@endif</td><td><span class="badge {{ $incentive->status === 'active' ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary' }} py-1 px-2 fs-12">{{ $incentive->status === 'active' ? 'Activo' : 'Cancelado' }}</span></td><td class="text-muted text-wrap">{{ $incentive->notes ?: '—' }}</td><td class="text-end">@if($worker->status !== 'terminated' && auth()->user()->can('hr_incentives.update'))<form method="POST" action="{{ route('human_resources.incentives.destroy', $incentive) }}" class="d-inline" onsubmit="return confirm('¿Eliminar este incentivo?')">@csrf @method('DELETE')<input type="hidden" name="return_to_worker" value="1"><button class="btn btn-soft-danger btn-sm" title="Eliminar"><i class="ri-delete-bin-line align-middle fs-18"></i></button></form>@endif</td></tr>@empty<tr><td colspan="6" class="text-center text-muted py-4"><i class="ri-inbox-line fs-24 d-block mb-1"></i>No hay incentivos registrados.</td></tr>@endforelse</tbody></table></div></div>
 </div>
-@endcan
+
+@if($last_rest)
+    <div class="card mt-3">
+        <div class="card-header border-bottom"><h4 class="card-title mb-0"><i class="ri-calendar-event-line me-2 text-primary"></i>Descansos</h4></div>
+        <div class="card-body">
+            @if($last_rest['date'])
+                <div class="fw-medium">Último descanso: {{ $last_rest['date']->format('d/m/Y') }}</div>
+                <div class="text-muted fs-13">{{ $last_rest['work'] ?: 'Obra sin registro' }} · hace {{ $last_rest['days_ago'] }} día(s) · {{ $last_rest['days_worked'] }} día(s) trabajados desde entonces.</div>
+            @else
+                <div class="text-muted fs-13">Sin descanso registrado · {{ $last_rest['days_worked'] }} día(s) trabajados registrados.</div>
+            @endif
+            @if($last_rest['next'])<div class="text-info fs-13 mt-2">Próximo descanso aprobado: {{ $last_rest['next']->format('d/m/Y') }}</div>@endif
+        </div>
+    </div>
+@endif
 
 <div class="card mt-3">
     <div class="card-header border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -221,7 +320,7 @@
                 <thead class="bg-light-subtle"><tr><th>Periodo</th><th>Días</th><th>Solicitud</th><th>Estatus</th>@if($canManageWorker)<th class="text-end">Acciones</th>@endif</tr></thead>
                 <tbody>
                     @forelse($worker->vacations as $vacation)
-                        @php($vacationStatus = $vacationStatuses[$vacation->status])
+                        @php($vacationStatus = [$vacation->statusLabel(), $vacationStatuses[$vacation->status][1]])
                         <tr>
                             <td>{{ $vacation->start_date->format('d/m/Y') }} - {{ $vacation->end_date->format('d/m/Y') }}</td>
                             <td>{{ $vacation->total_days }}</td>
@@ -229,19 +328,15 @@
                             <td><span class="badge {{ $vacationStatus[1] }} py-1 px-2 fs-12">{{ $vacationStatus[0] }}</span></td>
                             @if($canManageWorker)<td class="text-end">
                                 <div class="d-inline-flex gap-2">
-                                    @if($vacation->status === 'in_progress')
+                                    @if($vacation->status === 'requested')
                                         <form method="POST" action="{{ route('human_resources.worker-vacations.approve', $vacation) }}">
                                             @csrf
                                             <input type="hidden" name="return_to_worker" value="1">
                                             <button class="btn btn-soft-success btn-sm" title="Aprobar"><i class="ri-check-line align-middle fs-18"></i></button>
                                         </form>
                                     @endif
-                                    @if(in_array($vacation->status, ['in_progress', 'approved'], true))
-                                        <form method="POST" action="{{ route('human_resources.worker-vacations.cancel', $vacation) }}">
-                                            @csrf
-                                            <input type="hidden" name="return_to_worker" value="1">
-                                            <button class="btn btn-soft-danger btn-sm" title="Cancelar"><i class="ri-close-line align-middle fs-18"></i></button>
-                                        </form>
+                                    @if($vacation->status === 'approved' && $vacation->start_date->gt(today()))
+                                        <button type="button" class="btn btn-soft-danger btn-sm" data-bs-toggle="modal" data-bs-target="#cancelWorkerVacationModal-{{ $vacation->id }}" title="Cancelar"><i class="ri-close-line align-middle fs-18"></i></button>
                                     @endif
                                     <a class="btn btn-soft-info btn-sm" href="{{ route('human_resources.worker-vacations.show', $vacation) }}" title="Ver detalle"><i class="ri-eye-line align-middle fs-18"></i></a>
                                 </div>
@@ -256,108 +351,30 @@
     </div>
 </div>
 
-@if($worker->status !== 'terminated')
-    @can('hr_vacations.create')
-    <div class="modal fade" id="createWorkerVacationModal" tabindex="-1" aria-labelledby="createWorkerVacationModalLabel" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><form method="POST" action="{{ route('human_resources.worker-vacations.store') }}">@csrf<input type="hidden" name="worker_id" value="{{ $worker->id }}"><input type="hidden" name="return_to_worker" value="1"><div class="modal-header"><h5 class="modal-title" id="createWorkerVacationModalLabel">Nueva solicitud de vacaciones</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="row g-3"><div class="col-md-6"><label class="form-label" for="workerVacationRequestDate">Fecha de solicitud</label><input id="workerVacationRequestDate" name="request_date" type="date" class="form-control" value="{{ old('request_date', now()->format('Y-m-d')) }}" required></div><div class="col-md-6"><label class="form-label" for="workerVacationStartDate">Inicio</label><input id="workerVacationStartDate" name="start_date" type="date" class="form-control" value="{{ old('start_date') }}" required></div><div class="col-md-6"><label class="form-label" for="workerVacationEndDate">Fin</label><input id="workerVacationEndDate" name="end_date" type="date" class="form-control" value="{{ old('end_date') }}" required></div><div class="col-12"><label class="form-label" for="workerVacationNotes">Notas</label><textarea id="workerVacationNotes" name="notes" class="form-control" rows="3">{{ old('notes') }}</textarea></div></div></div><div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-primary">Guardar solicitud</button></div></form></div></div></div>
-    @endcan
-
-    @can('hr_incentives.create')
-    <div class="modal fade" id="createWorkerIncentiveModal" tabindex="-1" aria-labelledby="createWorkerIncentiveModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <form method="POST" action="{{ route('human_resources.incentives.store') }}" data-incentive-form>
+@foreach($worker->vacations as $vacation)
+    @if($vacation->status === 'approved' && $vacation->start_date->gt(today()) && auth()->user()->can('hr_vacations.update'))
+        <div class="modal fade" id="cancelWorkerVacationModal-{{ $vacation->id }}" tabindex="-1" aria-labelledby="cancelWorkerVacationModalLabel-{{ $vacation->id }}" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <form class="modal-content" method="POST" action="{{ route('human_resources.worker-vacations.cancel', $vacation) }}">
                     @csrf
-                    <input type="hidden" name="worker_id" value="{{ $worker->id }}">
                     <input type="hidden" name="return_to_worker" value="1">
-                    <div class="modal-header">
-                        <h5 class="modal-title" id="createWorkerIncentiveModalLabel">Registrar incentivo</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
+                    <input type="hidden" name="vacation_id" value="{{ $vacation->id }}">
+                    <div class="modal-header"><h2 class="modal-title fs-5" id="cancelWorkerVacationModalLabel-{{ $vacation->id }}">Cancelar vacaciones</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
                     <div class="modal-body">
-                        <div class="row g-3">
-                            <div class="col-12">
-                                <label class="form-label" for="workerIncentiveCategory">Concepto <span class="text-danger">*</span></label>
-                                <select id="workerIncentiveCategory" class="form-select @error('category') is-invalid @enderror" name="category" required>
-                                    <option value="">Selecciona un concepto</option>
-                                    <option value="incentive" @selected(old('category') === 'incentive')>Incentivo</option>
-                                    <option value="overtime" @selected(old('category') === 'overtime')>Horas extra</option>
-                                    <option value="day_off_exchange" @selected(old('category') === 'day_off_exchange')>Libranza</option>
-                                </select>
-                                @error('category')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                            </div>
-                            <div class="col-md-5 d-none" data-incentive-rate-field>
-                                <label class="form-label" for="workerIncentiveRateType">Tipo <span class="text-danger">*</span></label>
-                                <select id="workerIncentiveRateType" class="form-select @error('rate_type') is-invalid @enderror" name="rate_type" required>
-                                    @foreach(['A', 'B', 'C', 'D'] as $rateType)
-                                        <option value="{{ $rateType }}" @selected(old('rate_type') === $rateType)>{{ $rateType }}</option>
-                                    @endforeach
-                                </select>
-                                @error('rate_type')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                            </div>
-                            <div class="col-md-6 d-none" data-overtime-field>
-                                <label class="form-label" for="workerIncentiveOvertimeHours">Cantidad de horas extra <span class="text-danger">*</span></label>
-                                <input id="workerIncentiveOvertimeHours" class="form-control @error('overtime_hours') is-invalid @enderror" name="overtime_hours" type="number" min="0.01" max="99.99" step="0.01" value="{{ old('overtime_hours') }}">
-                                @error('overtime_hours')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                            </div>
-                            <div class="col-md-6 d-none" data-overtime-field>
-                                <label class="form-label" for="workerIncentiveOvertimeHourlyRate">Valor de la hora extra <span class="text-danger">*</span></label>
-                                <input id="workerIncentiveOvertimeHourlyRate" class="form-control @error('overtime_hourly_rate') is-invalid @enderror" name="overtime_hourly_rate" type="number" min="0.01" max="99999.99" step="0.01" value="{{ old('overtime_hourly_rate') }}">
-                                @error('overtime_hourly_rate')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                            </div>
-                            <div class="col-md-7 d-none" data-incentive-details-field>
-                                <label class="form-label" for="workerIncentiveDate">Fecha <span class="text-danger">*</span></label>
-                                <input id="workerIncentiveDate" class="form-control @error('incentive_date') is-invalid @enderror" name="incentive_date" type="date" value="{{ old('incentive_date', now()->format('Y-m-d')) }}" required>
-                                @error('incentive_date')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                            </div>
-                            <div class="col-12 d-none" data-incentive-details-field>
-                                <label class="form-label" for="workerIncentiveNotes">Notas</label>
-                                <textarea id="workerIncentiveNotes" class="form-control" name="notes" rows="3">{{ old('notes') }}</textarea>
-                            </div>
-                        </div>
+                        <p>{{ $vacation->start_date->format('d/m/Y') }} al {{ $vacation->end_date->format('d/m/Y') }}</p>
+                        <label class="form-label" for="cancelWorkerVacationResolution-{{ $vacation->id }}">Motivo</label>
+                        <textarea id="cancelWorkerVacationResolution-{{ $vacation->id }}" name="resolution" class="form-control" maxlength="500" required></textarea>
                     </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="submit" class="btn btn-primary">Guardar incentivo</button>
-                    </div>
+                    <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Volver</button><button type="submit" class="btn btn-danger">Cancelar vacaciones</button></div>
                 </form>
             </div>
         </div>
-    </div>
+    @endif
+@endforeach
 
-    @push('scripts')
-    <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const form = document.querySelector('#createWorkerIncentiveModal [data-incentive-form]');
-        const category = form.querySelector('[name="category"]');
-        const rateField = form.querySelector('[data-incentive-rate-field]');
-        const rateType = form.querySelector('[name="rate_type"]');
-        const overtimeFields = form.querySelectorAll('[data-overtime-field]');
-        const detailFields = form.querySelectorAll('[data-incentive-details-field]');
-
-        const updateFields = function () {
-            const hasCategory = category.value !== '';
-            const isOvertime = category.value === 'overtime';
-            const allowedTypes = category.value === 'day_off_exchange' ? ['A', 'B', 'C'] : ['A', 'B', 'C', 'D'];
-
-            rateField.classList.toggle('d-none', !hasCategory || isOvertime);
-            rateType.disabled = !hasCategory || isOvertime;
-            overtimeFields.forEach(function (field) { field.classList.toggle('d-none', !isOvertime); });
-            detailFields.forEach(function (field) { field.classList.toggle('d-none', !hasCategory); });
-
-            Array.from(rateType.options).forEach(function (option) {
-                option.hidden = !allowedTypes.includes(option.value);
-            });
-
-            if (!allowedTypes.includes(rateType.value)) {
-                rateType.value = allowedTypes[0];
-            }
-        };
-
-        category.addEventListener('change', updateFields);
-        updateFields();
-    });
-    </script>
-    @endpush
+@if($worker->status !== 'terminated')
+    @can('hr_vacations.create')
+    <div class="modal fade" id="createWorkerVacationModal" tabindex="-1" aria-labelledby="createWorkerVacationModalLabel" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><form method="POST" action="{{ route('human_resources.worker-vacations.store') }}">@csrf<input type="hidden" name="worker_id" value="{{ $worker->id }}"><input type="hidden" name="return_to_worker" value="1"><div class="modal-header"><h5 class="modal-title" id="createWorkerVacationModalLabel">Nueva solicitud de vacaciones</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><p class="small text-muted">En {{ today()->year }}: {{ $vacation_days['taken'] }} tomados · {{ $vacation_days['scheduled'] }} programados · {{ $vacation_days['pending'] }} pendientes.</p><div class="row g-3"><div class="col-md-6"><label class="form-label" for="workerVacationStartDate">Inicio</label><input id="workerVacationStartDate" name="start_date" type="date" min="{{ today()->toDateString() }}" class="form-control @error('start_date') is-invalid @enderror" value="{{ old('start_date') }}" required>@error('start_date')<div class="invalid-feedback">{{ $message }}</div>@enderror</div><div class="col-md-6"><label class="form-label" for="workerVacationEndDate">Fin</label><input id="workerVacationEndDate" name="end_date" type="date" min="{{ today()->toDateString() }}" class="form-control @error('end_date') is-invalid @enderror" value="{{ old('end_date') }}" required>@error('end_date')<div class="invalid-feedback">{{ $message }}</div>@enderror</div><div class="col-12"><label class="form-label" for="workerVacationNotes">Notas</label><textarea id="workerVacationNotes" name="notes" class="form-control @error('notes') is-invalid @enderror" maxlength="1000" rows="3">{{ old('notes') }}</textarea>@error('notes')<div class="invalid-feedback">{{ $message }}</div>@enderror</div></div></div><div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-primary">Enviar solicitud</button></div></form></div></div></div>
     @endcan
 
     @can('hr_terminations.create')
@@ -365,7 +382,7 @@
     @endcan
 @endif
 
-@if ($worker->status !== 'terminated' && ($errors->has('request_date') || $errors->has('start_date') || $errors->has('end_date')))
+@if ($worker->status !== 'terminated' && old('return_to_worker') && ! old('vacation_id'))
     @push('scripts')
     <script>
     document.addEventListener('DOMContentLoaded', function () {
@@ -374,14 +391,12 @@
     </script>
     @endpush
 @endif
-
-@if ($worker->status !== 'terminated' && ($errors->has('category') || $errors->has('rate_type') || $errors->has('overtime_hours') || $errors->has('overtime_hourly_rate') || $errors->has('incentive_date')))
+@if(old('vacation_id') && old('return_to_worker'))
     @push('scripts')
     <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        new bootstrap.Modal(document.getElementById('createWorkerIncentiveModal')).show();
-    });
+        document.addEventListener('DOMContentLoaded', () => bootstrap.Modal.getOrCreateInstance(document.getElementById('cancelWorkerVacationModal-{{ old('vacation_id') }}')).show());
     </script>
     @endpush
 @endif
+
 @endsection

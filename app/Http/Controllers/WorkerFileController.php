@@ -5,11 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\Worker;
 use App\Models\WorkerFile;
 use App\Services\NotificationService;
+use App\Services\WorkerDocumentPdfService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 class WorkerFileController extends Controller
 {
@@ -107,6 +110,41 @@ class WorkerFileController extends Controller
         abort_unless($path && Storage::disk('s3')->exists($path), 404);
 
         return Storage::disk('s3')->download($path);
+    }
+
+    public function downloadAll(Worker $worker, WorkerDocumentPdfService $pdfs): Response
+    {
+        $this->authorizeAccess($worker, 'hr_workers');
+
+        $labels = [
+            'ine_path' => 'INE',
+            'birth_certificate_path' => 'Acta de nacimiento',
+            'address_proof_path' => 'Comprobante de domicilio',
+            'nss_path' => 'Comprobante NSS',
+            'license_path' => 'Licencia',
+            'tax_status_path' => 'Constancia fiscal',
+            'medical_certificate_path' => 'Certificado médico',
+            'cv_path' => 'Currículum',
+            'emergency_contact_ine_path' => 'INE contacto de emergencia',
+            'professional_title_path' => 'Título profesional',
+            'professional_license_path' => 'Cédula profesional',
+        ];
+        $workerFile = $worker->file;
+        $documents = collect($labels)
+            ->map(fn (string $label, string $column): ?array => filled($workerFile?->{$column})
+                ? ['label' => $label, 'path' => $workerFile->{$column}]
+                : null)
+            ->filter()
+            ->values();
+        $contents = $pdfs->build(
+            $documents,
+            "No hay documentos entregados en el expediente de {$worker->first_name} {$worker->last_name}.",
+        );
+
+        return response($contents, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.Str::slug("expediente-{$worker->first_name}-{$worker->last_name}").'.pdf"',
+        ]);
     }
 
     private function validatedData(Request $request): array

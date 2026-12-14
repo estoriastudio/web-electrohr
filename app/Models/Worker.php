@@ -38,6 +38,13 @@ class Worker extends Model
         'emergency_contact_phone',
         'nss',
         'notes',
+        'field_registered_by_user_id',
+        'field_registered_at',
+        'field_project_work_id',
+        'field_start_date',
+        'agreed_weekly_salary',
+        'file_incomplete',
+        'merged_into_worker_id',
     ];
 
     protected $casts = [
@@ -47,7 +54,16 @@ class Worker extends Model
         'is_dc5' => 'boolean',
         'ine_expiration_date' => 'date',
         'medical_certificate_expiration_date' => 'date',
+        'field_registered_at' => 'datetime',
+        'field_start_date' => 'date',
+        'agreed_weekly_salary' => 'decimal:2',
+        'file_incomplete' => 'boolean',
     ];
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope('exclude_merged', fn (Builder $query) => $query->where('status', '!=', 'merged'));
+    }
 
     public function projectWork(): BelongsTo
     {
@@ -84,9 +100,48 @@ class Worker extends Model
         return $this->hasMany(WorkerAttendance::class);
     }
 
-    public function payrollLines(): HasMany
+    public function restRequests(): HasMany
     {
-        return $this->hasMany(PayrollLine::class);
+        return $this->hasMany(RestRequest::class);
+    }
+
+    public function attendanceCorrections(): HasMany
+    {
+        return $this->hasMany(AttendanceCorrection::class);
+    }
+
+    public function fieldRegisteredBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'field_registered_by_user_id');
+    }
+
+    public function fieldProjectWork(): BelongsTo
+    {
+        return $this->belongsTo(ProjectWork::class, 'field_project_work_id');
+    }
+
+    public function mergedIntoWorker(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'merged_into_worker_id')->withoutGlobalScope('exclude_merged');
+    }
+
+    public function assignments(): HasMany
+    {
+        return $this->hasMany(WorkerAssignment::class);
+    }
+
+    public function staffRequestLines(): HasMany
+    {
+        return $this->hasMany(StaffRequestLine::class);
+    }
+
+    public function currentAssignment(): HasOne
+    {
+        return $this->hasOne(WorkerAssignment::class)
+            ->where('status', 'active')
+            ->whereNull('end_date')
+            ->orderByDesc('start_date')
+            ->orderByDesc('id');
     }
 
     public function incentives(): HasMany
@@ -94,14 +149,39 @@ class Worker extends Model
         return $this->hasMany(Incentive::class);
     }
 
-    public function pieceworkWeeklyEntries(): HasMany
+    public function payoutMethods(): HasMany
     {
-        return $this->hasMany(PieceworkWeeklyEntry::class);
+        return $this->hasMany(WorkerPayoutMethod::class)->orderByDesc('id');
     }
 
-    public function foremanPieceworkWeeklyEntries(): HasMany
+    public function loans(): HasMany
     {
-        return $this->hasMany(PieceworkWeeklyEntry::class, 'foreman_worker_id');
+        return $this->hasMany(WorkerLoan::class);
+    }
+
+    public function standingDeductions(): HasMany
+    {
+        return $this->hasMany(StandingDeduction::class);
+    }
+
+    public function salaries(): HasMany
+    {
+        return $this->hasMany(WorkerSalary::class);
+    }
+
+    public function savingsMovements(): HasMany
+    {
+        return $this->hasMany(SavingsMovement::class);
+    }
+
+    public function fullName(): string
+    {
+        return trim($this->first_name . ' ' . $this->last_name);
+    }
+
+    public function latestPayoutMethod(): HasOne
+    {
+        return $this->hasOne(WorkerPayoutMethod::class)->latestOfMany();
     }
 
     public function groups(): BelongsToMany
@@ -119,15 +199,14 @@ class Worker extends Model
 
     public function currentProjectWork(): ?ProjectWork
     {
-        return $this->currentGroup()?->projectWork;
+        return $this->currentAssignment?->projectWork;
     }
 
     public function applyAccessScope(Builder $query, string $scope, User $user): void
     {
         match ($scope) {
-            'assigned_workers' => $query->whereHas('groups', fn (Builder $groups) => $groups
-                ->whereNull('worker_group_members.left_at')
-                ->whereIn('worker_groups.project_work_id', $user->assignedProjectWorkIds())),
+            'assigned_workers' => $query->whereHas('currentAssignment', fn (Builder $assignments) => $assignments
+                ->whereIn('worker_assignments.project_work_id', $user->assignedProjectWorkIds())),
             default => $this->unsupportedAccessScope($scope),
         };
     }

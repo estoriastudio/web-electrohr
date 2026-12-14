@@ -90,6 +90,14 @@
                     @error('resident_user_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
 
+                @unless ($projectWork->is_office)
+                <div class="col-12">
+                    @include('project_works._capture-supervisors', [
+                        'selected_ids' => $errors->any() ? [] : $projectWork->captureSupervisors->modelKeys(),
+                    ])
+                </div>
+                @endunless
+
                 {{-- Número de contrato --}}
                 <div class="col-md-6">
                     <label for="contract_number" class="form-label fw-medium">Número de Contrato</label>

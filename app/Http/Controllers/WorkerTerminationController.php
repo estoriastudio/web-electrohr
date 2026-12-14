@@ -11,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
+use DomainException;
 
 class WorkerTerminationController extends Controller
 {
@@ -54,7 +55,11 @@ class WorkerTerminationController extends Controller
             'termination_date' => 'required|date',
             'notes' => 'nullable|string|max:1000',
         ]);
-        $termination = $this->terminationService->terminate($worker, $data);
+        try {
+            $termination = $this->terminationService->terminate($worker, $data);
+        } catch (DomainException $exception) {
+            return back()->withInput()->with('error', $exception->getMessage());
+        }
 
         $this->notification->send([
             'type' => 'WorkerTermination',

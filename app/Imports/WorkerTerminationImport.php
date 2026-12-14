@@ -7,6 +7,7 @@ use App\Models\WorkerTermination;
 use App\Models\PositionCategory;
 use App\Services\WorkerTerminationService;
 use Carbon\Carbon;
+use DomainException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Maatwebsite\Excel\Concerns\ToCollection;
@@ -17,6 +18,7 @@ class WorkerTerminationImport implements ToCollection
         'created' => 0,
         'skipped' => 0,
         'warnings' => 0,
+        'issues' => [],
     ];
 
     public function __construct(private WorkerTerminationService $terminationService) {}
@@ -69,14 +71,24 @@ class WorkerTerminationImport implements ToCollection
 
             $salary = $this->decimal($this->value($values, $headers['salary']));
 
-            $this->terminationService->terminate($worker, [
-                'position_category_id' => $this->positionCategoryId($this->value($values, $headers['position_category'])),
-                'salary' => $salary,
-                'termination_type' => 'rest',
-                'reason' => $this->value($values, $headers['reason']) ?: null,
-                'termination_date' => $terminationDate->toDateString(),
-                'notes' => 'Importado desde BAJAS 2026.',
-            ]);
+            try {
+                $this->terminationService->terminate($worker, [
+                    'position_category_id' => $this->positionCategoryId($this->value($values, $headers['position_category'])),
+                    'salary' => $salary,
+                    'termination_type' => 'rest',
+                    'reason' => $this->value($values, $headers['reason']) ?: null,
+                    'termination_date' => $terminationDate->toDateString(),
+                    'notes' => 'Importado desde BAJAS 2026.',
+                ]);
+            } catch (DomainException $exception) {
+                $this->summary['skipped']++;
+                $this->summary['warnings']++;
+                if (count($this->summary['issues']) < 5) {
+                    $this->summary['issues'][] = "NSS {$nss}: {$exception->getMessage()}";
+                }
+
+                continue;
+            }
 
             $this->summary['created']++;
         }

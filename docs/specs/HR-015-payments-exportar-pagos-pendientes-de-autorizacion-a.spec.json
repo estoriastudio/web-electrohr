@@ -10,10 +10,10 @@
     "extends": "HR-008",
     "author": "Jorge",
     "reviewers": "N/A",
-    "status": "aprobado",
+    "status": "implementado",
     "branch": "",
     "created": "2026-11-27",
-    "implemented": ""
+    "implemented": "2026-12-01"
   },
   "v": {
     "goal": "Permitir descargar a Excel el listado filtrado de pagos pendientes de autorización para conciliar el cierre de mes con los registros de otro departamento.",
