@@ -20,7 +20,8 @@ use Throwable;
  *
  * Lee el código real del proyecto (modelos, esquema, relaciones, rutas, menú,
  * controllers) y lo exporta a docs/architecture/_code.json para el visor de
- * arquitectura. Con --check compara contra los specs de docs/specs/.
+ * arquitectura. Con --check compara contra los specs de docs/specs/ y revisa
+ * que los manuales de docs/manual/ estén al día.
  *
  * Solo lectura: no escribe en la base de datos ni modifica código.
  * Requiere la base de datos local con las migraciones corridas.
@@ -30,11 +31,15 @@ use Throwable;
  */
 class DocsMap extends Command
 {
+<<<<<<< HEAD
     public const VERSION = '0.2.0';
+=======
+    public const VERSION = '0.5.0';
+>>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
 
     protected $signature = 'docs:map
-        {--check : Compara el código contra los specs y termina con error si hay diferencias}
-        {--strict : Con --check, también falla por modelos que no tienen spec}
+        {--check : Compara el código contra los specs y termina con error si hay diferencias; revisa los manuales}
+        {--strict : Con --check, también falla por modelos sin spec y por manuales atrasados}
         {--output=docs/architecture/_code.json : Ruta del JSON de salida}
         {--no-write : No escribe el JSON (útil junto con --check)}
         {--suggest-architecture : Imprime una sección `architecture` sugerida para docs/specs/_project.json (no escribe nada)}';
@@ -61,12 +66,34 @@ class DocsMap extends Command
     {
         $project = $this->readJson(base_path('docs/specs/_project.json')) ?? [];
         $specs = $this->readSpecs();
+        // Specs reemplazados por un cambio ya implementado: historial. Cuentan para saber qué modelos tienen spec
+        // y a qué módulo pertenecen, pero no se comparan columna por columna contra el código.
+        $archived = $this->readSpecs('docs/specs/_archive');
 
         $models = $this->discoverModels();
         $routes = $this->discoverRoutes();
         $nav = $this->discoverNav($project['nav_partial'] ?? null);
         $controllers = $this->inspectControllers($routes);
-        $modules = $this->buildModules($models, $routes, $controllers, $nav, $specs);
+        $routes = $this->inspectActions($routes, $models);
+        $modules = $this->buildModules($models, $routes, $controllers, $nav, array_merge($specs, $archived));
+
+        [$architecture, $errors] = $this->buildArchitecture($project['architecture'] ?? null, $models, $modules);
+        if ($errors) {
+            foreach ($errors as $error) {
+                $this->components->error($error);
+            }
+            $this->components->error('Corrige la sección `architecture` de docs/specs/_project.json. No se escribió el mapa.');
+
+            return self::FAILURE;
+        }
+
+        if ($this->option('suggest-architecture')) {
+            $this->printSuggestion($project['architecture'] ?? null, $models, $modules, $architecture);
+
+            return self::SUCCESS;
+        }
+
+        $manuals = $this->buildManuals($modules, $architecture, $specs);
 
         [$architecture, $errors] = $this->buildArchitecture($project['architecture'] ?? null, $models, $modules);
         if ($errors) {
@@ -102,8 +129,10 @@ class DocsMap extends Command
                 'module_key' => $s['meta']['module_key'] ?? null,
                 'extends' => ($s['meta']['extends'] ?? '') ?: null,
                 'status' => $s['meta']['status'] ?? null,
+                'archived' => str_contains($s['_file'], '/_archive/'),
                 'file' => $s['_file'],
-            ], $specs),
+            ], array_merge($specs, $archived)),
+            'manuals' => $manuals,
             'warnings' => $this->warnings,
         ];
 
@@ -116,7 +145,13 @@ class DocsMap extends Command
 
         $this->printSummary($modules, $models, $architecture);
 
-        return $this->option('check') ? $this->check($specs, $models) : self::SUCCESS;
+        if (! $this->option('check')) {
+            return self::SUCCESS;
+        }
+        $specsResult = $this->check($specs, $models, $archived);
+        $manualsResult = $this->checkManuals($manuals);
+
+        return $specsResult === self::SUCCESS && $manualsResult === self::SUCCESS ? self::SUCCESS : self::FAILURE;
     }
 
     /* ───────────────────────── Modelos ───────────────────────── */
@@ -377,6 +412,145 @@ class DocsMap extends Command
         return $controllers;
     }
 
+    /* ───────────────────────── Acciones y huellas (manuales) ───────────────────────── */
+
+    /**
+     * Agrega a cada ruta la vista que regresa, los componentes Livewire que monta esa vista
+     * y una huella (fp) de lo que el usuario ve o puede hacer en esa acción: el método del
+     * controller, su vista con sus @include, los métodos de modelos que llama y el middleware.
+     * Los manuales guardan la huella en cada tarea; si cambia, la tarea se marca para revisar.
+     */
+    private function inspectActions(array $routes, array $models): array
+    {
+        $modelClasses = collect($models)->mapWithKeys(fn ($m, $class) => [$m['name'] => $class])->all();
+        $dynamic = [];
+        foreach ($routes as &$route) {
+            $route += ['view' => null, 'fp' => null, 'livewire' => []];
+            if (! class_exists($route['controller']) || ! method_exists($route['controller'], $route['action'])) {
+                continue;
+            }
+            $source = $this->methodSource(new ReflectionMethod($route['controller'], $route['action']));
+            $bundle = '';
+            if (preg_match('/\bview\(\s*([\'"])([\w.\-:\/]+)\1/', $source, $m)) {
+                $route['view'] = $m[2];
+                $bundle = $this->viewBundle($m[2]);
+            } elseif (preg_match('/\bview\(/', $source)) {
+                $dynamic[class_basename($route['controller']).'@'.$route['action']] = true;
+            }
+            foreach ($this->livewireTags($bundle) as $component) {
+                $class = 'App\\Livewire\\'.collect(explode('.', $component))->map(fn ($p) => Str::studly($p))->implode('\\');
+                if (class_exists($class)) {
+                    $route['livewire'][] = ['component' => $component, 'class' => Str::after($class, 'App\\Livewire\\'), 'actions' => $this->livewireActions($class, $modelClasses)];
+                }
+            }
+            $route['fp'] = $this->fingerprint($source.$bundle.$this->modelMethods($source, $modelClasses).implode(',', $route['middleware']));
+        }
+        unset($route);
+
+        // store y update guardan lo que se captura en el formulario de create y edit: su huella incluye ese formulario
+        $byName = collect($routes)->filter(fn ($r) => $r['name'])->keyBy('name');
+        foreach ($routes as &$route) {
+            foreach (['store' => 'create', 'update' => 'edit'] as $action => $form) {
+                $sibling = $route['name'] && str_ends_with($route['name'], '.'.$action) ? $byName[Str::beforeLast($route['name'], '.').'.'.$form] ?? null : null;
+                if ($sibling && $route['fp'] && $sibling['fp']) {
+                    $route['fp'] = $this->fingerprint($route['fp'].$sibling['fp']);
+                }
+            }
+        }
+        unset($route);
+
+        foreach (array_keys($dynamic) as $action) {
+            $this->warning('dynamic_view', $action, 'La vista se arma en tiempo de ejecución; la huella de la acción no incluye su contenido. Usa un nombre de vista fijo si el manual debe detectar cambios en la pantalla.');
+        }
+
+        return $routes;
+    }
+
+    /** Huella corta y estable: ignora cambios de espacios y saltos de línea. */
+    private function fingerprint(string $text): string
+    {
+        return substr(sha1(trim(preg_replace('/\s+/', ' ', $text))), 0, 10);
+    }
+
+    /** Contenido de una vista Blade y de sus @include (hasta 3 niveles). */
+    private function viewBundle(string $name, int $depth = 0, array &$seen = []): string
+    {
+        if ($depth > 3 || isset($seen[$name])) {
+            return '';
+        }
+        $seen[$name] = true;
+        try {
+            $source = (string) @file_get_contents(view()->getFinder()->find($name));
+        } catch (Throwable) {
+            return '';
+        }
+        preg_match_all('/@include(?:If)?\(\s*[\'"]([\w.\-:\/]+)[\'"]/', $source, $includes);
+        foreach (array_unique($includes[1]) as $partial) {
+            $source .= $this->viewBundle($partial, $depth + 1, $seen);
+        }
+
+        return $source;
+    }
+
+    /** Componentes Livewire montados en una vista: <livewire:x.y> y @livewire('x.y'). */
+    private function livewireTags(string $blade): array
+    {
+        preg_match_all('/<livewire:([\w.\-]+)|@livewire\(\s*[\'"]([\w.\-]+)[\'"]/', $blade, $m);
+
+        return array_values(array_unique(array_filter(array_merge($m[1], $m[2]))));
+    }
+
+    /**
+     * Acciones de un componente Livewire (métodos públicos propios, sin los del ciclo de vida)
+     * con su huella: el método, la vista del componente y los métodos de modelos que llama.
+     */
+    private function livewireActions(string $class, array $modelClasses): array
+    {
+        $ref = new ReflectionClass($class);
+        $bundle = '';
+        if ($ref->hasMethod('render') && preg_match('/\bview\(\s*([\'"])([\w.\-:\/]+)\1/', $this->methodSource($ref->getMethod('render')), $m)) {
+            $bundle = $this->viewBundle($m[2]);
+        }
+        $actions = [];
+        foreach ($ref->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+            // Los métodos que llegan por traits (WithFileUploads, WithPagination) no son acciones del usuario
+            if ($method->getDeclaringClass()->getName() !== $class || $method->getFileName() !== $ref->getFileName()
+                || $method->isStatic() || str_starts_with($method->name, '_')
+                || preg_match('/^(mount|render|boot|booted|hydrate|dehydrate|updating|updated|rendering|rendered|exception|placeholder)/', $method->name)) {
+                continue;
+            }
+            $source = $this->methodSource($method);
+            $actions[$method->name] = $this->fingerprint($source.$bundle.$this->modelMethods($source, $modelClasses));
+        }
+        ksort($actions);
+
+        return $actions;
+    }
+
+    /**
+     * Código de los métodos de modelos que usa una acción (Article::formRules(), $article->canTransitionTo()):
+     * ahí suelen vivir reglas de validación y permisos que cambian lo que el usuario puede hacer.
+     */
+    private function modelMethods(string $source, array $modelClasses): string
+    {
+        preg_match_all('/(?:::|->)(\w+)\s*\(/', $source, $calls);
+        $calls = array_unique($calls[1]);
+        $out = '';
+        foreach ($modelClasses as $name => $class) {
+            if (! preg_match('/\b'.preg_quote($name, '/').'\b/', $source)) {
+                continue;
+            }
+            $ref = new ReflectionClass($class);
+            foreach ($calls as $call) {
+                if ($ref->hasMethod($call) && $ref->getMethod($call)->getDeclaringClass()->getName() === $class) {
+                    $out .= $this->methodSource($ref->getMethod($call));
+                }
+            }
+        }
+
+        return $out;
+    }
+
     /* ───────────────────────── Menú de navegación ───────────────────────── */
 
     /**
@@ -477,6 +651,7 @@ class DocsMap extends Command
             $module['controllers'][] = class_basename($controller);
             $module['routes'] = array_merge($module['routes'], $controllerRoutes->map(fn ($r) => [
                 'methods' => $r['methods'], 'uri' => $r['uri'], 'name' => $r['name'], 'action' => class_basename($r['controller']).'@'.$r['action'],
+                'view' => $r['view'] ?? null, 'fp' => $r['fp'] ?? null, 'livewire' => $r['livewire'] ?? [],
             ])->all());
             $module['public'] = $module['public'] || $controllerRoutes->every('public');
 
@@ -579,8 +754,7 @@ class DocsMap extends Command
         $deps = [];
         foreach ($module['models'] as $name) {
             foreach ($models['App\\Models\\'.$name]['relations'] ?? [] as $relation) {
-                // Depende de otro módulo quien guarda la llave foránea (belongsTo)
-                if ($relation['external'] || ! $relation['related'] || $relation['type'] !== 'BelongsTo') {
+                if (! $this->isDependency($relation, $name, $models)) {
                     continue;
                 }
                 $target = $models['App\\Models\\'.$relation['related']]['module'] ?? null;
@@ -593,6 +767,31 @@ class DocsMap extends Command
         return collect($deps)->map(fn ($via, $key) => ['module' => $key, 'via' => array_values(array_unique($via))])->values()->all();
     }
 
+<<<<<<< HEAD
+=======
+    /**
+     * Depende de otro módulo quien guarda la llave foránea (belongsTo) y quien declara un
+     * belongsToMany. Si ambos modelos declaran el belongsToMany, cuenta solo desde el de nombre
+     * menor, para no dibujar una dependencia de ida y vuelta.
+     */
+    private function isDependency(array $relation, string $from, array $models): bool
+    {
+        if ($relation['external'] || ! $relation['related']) {
+            return false;
+        }
+        if ($relation['type'] === 'BelongsTo') {
+            return true;
+        }
+        if ($relation['type'] !== 'BelongsToMany') {
+            return false;
+        }
+        $inverse = collect($models['App\\Models\\'.$relation['related']]['relations'] ?? [])
+            ->contains(fn ($r) => $r['type'] === 'BelongsToMany' && $r['related'] === $from);
+
+        return ! $inverse || strcmp($from, $relation['related']) < 0;
+    }
+
+>>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
     /* ───────────────────────── Pertenencia funcional ───────────────────────── */
 
     /**
@@ -634,7 +833,11 @@ class DocsMap extends Command
                 return [];
             }
             if (! is_array($value) || ! array_is_list($value) || array_filter($value, fn ($v) => ! is_string($v) || trim($v) === '')) {
+<<<<<<< HEAD
                 $errors[] = "{$where} debe ser una lista de textos.";
+=======
+                $errors[] = "{$where} debe ser una lista de textos entre corchetes, aunque tenga uno solo (ej. [\"stocks\"]).";
+>>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
 
                 return [];
             }
@@ -716,7 +919,11 @@ class DocsMap extends Command
             $functional[$key] = [
                 'key' => $key,
                 'name' => $name !== null ? trim($name) : $this->defaultModuleName($key, $from, $modules),
+<<<<<<< HEAD
                 'area' => $area !== null ? trim($area) : null,
+=======
+                'area' => $area !== null ? trim($area) : $this->sharedArea($from, $modules),
+>>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                 'declared' => true,
                 'from' => $from,
                 'models' => [],
@@ -785,7 +992,11 @@ class DocsMap extends Command
             $deps = [];
             foreach ($module['models'] as $name) {
                 foreach ($models[$byName[$name]]['relations'] as $r) {
+<<<<<<< HEAD
                     if ($r['type'] !== 'BelongsTo' || $r['external'] || ! $r['related']) {
+=======
+                    if (! $this->isDependency($r, $name, $models)) {
+>>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                         continue;
                     }
                     $target = $assign[$r['related']]['module'] ?? null;
@@ -802,7 +1013,12 @@ class DocsMap extends Command
 
         return [[
             'version' => 1,
+<<<<<<< HEAD
             'declared' => $hasConfig,
+=======
+            // Con `modules` vacío no hay agrupación propia: los técnicos no se marcan "sin declarar"
+            'declared' => $declared !== [],
+>>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
             'shared' => $shared,
             'modules' => array_values($functional),
             'models' => collect($assign)->map(fn ($a, $name) => ['class' => $byName[$name]] + $a)->all(),
@@ -842,6 +1058,17 @@ class DocsMap extends Command
         return [null, 'padres en módulos distintos: '.$byModule->map(fn ($ps, $m) => $m.' ('.$ps->implode(', ').')')->implode(', ')];
     }
 
+<<<<<<< HEAD
+=======
+    /** Área de un módulo agrupado sin `area`: la de sus módulos técnicos, si todos comparten la misma. */
+    private function sharedArea(array $from, array $modules): ?string
+    {
+        $areas = collect($from)->map(fn ($t) => $modules[$t]['area'] ?? null)->filter()->unique();
+
+        return $areas->count() === 1 ? $areas->first() : null;
+    }
+
+>>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
     private function defaultModuleName(string $key, array $from, array $modules): string
     {
         if (isset($modules[$key])) {
@@ -936,10 +1163,20 @@ class DocsMap extends Command
 
     /* ───────────────────────── Comparación contra specs ───────────────────────── */
 
-    private function check(array $specs, array $models): int
+    private function check(array $specs, array $models, array $archived = []): int
     {
         $issues = [];
         $covered = [];
+        // Los modelos de specs archivados tienen spec (en el historial): no cuentan como "sin spec"
+        foreach ($archived as $spec) {
+            foreach ($spec['models'] ?? [] as $m) {
+                if (! empty($m['name'])) {
+                    $covered[$m['name']] = true;
+                }
+            }
+        }
+        $history = array_merge($specs, $archived);
+        $pivots = $this->pivotTables($models);
         $active = array_filter($specs, fn ($s) => in_array($s['meta']['status'] ?? '', ['aprobado', 'implementado'], true));
 
         foreach ($active as $spec) {
@@ -955,18 +1192,45 @@ class DocsMap extends Command
                 }
             }
             if ($type === 'ext-fields' && ($target = $this->extFieldsModel($spec, $models))) {
+<<<<<<< HEAD
                 $declared[$target] = ['name' => $target, 'fields' => $spec['newFields'] ?? [], 'relations' => [], '_partial' => true];
+=======
+                // C1: solo lo que se agrega o modifica debe existir; lo que se elimina no debe existir; ocultar no toca la tabla
+                $declared[$target] = ['name' => $target, 'fields' => array_values(array_filter($spec['newFields'] ?? [], fn ($f) => in_array($f['action'] ?? 'add', ['add', 'modify'], true))), 'relations' => [], '_partial' => true];
+                $class = 'App\\Models\\'.$target;
+                foreach (array_filter($spec['newFields'] ?? [], fn ($f) => ($f['action'] ?? 'add') === 'remove' && ! empty($f['name'])) as $f) {
+                    if (isset($models[$class]) && collect($models[$class]['columns'])->contains('name', trim($f['name'])) && ($spec['meta']['status'] ?? '') === 'implementado') {
+                        $issues[] = [$id, $target, "El spec elimina la columna `{$f['name']}` y sigue existiendo en `{$models[$class]['table']}`."];
+                    }
+                }
+>>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
             }
 
             foreach ($declared as $name => $m) {
                 $class = 'App\\Models\\'.$name;
                 $covered[$name] = true;
+                $pivot = null;
                 if (! isset($models[$class])) {
-                    $issues[] = [$id, $name, 'El modelo no existe en app/Models.'];
+                    // Pivote con datos sin clase: el spec lo declara como modelo de detalle con `table`
+                    // y el código lo usa desde un belongsToMany. Se compara contra la tabla real.
+                    $table = trim($m['table'] ?? '');
+                    if ($table === '' || ! isset($pivots[$table])) {
+                        $issues[] = [$id, $name, $table === ''
+                            ? 'El modelo no existe en app/Models.'
+                            : "El modelo no existe en app/Models y ningún belongsToMany usa la tabla `{$table}` como pivote."];
 
-                    continue;
+                        continue;
+                    }
+                    if (! Schema::hasTable($table)) {
+                        $issues[] = [$id, $name, "La tabla pivote `{$table}` no existe. ¿Faltan migraciones por correr?"];
+
+                        continue;
+                    }
+                    $pivot = $pivots[$table];
+                    $code = ['table' => $table, 'columns' => $this->columns($table), 'soft_deletes' => false, 'relations' => []];
+                } else {
+                    $code = $models[$class];
                 }
-                $code = $models[$class];
                 $columns = collect($code['columns'])->keyBy('name');
                 $specFields = collect($m['fields'] ?? [])->pluck('name')->filter()->map(fn ($f) => trim($f))->reject(fn ($f) => in_array($f, self::AUTO_COLUMNS, true));
                 // Un belongsTo declarado implica su llave foránea (client_id por convención de Laravel)
@@ -975,19 +1239,26 @@ class DocsMap extends Command
                     ->map(fn ($r) => trim($r['key'] ?? '') ?: Str::snake(trim($r['model'])).'_id');
 
                 foreach ($specFields as $field) {
-                    if (! $columns->has($field)) {
+                    if (! $columns->has($field) && ! $this->changedElsewhere($history, $models, $name, $field, ['remove'])) {
                         $issues[] = [$id, $name, "La columna `{$field}` está en el spec y no existe en `{$code['table']}`."];
                     }
                 }
                 if (empty($m['_partial'])) {
                     foreach ($columns->reject(fn ($c) => $c['auto'])->keys() as $column) {
+<<<<<<< HEAD
                         if (! $specFields->contains($column) && ! $impliedKeys->contains($column) && ! $this->declaredElsewhere($specs, $models, $name, $column)) {
+=======
+                        if (! $specFields->contains($column) && ! $impliedKeys->contains($column) && ! $this->changedElsewhere($history, $models, $name, $column, ['add', 'modify'])) {
+>>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
                             $issues[] = [$id, $name, "La columna `{$column}` existe en el código y ningún spec la declara."];
                         }
                     }
                     if (array_key_exists('soft_deletes', $m) && (bool) $m['soft_deletes'] !== $code['soft_deletes']) {
                         $issues[] = [$id, $name, 'soft_deletes: el spec dice '.($m['soft_deletes'] ? 'sí' : 'no').' y el código dice '.($code['soft_deletes'] ? 'sí' : 'no').'.'];
                     }
+                }
+                if ($pivot !== null) {
+                    continue; // sin clase no hay relaciones propias: las tiene el belongsToMany ($pivot)
                 }
                 $codeRelations = collect($code['relations'])->map(fn ($r) => $r['type'].':'.$r['related']);
                 foreach ($m['relations'] ?? [] as $rel) {
@@ -1018,6 +1289,7 @@ class DocsMap extends Command
         return ($issues || ($this->option('strict') && $uncovered)) ? self::FAILURE : self::SUCCESS;
     }
 
+<<<<<<< HEAD
     /** Una columna puede venir de un spec C1 (agregar campos) posterior. */
     private function declaredElsewhere(array $specs, array $models, string $model, string $column): bool
     {
@@ -1025,6 +1297,45 @@ class DocsMap extends Command
             if (($spec['type'] ?? '') === 'ext-fields' && $this->extFieldsModel($spec, $models) === $model
                 && collect($spec['newFields'] ?? [])->pluck('name')->contains($column)) {
                 return true;
+=======
+    /**
+     * Tablas pivote que usan las relaciones belongsToMany / morphToMany del código.
+     *
+     * @return array<string, list<string>> tabla => ["Modelo::relación", ...]
+     */
+    private function pivotTables(array $models): array
+    {
+        $pivots = [];
+        foreach ($models as $model) {
+            foreach ($model['relations'] as $r) {
+                if (in_array($r['type'], ['BelongsToMany', 'MorphToMany'], true) && ! empty($r['pivot_table'])) {
+                    $pivots[$r['pivot_table']][] = $model['name'].'::'.$r['name'];
+                }
+            }
+        }
+
+        return $pivots;
+    }
+
+    /**
+     * Una columna puede cambiar en un spec C1 (cambio de campos) posterior, vigente o archivado:
+     * agregada o modificada (existe aunque el spec original no la declare) o eliminada (ya no existe
+     * aunque el original la declare). Solo cuentan los C1 implementados para eliminar.
+     */
+    private function changedElsewhere(array $specs, array $models, string $model, string $column, array $actions): bool
+    {
+        foreach ($specs as $spec) {
+            if (($spec['type'] ?? '') !== 'ext-fields' || $this->extFieldsModel($spec, $models) !== $model) {
+                continue;
+            }
+            if (in_array('remove', $actions, true) && ($spec['meta']['status'] ?? '') !== 'implementado') {
+                continue;
+            }
+            foreach ($spec['newFields'] ?? [] as $f) {
+                if (trim($f['name'] ?? '') === $column && in_array($f['action'] ?? 'add', $actions, true)) {
+                    return true;
+                }
+>>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
             }
         }
 
@@ -1051,18 +1362,238 @@ class DocsMap extends Command
         return trim($spec['v']['target'] ?? '') ?: null;
     }
 
+<<<<<<< HEAD
+=======
+    /* ───────────────────────── Manuales (docs/manual) ───────────────────────── */
+
+    /**
+     * Estado de cada manual contra el código y los specs:
+     *   behind         specs implementados del módulo que no están en `covers`
+     *   stale          tareas cuya huella (fp) cambió desde que se escribieron
+     *   orphan         tareas de rutas o métodos Livewire que ya no existen
+     *   missing_steps  acciones del módulo sin tarea en el manual
+     *   unknown        tareas sin huella (manuales escritos antes de 0.3.0)
+     *   nav            entradas del menú del módulo («Área → Etiqueta») que el manual no menciona:
+     *                  se renombraron o movieron y el menú no entra en ninguna huella
+     * y la lista de módulos con specs implementados que no tienen manual.
+     */
+    private function buildManuals(array $modules, array $architecture, array $specs): array
+    {
+        $dir = base_path('docs/manual');
+        $functional = collect($architecture['modules'])->keyBy('key');
+        $items = [];
+        foreach (File::isDirectory($dir) ? File::files($dir) : [] as $file) {
+            $name = $file->getFilename();
+            if (! str_ends_with($name, '.md') || str_starts_with($name, '_')) {
+                continue;
+            }
+            $text = (string) file_get_contents($file->getPathname());
+            $fm = $this->frontmatter($text);
+            $key = trim((string) ($fm['module'] ?? '')) ?: Str::beforeLast($name, '.md');
+            $from = $functional[$key]['from'] ?? (isset($modules[$key]) ? [$key] : []);
+            $routes = collect($from)->flatMap(fn ($t) => $modules[$t]['routes'] ?? [])->filter(fn ($r) => $r['name'])->keyBy('name');
+            $covers = array_values(array_filter((array) ($fm['covers'] ?? [])));
+
+            preg_match_all('/<!--\s*step:(\S+?)(?:\s+fp:(\w+))?\s*-->/', $text, $m, PREG_SET_ORDER | PREG_UNMATCHED_AS_NULL);
+            $steps = [];
+            foreach ($m as [, $id, $fp]) {
+                $current = $this->stepFingerprint($id, $routes);
+                $state = $current === false ? 'orphan' : (($fp ?? '') === '' ? 'unknown' : ($fp === $current ? 'ok' : 'stale'));
+                $steps[] = ['id' => $id, 'fp' => ($fp ?? '') ?: null, 'current_fp' => $current ?: null, 'state' => $state];
+            }
+            $ids = array_column($steps, 'id');
+
+            $items[] = [
+                'module' => $key,
+                'file' => 'docs/manual/'.$name,
+                'name' => $fm['name'] ?? null,
+                'status' => $fm['status'] ?? null,
+                'generated_at' => $fm['generated_at'] ?? null,
+                'covers' => $covers,
+                'pending' => preg_match_all('/^>\s*⏳\s*Pendiente:/mu', $text),
+                'steps' => $steps,
+                'behind' => array_values(array_diff($this->documentableSpecs($key, $from, $modules, $specs), $covers)),
+                'stale' => array_column(array_filter($steps, fn ($s) => $s['state'] === 'stale'), 'id'),
+                'orphan' => array_column(array_filter($steps, fn ($s) => $s['state'] === 'orphan'), 'id'),
+                'unknown' => array_column(array_filter($steps, fn ($s) => $s['state'] === 'unknown'), 'id'),
+                'missing_steps' => $this->missingSteps($routes, $ids),
+                'nav' => $this->missingNav($from, $modules, $text),
+            ];
+        }
+
+        $documented = array_column($items, 'module');
+        $missing = [];
+        foreach ($functional as $key => $module) {
+            $ids = $this->documentableSpecs($key, $module['from'], $modules, $specs);
+            if ($ids && ! in_array($key, $documented, true)) {
+                $missing[] = ['module' => $key, 'name' => $module['name'], 'specs' => $ids];
+            }
+        }
+
+        return ['items' => $items, 'missing' => $missing];
+    }
+
+    /**
+     * Rutas de menú («Área → Etiqueta») de los módulos técnicos que el manual no menciona.
+     * El manual las escribe en negritas (**Comercial → Pagos**); se comparan sin formato.
+     *
+     * @return list<string>
+     */
+    private function missingNav(array $from, array $modules, string $text): array
+    {
+        $plain = preg_replace('/\s+/u', ' ', str_replace(['**', '__'], '', $text));
+        $missing = [];
+        foreach ($from as $technical) {
+            $label = $modules[$technical]['nav_label'] ?? null;
+            if (! $label) {
+                continue;
+            }
+            $area = $modules[$technical]['area'] ?? null;
+            $path = $area ? "{$area} → {$label}" : $label;
+            if (! str_contains($plain, $path)) {
+                $missing[] = $path;
+            }
+        }
+
+        return array_values(array_unique($missing));
+    }
+
+    /** Huella actual de una tarea: ruta, ruta#tema o ruta@metodoLivewire. false si ya no existe. */
+    private function stepFingerprint(string $id, $routes): string|false
+    {
+        $base = preg_split('/[@#]/', $id)[0];
+        $route = $routes[$base] ?? null;
+        if (! $route) {
+            return false;
+        }
+        if (str_contains($id, '@')) {
+            $method = Str::after($id, '@');
+            foreach ($route['livewire'] as $component) {
+                if (isset($component['actions'][$method])) {
+                    return $component['actions'][$method];
+                }
+            }
+
+            return false;
+        }
+
+        return (string) $route['fp'];
+    }
+
+    /**
+     * Acciones del módulo sin tarea. Las rutas que solo muestran un formulario no son tareas:
+     * `create` se cubre con `store` (o con una tarea de Livewire en la misma página) y `edit` con `update`.
+     * Las acciones de un componente Livewire se cubren con cualquier tarea `ruta@...` de esa página.
+     */
+    private function missingSteps($routes, array $ids): array
+    {
+        $has = fn (string $id) => in_array($id, $ids, true) || collect($ids)->contains(fn ($s) => str_starts_with($s, $id.'@') || str_starts_with($s, $id.'#'));
+        $missing = [];
+        foreach ($routes as $name => $route) {
+            $prefix = Str::beforeLast($name, '.');
+            $covered = $has($name)
+                || (str_ends_with($name, '.create') && $has($prefix.'.store'))
+                || (str_ends_with($name, '.edit') && $has($prefix.'.update'));
+            if (! $covered) {
+                $missing[] = $name;
+            }
+            foreach ($route['livewire'] as $component) {
+                foreach (array_keys($component['actions']) as $method) {
+                    if (! $has($name.'@'.$method) && ! collect($ids)->contains(fn ($s) => str_starts_with($s, $name.'@'))) {
+                        $missing[] = $name.'@'.$method;
+                    }
+                }
+            }
+        }
+
+        return array_values(array_unique($missing));
+    }
+
+    /** IDs de specs implementados del módulo que el manual debe incluir (sin vistas públicas). */
+    private function documentableSpecs(string $key, array $from, array $modules, array $specs): array
+    {
+        $technical = collect($from)->flatMap(fn ($t) => $modules[$t]['specs'] ?? [])->all();
+
+        return collect($specs)
+            ->filter(fn ($s) => ($s['meta']['status'] ?? '') === 'implementado')
+            ->reject(fn ($s) => ($s['type'] ?? '') === 'public' && ($s['v']['access'] ?? 'public') !== 'admin')
+            ->filter(fn ($s) => in_array($s['meta']['id'] ?? null, $technical, true) || in_array($s['meta']['module_key'] ?? null, array_merge([$key], $from), true))
+            ->pluck('meta.id')->filter()->unique()->sort()->values()->all();
+    }
+
+    /** Frontmatter simple del manual: clave: valor, clave: [a, b] y comentarios con #. */
+    private function frontmatter(string $text): array
+    {
+        if (! preg_match('/^---\r?\n(.*?)\r?\n---/s', $text, $m)) {
+            return [];
+        }
+        $out = [];
+        foreach (preg_split('/\r?\n/', $m[1]) as $line) {
+            if (! preg_match('/^([A-Za-z_]+):\s*(.*)$/', $line, $kv)) {
+                continue;
+            }
+            $value = trim(preg_replace('/\s+#.*$/', '', $kv[2]));
+            $out[$kv[1]] = preg_match('/^\[(.*)\]$/', $value, $list)
+                ? array_values(array_filter(array_map(fn ($v) => trim($v, " '\""), explode(',', $list[1]))))
+                : (trim($value, "'\"") ?: null);
+        }
+
+        return $out;
+    }
+
+    /** --check: avisos de manuales. Solo fallan con --strict. */
+    private function checkManuals(array $manuals): int
+    {
+        $rows = [];
+        foreach ($manuals['missing'] as $m) {
+            $rows[] = ['manual_missing', $m['module'], 'Sin manual. Specs implementados: '.implode(', ', $m['specs']).'. Corre /generar-manual '.$m['module'].'.'];
+        }
+        foreach ($manuals['items'] as $m) {
+            foreach ($m['behind'] as $id) {
+                $rows[] = ['manual_behind', $m['module'], "{$id} está implementado y no está en `covers`."];
+            }
+            foreach ($m['stale'] as $id) {
+                $rows[] = ['manual_stale_step', $m['module'], "La tarea {$id} cambió en el código desde que se escribió."];
+            }
+            foreach ($m['orphan'] as $id) {
+                $rows[] = ['manual_orphan_step', $m['module'], "La tarea {$id} ya no existe en el código."];
+            }
+            foreach ($m['missing_steps'] as $id) {
+                $rows[] = ['manual_missing_step', $m['module'], "La acción {$id} no tiene tarea en el manual."];
+            }
+            foreach ($m['nav'] as $path) {
+                $rows[] = ['manual_nav_changed', $m['module'], "El menú dice «{$path}» y el manual no lo menciona: ¿se renombró o se movió la entrada?"];
+            }
+            if ($m['unknown']) {
+                $rows[] = ['manual_no_fp', $m['module'], count($m['unknown']).' tarea(s) sin huella: no se puede saber si cambiaron. Vuelve a generar el manual.'];
+            }
+        }
+
+        $this->newLine();
+        if (! $rows) {
+            $this->components->info('Los manuales están al día con el código y los specs.');
+
+            return self::SUCCESS;
+        }
+        $this->components->warn(count($rows).' aviso(s) de manuales'.($this->option('strict') ? '' : ' (no cuenta como error; usa --strict)'));
+        $this->table(['Aviso', 'Módulo', 'Detalle'], $rows);
+
+        return $this->option('strict') ? self::FAILURE : self::SUCCESS;
+    }
+
+>>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
     /* ───────────────────────── Utilidades ───────────────────────── */
 
-    private function readSpecs(): array
+    private function readSpecs(string $relative = 'docs/specs'): array
     {
-        $dir = base_path('docs/specs');
+        $dir = base_path($relative);
         if (! File::isDirectory($dir)) {
             return [];
         }
 
         return collect(File::files($dir))
             ->filter(fn ($f) => str_ends_with($f->getFilename(), '.spec.json'))
-            ->map(function ($f) {
+            ->map(function ($f) use ($relative) {
                 $data = $this->readJson($f->getPathname());
                 if (! is_array($data) || empty($data['type'])) {
                     $this->warning('spec_unreadable', $f->getFilename(), 'No es un spec válido de la Spec Tool.');
@@ -1070,7 +1601,7 @@ class DocsMap extends Command
                     return null;
                 }
 
-                return $data + ['_file' => 'docs/specs/'.$f->getFilename()];
+                return $data + ['_file' => $relative.'/'.$f->getFilename()];
             })
             ->filter()
             ->sortBy(fn ($s) => ($s['meta']['created'] ?? '').($s['meta']['id'] ?? ''))

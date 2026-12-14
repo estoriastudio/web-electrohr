@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasAccessScope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class WorkerAttendance extends Model
 {
+<<<<<<< HEAD
     /** Catálogo de incidencias: clave => [letra, etiqueta, color de badge]. */
     public const INCIDENTS = [
         'pending' => ['P', 'Pendiente', 'secondary'],
@@ -24,6 +27,9 @@ class WorkerAttendance extends Model
 
     /** Incidencias que cuentan como día trabajado (solo ellas admiten apoyo). */
     public const WORKED = ['attendance', 'rest_worked', 'vacation_worked'];
+=======
+    use HasAccessScope;
+>>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
 
     protected $fillable = [
         'worker_id',
@@ -68,5 +74,14 @@ class WorkerAttendance extends Model
     public function isWorked(): bool
     {
         return in_array($this->incident, self::WORKED, true);
+    }
+
+    public function applyAccessScope(Builder $query, string $scope, User $user): void
+    {
+        match ($scope) {
+            'assigned_works' => $query->whereHas('workerGroup', fn (Builder $groups) => $groups
+                ->whereIn('worker_groups.project_work_id', $user->assignedProjectWorkIds())),
+            default => $this->unsupportedAccessScope($scope),
+        };
     }
 }

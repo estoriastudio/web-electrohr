@@ -2,17 +2,22 @@
 
 namespace App\Models;
 
+<<<<<<< HEAD
 use App\Services\Hr\HrClock;
 use App\Services\Hr\HrFieldScope;
+=======
+use App\Models\Concerns\HasAccessScope;
+>>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Worker extends Model
 {
+    use HasAccessScope;
     use SoftDeletes;
 
     protected $fillable = [
@@ -83,7 +88,7 @@ class Worker extends Model
 
     public function dc3s(): HasMany
     {
-        return $this->hasMany(\App\Models\WorkerDc3::class)->orderBy('label');
+        return $this->hasMany(WorkerDc3::class)->orderBy('label');
     }
 
     public function terminations(): HasMany
@@ -114,10 +119,54 @@ class Worker extends Model
     {
         $workIds = HrFieldScope::works($user)->pluck('id');
 
+<<<<<<< HEAD
         return $query->where(fn (Builder $scope) => $scope
             ->whereHas('assignments', fn (Builder $assignment) => $assignment->current()->whereIn('project_work_id', $workIds))
             ->orWhere(fn (Builder $recent) => $recent->where('status', 'terminated')
                 ->whereHas('terminations', fn (Builder $termination) => $termination->whereDate('termination_date', '>=', HrClock::today()->subDays(7)->toDateString()))
                 ->whereHas('assignments', fn (Builder $assignment) => $assignment->active()->whereIn('project_work_id', $workIds))));
+=======
+    public function incentives(): HasMany
+    {
+        return $this->hasMany(Incentive::class);
+    }
+
+    public function pieceworkWeeklyEntries(): HasMany
+    {
+        return $this->hasMany(PieceworkWeeklyEntry::class);
+    }
+
+    public function foremanPieceworkWeeklyEntries(): HasMany
+    {
+        return $this->hasMany(PieceworkWeeklyEntry::class, 'foreman_worker_id');
+    }
+
+    public function groups(): BelongsToMany
+    {
+        return $this->belongsToMany(WorkerGroup::class, 'worker_group_members')
+            ->using(WorkerGroupMember::class)
+            ->withPivot(['joined_at', 'left_at'])
+            ->withTimestamps();
+    }
+
+    public function currentGroup(): ?WorkerGroup
+    {
+        return $this->groups()->wherePivotNull('left_at')->first();
+    }
+
+    public function currentProjectWork(): ?ProjectWork
+    {
+        return $this->currentGroup()?->projectWork;
+    }
+
+    public function applyAccessScope(Builder $query, string $scope, User $user): void
+    {
+        match ($scope) {
+            'assigned_workers' => $query->whereHas('groups', fn (Builder $groups) => $groups
+                ->whereNull('worker_group_members.left_at')
+                ->whereIn('worker_groups.project_work_id', $user->assignedProjectWorkIds())),
+            default => $this->unsupportedAccessScope($scope),
+        };
+>>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
     }
 }

@@ -67,7 +67,20 @@
             </li>
             @endhasanyrole
 
-            @hasanyrole('admin|Orden de compra|Pagos')
+            {{-- Fase 3: espacios propios --}}
+            @can('direction_authorizations.authorize')
+            <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('direction.inbox') ? 'active' : '' }}" href="{{ route('direction.inbox') }}">
+                    <span class="nav-icon"><i class="ri-inbox-archive-line"></i></span>
+                    <span class="nav-text">Bandeja de Dirección</span>
+                    @if(($paymentsToAuthorizeCount ?? 0) > 0)
+                        <span class="badge bg-warning badge-pill">{{ $paymentsToAuthorizeCount }}</span>
+                    @endif
+                </a>
+            </li>
+            @endcan
+
+            @canany(['suppliers.view', 'supplier_account_statements.view'])
                     <li class="nav-item">
                         <a class="nav-link menu-arrow {{ request()->routeIs('suppliers.*') ? 'active' : '' }}"
                            href="#sidebarSuppliers" data-bs-toggle="collapse" role="button"
@@ -79,23 +92,24 @@
                         </a>
                         <div class="collapse {{ request()->routeIs('suppliers.*') ? 'show' : '' }}" id="sidebarSuppliers">
                             <ul class="nav sub-navbar-nav">
-                                @can('read')
+                                @can('suppliers.view')
                                 <li class="sub-nav-item">
                                     <a class="sub-nav-link {{ request()->routeIs('suppliers.*') && !request()->routeIs('suppliers.account_statement.*') ? 'active' : '' }}"
                                        href="{{ route('suppliers.index') }}">Listado</a>
                                 </li>
                                 @endcan
+                                @can('supplier_account_statements.view')
                                 <li class="sub-nav-item">
                                     <a class="sub-nav-link {{ request()->routeIs('suppliers.account_statement.*') ? 'active' : '' }}"
                                        href="{{ route('suppliers.account_statement.index') }}">Estado de Cuenta</a>
                                 </li>
+                                @endcan
                             </ul>
                         </div>
                     </li>
-            @endhasanyrole
+            @endcanany
 
-            @hasanyrole('admin|Moviles')
-                @can('read')
+            @can('mobile_assets.view')
                     <li class="nav-item">
                         <a class="nav-link" href="{{ route('mobile_assets.index') }}">
                             <span class="nav-icon">
@@ -104,7 +118,9 @@
                             <span class="nav-text">Bienes Móviles</span>
                         </a>
                     </li>
-                    
+            @endcan
+
+            @canany(['tools.view', 'tool_controls.view', 'tool_categories.view'])
                     <li class="nav-item">
                         <a class="nav-link menu-arrow {{ request()->routeIs('tools.*') || request()->routeIs('tool_categories.*') ? 'active' : '' }}" href="#sidebarTools" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="sidebarTools">
                             <span class="nav-icon">
@@ -114,25 +130,29 @@
                         </a>
                         <div class="collapse" id="sidebarTools">
                             <ul class="nav sub-navbar-nav">
+                                @can('tools.view')
                                 <li class="sub-nav-item">
                                     <a class="sub-nav-link {{ request()->routeIs('tools.*') ? 'active' : '' }}" href="{{ route('tools.index') }}">Registro</a>
                                 </li>
+                                @endcan
+                                @can('tool_controls.view')
                                 <li class="sub-nav-item">
                                     <a class="sub-nav-link {{ request()->routeIs('tool_controls.*') ? 'active' : '' }}" href="{{ route('tool_controls.index') }}">Control de uso</a>
                                 </li>
+                                @endcan
+                                @can('tool_categories.view')
                                 <li class="sub-nav-item">
                                     <a class="sub-nav-link {{ request()->routeIs('tool_categories.*') ? 'active' : '' }}" href="{{ route('tool_categories.index') }}">Categorias</a>
                                 </li>
+                                @endcan
                             </ul>
                         </div>
                     </li>
-                @endcan
-            @endhasanyrole
+            @endcanany
 
-            @hasanyrole('admin|Proyectos')
-            @can('read')
+            @if($canSeeAllProjects)
             <li class="nav-item">
-                <a class="nav-link {{ request()->routeIs('projects.*') ? 'active' : '' }}" href="{{ route('projects.index') }}">
+                <a class="nav-link {{ request()->routeIs('projects.*', 'project_works.*') ? 'active' : '' }}" href="{{ route('projects.index') }}">
                     <span class="nav-icon">
                         <i class="ri-building-2-line"></i>
                     </span>
@@ -142,29 +162,44 @@
                     @endif
                 </a>
             </li>
-            @endcan
-            @endhasanyrole
+            @endif
 
-            @hasanyrole('Engineer')
-            @can('read')
+            @if($showMyProjects)
             <li class="nav-item">
                 <a class="nav-link {{ request()->routeIs('my-projects.*') ? 'active' : '' }}" href="{{ route('my-projects.index') }}">
                     <span class="nav-icon">
                         <i class="ri-building-2-line"></i>
                     </span>
                     <span class="nav-text">Mis Proyectos</span>
-                    @if($activeProjectsCount > 0)
-                        <span class="badge bg-success badge-pill">{{ $activeProjectsCount }}</span>
+                    @if($myActiveProjectsCount > 0)
+                        <span class="badge bg-success badge-pill">{{ $myActiveProjectsCount }}</span>
                     @endif
+                </a>
+            </li>
+            @endif
+
+            {{-- Fase 4: confirmar en obra lo que envía Almacén --}}
+            @can('site_delivery_confirmations.view')
+            <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('site_deliveries.*') ? 'active' : '' }}" href="{{ route('site_deliveries.index') }}">
+                    <span class="nav-icon"><i class="ri-truck-line"></i></span>
+                    <span class="nav-text">Entregas en obra</span>
                 </a>
             </li>
             @endcan
 
+<<<<<<< HEAD
             @endhasanyrole
 
             @hasanyrole('Supervisor|Gerente de proyecto')
             <li class="menu-title">Recursos Humanos</li>
 
+=======
+            @canany(['hr_workers.view', 'hr_worker_groups.view', 'hr_attendances.view', 'hr_vacations.view', 'hr_terminations.view', 'hr_position_categories.view', 'hr_payroll.view', 'hr_piecework.view', 'hr_incentives.view'])
+            <li class="menu-title">Recursos Humanos</li>
+
+            @can('hr_workers.view')
+>>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
             <li class="nav-item">
                 <a class="nav-link {{ request()->routeIs('rh.field.attendance.*') || request()->routeIs('rh.field.overtime.*') ? 'active' : '' }}" href="{{ route('rh.field.attendance.index') }}">
                     <span class="nav-icon">
@@ -224,7 +259,9 @@
                     <span class="nav-text">Asistencias</span>
                 </a>
             </li>
+            @endcan
 
+            @can('hr_worker_groups.view')
             <li class="nav-item">
                 <a class="nav-link {{ request()->routeIs('human_resources.worker-groups.*') ? 'active' : '' }}" href="{{ route('human_resources.worker-groups.index') }}">
                     <span class="nav-icon">
@@ -233,10 +270,15 @@
                     <span class="nav-text">Cuadrillas</span>
                 </a>
             </li>
+            @endcan
 
+<<<<<<< HEAD
             @endhasanyrole
 
             @hasanyrole('admin|RH jefe')
+=======
+            @can('hr_attendances.view')
+>>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
             <li class="nav-item">
                 <a class="nav-link {{ request()->routeIs('rh.office.unlocks.*') ? 'active' : '' }}" href="{{ route('rh.office.unlocks.index') }}">
                     <span class="nav-icon">
@@ -245,7 +287,9 @@
                     <span class="nav-text">Habilitaciones</span>
                 </a>
             </li>
+            @endcan
 
+            @can('hr_vacations.view')
             <li class="nav-item">
                 <a class="nav-link {{ request()->routeIs('rh.office.settings.*') ? 'active' : '' }}" href="{{ route('rh.office.settings.index') }}">
                     <span class="nav-icon">
@@ -254,9 +298,14 @@
                     <span class="nav-text">Configuración</span>
                 </a>
             </li>
+            @endcan
 
+<<<<<<< HEAD
             @endhasanyrole
 
+=======
+            @can('hr_terminations.view')
+>>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
             <li class="nav-item">
                 <a class="nav-link {{ request()->routeIs('rh.shared.audit.*') ? 'active' : '' }}" href="{{ route('rh.shared.audit.index') }}">
                     <span class="nav-icon">
@@ -265,14 +314,62 @@
                     <span class="nav-text">Bitácora</span>
                 </a>
             </li>
+            @endcan
 
+<<<<<<< HEAD
             @endhasanyrole
+=======
+            @can('hr_position_categories.view')
+            <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('human_resources.position-categories.*') ? 'active' : '' }}" href="{{ route('human_resources.position-categories.index') }}">
+                    <span class="nav-icon">
+                        <i class="ri-briefcase-4-line"></i>
+                    </span>
+                    <span class="nav-text">Categorías de puesto</span>
+                </a>
+            </li>
+            @endcan
 
-            @hasanyrole('admin|Solmat|Pagos|Proveedor|Moviles|suministros')
-            @can('read')
+            @can('hr_payroll.view')
+            <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('human_resources.payroll-periods.*') || request()->routeIs('human_resources.payroll-lines.*') || request()->routeIs('human_resources.payroll.*') ? 'active' : '' }}" href="{{ route('human_resources.payroll-periods.index') }}">
+                    <span class="nav-icon">
+                        <i class="ri-money-dollar-circle-line"></i>
+                    </span>
+                    <span class="nav-text">Nómina</span>
+                </a>
+            </li>
+            @endcan
+
+            @can('hr_piecework.view')
+            <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('human_resources.piecework-entries.*') ? 'active' : '' }}" href="{{ route('human_resources.piecework-entries.index') }}">
+                    <span class="nav-icon">
+                        <i class="ri-hammer-line"></i>
+                    </span>
+                    <span class="nav-text">Destajo</span>
+                </a>
+            </li>
+            @endcan
+
+            @can('hr_incentives.view')
+            <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('human_resources.incentives.*') ? 'active' : '' }}" href="{{ route('human_resources.incentives.index') }}">
+                    <span class="nav-icon">
+                        <i class="ri-medal-line"></i>
+                    </span>
+                    <span class="nav-text">Incentivos</span>
+                </a>
+            </li>
+            @endcan
+            @endcanany
+>>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
+
+            @canany(['material_requests.view', 'material_vouchers.view', 'material_voucher_authorizations.authorize', 'material_request_changes.view', 'material_request_queue.view'])
             <li class="menu-title">Almacén</li>
 
-            @hasanyrole('admin|Solmat')
+            {{-- Gerente y Supervisor ven sus SOLMAT en Mis Proyectos. --}}
+            @if(auth()->user()->can('material_requests.view') && auth()->user()->hasFullAccessScope('material_requests'))
             <li class="nav-item">
                 <a class="nav-link {{ request()->routeIs('material_requests.*') ? 'active' : '' }}"
                    href="{{ route('material_requests.index') }}">
@@ -282,11 +379,11 @@
                     <span class="nav-text">SOLMATs</span>
                 </a>
             </li>
-            @endhasanyrole
+            @endif
 
-            @hasanyrole('admin|Solcom|Moviles')
+            @can('material_vouchers.view')
             <li class="nav-item">
-                <a class="nav-link {{ request()->routeIs('material_vouchers.*') ? 'active' : '' }}"
+                <a class="nav-link {{ request()->routeIs('material_vouchers.*') && ! request()->routeIs('material_vouchers.pending_authorization') ? 'active' : '' }}"
                    href="{{ route('material_vouchers.index') }}">
                     <span class="nav-icon">
                         <i class="ri-receipt-line"></i>
@@ -294,48 +391,24 @@
                     <span class="nav-text">Vales de Material</span>
                 </a>
             </li>
-            @endhasanyrole
             @endcan
-            @endhasanyrole
 
-            @hasanyrole('admin|Inventario|Solmat')
+            @can('material_voucher_authorizations.authorize')
             <li class="nav-item">
-                <a class="nav-link {{ request()->routeIs('purchase_orders.delivery_report') ? 'active' : '' }}"
-                   href="{{ route('purchase_orders.delivery_report') }}">
+                <a class="nav-link {{ request()->routeIs('material_vouchers.pending_authorization') ? 'active' : '' }}"
+                   href="{{ route('material_vouchers.pending_authorization') }}">
                     <span class="nav-icon">
-                        <i class="ri-file-list-3-line"></i>
+                        <i class="ri-quill-pen-line"></i>
                     </span>
-                    <span class="nav-text">Buscar OCs</span>
-                </a>
-            </li>
-            @endhasanyrole
-
-            @hasanyrole('admin|Inventario')
-            @can('read')
-            <li class="menu-title">Inventario</li>
-            <li class="nav-item">
-                <a class="nav-link {{ request()->routeIs('stocks.index') ? 'active' : '' }}" href="{{ route('stocks.index') }}">
-                    <span class="nav-icon"><i class="ri-archive-line"></i></span>
-                    <span class="nav-text">Consulta</span>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link {{ request()->routeIs('stocks.entries.*') ? 'active' : '' }}" href="{{ route('stocks.entries.index') }}">
-                    <span class="nav-icon"><i class="ri-inbox-line"></i></span>
-                    <span class="nav-text">Entradas</span>
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link {{ request()->routeIs('stocks.exits.*') ? 'active' : '' }}" href="{{ route('stocks.exits.index') }}">
-                    <span class="nav-icon"><i class="ri-arrow-right-circle-line"></i></span>
-                    <span class="nav-text">Salidas</span>
+                    <span class="nav-text">Vales por autorizar</span>
+                    @if(($vouchersToAuthorizeCount ?? 0) > 0)
+                        <span class="badge bg-info badge-pill">{{ $vouchersToAuthorizeCount }}</span>
+                    @endif
                 </a>
             </li>
             @endcan
-            @endhasanyrole
 
-            @hasanyrole('admin|Solcom|Solmat|suministros|Orden de compra')
-            @can('read')
+            @can('material_request_changes.view')
             <li class="nav-item">
                 <a class="nav-link {{ request()->routeIs('material_request_changes.*') ? 'active' : '' }}"
                    href="{{ route('material_request_changes.index') }}">
@@ -348,8 +421,9 @@
                     @endif
                 </a>
             </li>
+            @endcan
 
-            @hasanyrole('admin|suministros|Orden de compra')
+            @can('material_request_queue.view')
                 <li class="nav-item">
                     <a class="nav-link {{ request()->routeIs('warehouse.solmat_pile') ? 'active' : '' }}"
                        href="{{ route('warehouse.solmat_pile') }}">
@@ -359,18 +433,55 @@
                         <span class="nav-text">Pila SOLMAT</span>
                     </a>
                 </li>
-            @endhasanyrole
             @endcan
-            @endhasanyrole
+            @endcanany
 
-            @hasanyrole('admin|Solcom|Orden de compra')
-            @can('read')
+            @can('purchase_order_receipts.register')
+            <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('purchase_orders.delivery_report') ? 'active' : '' }}"
+                   href="{{ route('purchase_orders.delivery_report') }}">
+                    <span class="nav-icon">
+                        <i class="ri-file-list-3-line"></i>
+                    </span>
+                    <span class="nav-text">Buscar OCs</span>
+                </a>
+            </li>
+            @endcan
+
+            @canany(['stocks.view', 'stock_entries.view', 'stock_exits.view'])
+            <li class="menu-title">Inventario</li>
+            @can('stocks.view')
+            <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('stocks.index') ? 'active' : '' }}" href="{{ route('stocks.index') }}">
+                    <span class="nav-icon"><i class="ri-archive-line"></i></span>
+                    <span class="nav-text">Consulta</span>
+                </a>
+            </li>
+            @endcan
+            @can('stock_entries.view')
+            <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('stocks.entries.*') ? 'active' : '' }}" href="{{ route('stocks.entries.index') }}">
+                    <span class="nav-icon"><i class="ri-inbox-line"></i></span>
+                    <span class="nav-text">Entradas</span>
+                </a>
+            </li>
+            @endcan
+            @can('stock_exits.view')
+            <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('stocks.exits.*') ? 'active' : '' }}" href="{{ route('stocks.exits.index') }}">
+                    <span class="nav-icon"><i class="ri-arrow-right-circle-line"></i></span>
+                    <span class="nav-text">Salidas</span>
+                </a>
+            </li>
+            @endcan
+            @endcanany
+
+            @canany(['purchase_requests.view', 'purchase_request_changes.view', 'purchase_request_queue.view', 'purchasing_workload.view', 'purchase_orders.view', 'event_followups.view'])
             <li class="menu-title">Compras</li>
-            @endcan
-            @endhasanyrole
+            @endcanany
 
-            @hasanyrole('admin|Solcom|Orden de compra')
-            @can('read')
+            {{-- Gerente y Supervisor consultan SOLCOM y OC de sus proyectos en Mis Proyectos. --}}
+            @if(auth()->user()->can('purchase_requests.view') && auth()->user()->hasFullAccessScope('purchase_requests'))
             <li class="nav-item">
                 <a class="nav-link {{ request()->routeIs('purchase_requests.*') ? 'active' : '' }}"
                    href="{{ route('purchase_requests.index') }}">
@@ -380,11 +491,9 @@
                     <span class="nav-text">SOLCOMs</span>
                 </a>
             </li>
-            @endcan
-            @endhasanyrole
+            @endif
 
-            @hasanyrole('admin|Solcom|Orden de compra')
-            @can('read')
+            @can('purchase_request_changes.view')
             <li class="nav-item">
                 <a class="nav-link {{ request()->routeIs('purchase_request_changes.*') ? 'active' : '' }}"
                    href="{{ route('purchase_request_changes.index') }}">
@@ -398,10 +507,8 @@
                 </a>
             </li>
             @endcan
-            @endhasanyrole
 
-            @hasanyrole('admin|Solcom|Orden de compra')
-            @can('read')
+            @can('purchase_request_queue.view')
             <li class="nav-item">
                 <a class="nav-link {{ request()->routeIs('purchasing.solcom_pile') ? 'active' : '' }}"
                    href="{{ route('purchasing.solcom_pile') }}">
@@ -412,10 +519,17 @@
                 </a>
             </li>
             @endcan
-            @endhasanyrole
 
-            @hasanyrole('admin|Orden de compra')
-            @can('read')
+            @can('event_followups.view')
+            <li class="nav-item">
+                <a class="nav-link {{ request()->routeIs('event_followups.*') ? 'active' : '' }}" href="{{ route('event_followups.index') }}">
+                    <span class="nav-icon"><i class="ri-route-line"></i></span>
+                    <span class="nav-text">Seguimiento de eventos</span>
+                </a>
+            </li>
+            @endcan
+
+            @can('purchasing_workload.view')
             <li class="nav-item">
                 <a class="nav-link {{ request()->routeIs('purchasing.workload') ? 'active' : '' }}"
                    href="{{ route('purchasing.workload') }}">
@@ -426,12 +540,8 @@
                 </a>
             </li>
             @endcan
-            @endhasanyrole
 
-            
-
-            @hasanyrole('admin|Pagos|Orden de compra')
-            @can('read')
+            @if(auth()->user()->hasFullAccessScope('purchase_orders') || auth()->user()->can('purchase_orders.create'))
             <li class="nav-item">
                 <a class="nav-link {{ request()->routeIs('purchase_orders.*') ? 'active' : '' }}"
                    href="{{ route('purchase_orders.index') }}">
@@ -441,17 +551,26 @@
                     <span class="nav-text">Órdenes de Compra</span>
                 </a>
             </li>
-            @endcan
+            @endif
 
+            
+
+            @canany(['invoices.view', 'invoice_intake.view'])
             <li class="nav-item">
-                <a class="nav-link menu-arrow {{ request()->routeIs('invoices.*') ? 'active' : '' }}" href="#sidebarInvoices" data-bs-toggle="collapse" role="button" aria-expanded="{{ request()->routeIs('invoices.*') ? 'true' : 'false' }}" aria-controls="sidebarInvoices">
+                <a class="nav-link menu-arrow {{ request()->routeIs('invoices.*', 'payments.alta_facturas') ? 'active' : '' }}" href="#sidebarInvoices" data-bs-toggle="collapse" role="button" aria-expanded="{{ request()->routeIs('invoices.*', 'payments.alta_facturas') ? 'true' : 'false' }}" aria-controls="sidebarInvoices">
                     <span class="nav-icon">
                         <i class="ri-file-list-3-line"></i>
                     </span>
                     <span class="nav-text">Facturas</span>
                 </a>
-                <div class="collapse {{ request()->routeIs('invoices.*') ? 'show' : '' }}" id="sidebarInvoices">
+                <div class="collapse {{ request()->routeIs('invoices.*', 'payments.alta_facturas') ? 'show' : '' }}" id="sidebarInvoices">
                     <ul class="nav sub-navbar-nav">
+                        @can('invoice_intake.view')
+                        <li class="sub-nav-item">
+                            <a class="sub-nav-link {{ request()->routeIs('payments.alta_facturas') ? 'active' : '' }}" href="{{ route('payments.alta_facturas') }}">Alta de facturas</a>
+                        </li>
+                        @endcan
+                        @can('invoices.view')
                         <li class="sub-nav-item">
                             <a class="sub-nav-link {{ request()->routeIs('invoices.*') && request('payment_condition') === 'contado' ? 'active' : '' }}" href="{{ route('invoices.index', ['payment_condition' => 'contado']) }}">Contado</a>
                         </li>
@@ -461,14 +580,15 @@
                         <li class="sub-nav-item">
                             <a class="sub-nav-link {{ request()->routeIs('invoices.*') && !in_array(request('payment_condition'), ['contado', 'credito'], true) ? 'active' : '' }}" href="{{ route('invoices.index') }}">Ver Todas</a>
                         </li>
+                        @endcan
                     </ul>
                 </div>
             </li>
-            @endhasanyrole
+            @endcanany
 
-            @hasanyrole('admin|Pagos')
-            @can('read')
+            @canany(['payment_authorizations.view', 'payments_payable.view', 'payments_paid.view'])
             <li class="menu-title">Pagos</li>
+                @can('payment_authorizations.view')
                 <li class="nav-item">
                     <a class="nav-link {{ request()->routeIs('payments.index') || request()->routeIs('payments.interactive') ? 'active' : '' }}"
                     href="{{ route('payments.index') }}">
@@ -481,7 +601,9 @@
                         @endif
                     </a>
                 </li>
+                @endcan
 
+                @can('payments_payable.view')
                 <li class="nav-item">
                     <a class="nav-link {{ request()->routeIs('payments.payable') ? 'active' : '' }}"
                     href="{{ route('payments.payable') }}">
@@ -494,7 +616,9 @@
                         @endif
                     </a>
                 </li>
+                @endcan
 
+                @can('payments_paid.view')
                 <li class="nav-item">
                     <a class="nav-link {{ request()->routeIs('payments.paid') ? 'active' : '' }}" href="{{ route('payments.paid') }}">
                         <span class="nav-icon">
@@ -503,11 +627,13 @@
                         <span class="nav-text">Pagado</span>
                     </a>
                 </li>
-            @endcan
-            @endhasanyrole
+                @endcan
+            @endcanany
 
-            @hasanyrole('admin|Solmat')
+            @canany(['concepts.view', 'awarded_prices.view', 'concept_categories.view', 'users.view', 'notifications_audit.view'])
             <li class="menu-title">Configuración</li>
+
+                @canany(['concepts.view', 'awarded_prices.view', 'concept_categories.view'])
 
                 <li class="nav-item">
                     <a class="nav-link menu-arrow {{ request()->routeIs('concepts.*') || request()->routeIs('concept_categories.*') ? 'active' : '' }}" href="#sidebarConcepts" data-bs-toggle="collapse" role="button" aria-expanded="false" aria-controls="sidebarConcepts">
@@ -518,20 +644,27 @@
                     </a>
                     <div class="collapse" id="sidebarConcepts">
                         <ul class="nav sub-navbar-nav">
+                            @can('concepts.view')
                             <li class="sub-nav-item">
                                 <a class="sub-nav-link {{ request()->routeIs('concepts.*') ? 'active' : '' }}" href="{{ route('concepts.index') }}">Conceptos</a>
                             </li>
+                            @endcan
+                            @can('awarded_prices.view')
                             <li class="sub-nav-item">
                                 <a class="sub-nav-link {{ request()->routeIs('concepts.awarded_prices') ? 'active' : '' }}" href="{{ route('concepts.awarded_prices') }}">Precios adjudicados</a>
                             </li>
+                            @endcan
+                            @can('concept_categories.view')
                             <li class="sub-nav-item">
                                 <a class="sub-nav-link {{ request()->routeIs('concept_categories.*') ? 'active' : '' }}" href="{{ route('concept_categories.index') }}">Familias</a>
                             </li>
+                            @endcan
                         </ul>
                     </div>
                 </li>
+                @endcanany
 
-                @role('admin')
+                @can('users.view')
                 <li class="nav-item">
                     <a class="nav-link" href="{{ route('usuarios.index') }}">
                         <span class="nav-icon">
@@ -540,7 +673,9 @@
                         <span class="nav-text">Usuarios</span>
                     </a>
                 </li>
-                
+                @endcan
+
+                @can('notifications_audit.view')
                 <li class="nav-item">
                     <a class="nav-link" href="{{ route('notifications.index') }}">
                         <span class="nav-icon">
@@ -550,8 +685,8 @@
                         <span class="badge bg-danger badge-pill text-end">Hot</span>
                     </a>
                 </li>
-                @endrole
-            @endhasanyrole
+                @endcan
+            @endcanany
         </ul>
     </div>
 </div>

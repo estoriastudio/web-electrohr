@@ -42,8 +42,13 @@ class WorkerFileController extends Controller
 
     public function show(Worker $worker): View
     {
+<<<<<<< HEAD
         $this->ensureWorkerAccess($worker);
         $canManageWorkerFile = true;
+=======
+        $this->authorizeAccess($worker, 'hr_workers');
+        $canManageWorkerFile = $this->canManageWorkers();
+>>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
         $workerFile = WorkerFile::firstOrCreate(['worker_id' => $worker->id]);
         $worker->load('dc3s');
 
@@ -109,7 +114,11 @@ class WorkerFileController extends Controller
 
     public function download(Worker $worker, string $document): mixed
     {
+<<<<<<< HEAD
         $this->ensureDownloadAccess($worker);
+=======
+        $this->authorizeAccess($worker, 'hr_workers');
+>>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
         abort_unless(in_array($document, self::FILE_COLUMNS, true), 404);
 
         $workerFile = $worker->file;
@@ -142,6 +151,7 @@ class WorkerFileController extends Controller
     /** RH descarga cualquier documento; el campo solo los de personas dentro de sus Obras (HR-011). */
     private function ensureDownloadAccess(Worker $worker): void
     {
+<<<<<<< HEAD
         abort_unless(
             HrFieldScope::isUnrestricted() || Worker::query()->inFieldScope(Auth::user())->whereKey($worker->id)->exists(),
             403
@@ -152,4 +162,8 @@ class WorkerFileController extends Controller
     {
         abort_unless(HrFieldScope::isUnrestricted(), 403);
     }
+=======
+        return Auth::user()->can('hr_workers.update');
+    }
+>>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
 }

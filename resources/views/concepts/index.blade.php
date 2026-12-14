@@ -45,14 +45,18 @@
                     <a href="{{ route('concepts.archived') }}" class="btn btn-sm btn-outline-secondary" title="Archivados">
                         <i class="ri-archive-line me-1"></i> Archivados
                     </a>
+                    @can('concepts.create')
                     <button type="button" class="btn btn-sm btn-soft-success"
                             data-bs-toggle="modal" data-bs-target="#modalImportConcepts">
                         <i class="ri-upload-2-line me-1"></i> Importar
                     </button>
+                    @endcan
+                    @can('concepts.create')
                     <button type="button" class="btn btn-sm btn-primary"
                             data-bs-toggle="modal" data-bs-target="#modalCreateConcept">
                         <i class="ri-add-line me-1"></i> Nuevo Concepto
                     </button>
+                    @endcan
                 </div>
             </div>
 
@@ -194,6 +198,7 @@
                                     </td>
                                     <td>
                                         <div class="d-flex gap-2">
+                                            @can('concepts.update')
                                             <button type="button"
                                                     class="btn btn-soft-primary btn-sm btn-edit-concept"
                                                     title="Editar"
@@ -214,6 +219,8 @@
                                                     data-subcategory-id="{{ $concept->concept_subcategory_id }}">
                                                 <i class="ri-edit-line"></i>
                                             </button>
+                                            @endcan
+                                            @can('concepts.update')
                                             <button type="button"
                                                     class="btn btn-soft-warning btn-sm btn-archive-concept"
                                                     title="Archivar"
@@ -222,6 +229,7 @@
                                                     data-description="{{ $concept->description }}">
                                                 <i class="ri-archive-line"></i>
                                             </button>
+                                            @endcan
                                         </div>
                                     </td>
                                 </tr>
@@ -251,6 +259,7 @@
 {{-- ══════════════════════════════════════════════════════════════
      MODAL — Crear concepto
 ══════════════════════════════════════════════════════════════════ --}}
+@can('concepts.create')
 <div class="modal fade" id="modalCreateConcept" tabindex="-1" aria-labelledby="modalCreateConceptLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
@@ -400,6 +409,7 @@
         </div>
     </div>
 </div>
+@endcan
 
 
 {{-- ══════════════════════════════════════════════════════════════
@@ -583,6 +593,7 @@
 {{-- ══════════════════════════════════════════════════════════════
      MODAL — Importar Conceptos
 ══════════════════════════════════════════════════════════════════ --}}
+@can('concepts.create')
 <div class="modal fade" id="modalImportConcepts" tabindex="-1" aria-labelledby="modalImportConceptsLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
@@ -615,6 +626,8 @@
                                 <tr><td><code>ubicacion</code></td><td>Ubicación de almacén</td><td><code>ubicación</code>, <code>warehouse_location</code></td><td class="text-center text-muted">—</td></tr>
                                 <tr><td><code>cantidad</code></td><td>Stock actual inicial</td><td><code>quantity</code></td><td class="text-center text-muted">—</td></tr>
                                 <tr><td><code>precio_unitario</code></td><td>Precio unitario</td><td><code>unit_price</code></td><td class="text-center text-muted">—</td></tr>
+                                <tr><td><code>stock_minimo</code></td><td>Stock mínimo</td><td><code>stock_mínimo</code>, <code>minimum_stock</code></td><td class="text-center text-muted">—</td></tr>
+                                <tr><td><code>stock_maximo</code></td><td>Stock máximo</td><td><code>stock_máximo</code>, <code>maximum_stock</code></td><td class="text-center text-muted">—</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -624,7 +637,7 @@
                             <h6 class="alert-heading fs-12 text-uppercase fw-semibold mb-1">Antes de importar...</h6>
                             <ul class="mb-0 ps-3">
                                 <li>Si el código ya existe, se actualizará su información.</li>
-                                <li>El precio unitario solo se actualiza si la columna viene en el archivo.</li>
+                                <li>El precio unitario y los stocks mínimo y máximo solo se actualizan si la columna viene en el archivo.</li>
                                 <li>La cantidad se registra como existencia inicial solo si el concepto no tiene movimientos de inventario.</li>
                             </ul>
                         </div>
@@ -650,6 +663,7 @@
         </div>
     </div>
 </div>
+@endcan
 
 @endsection
 

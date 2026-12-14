@@ -3,14 +3,17 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
-use Spatie\Permission\PermissionRegistrar;
 
+/**
+ * Fase 5: los roles anteriores (Solmat, Solcom, Inventario, suministros, Proyectos, Engineer…) y los
+ * permisos genéricos create/read/update/delete ya no se crean. Los roles y permisos salen de la matriz
+ * (database/data/access_matrix.php); este seeder se conserva para quien todavía lo llame.
+ */
 class RolesAndPermissionsSeeder extends Seeder
 {
     public function run(): void
     {
+<<<<<<< HEAD
         // Limpiar la caché de permisos
         app()[PermissionRegistrar::class]->forgetCachedPermissions();
 
@@ -46,5 +49,8 @@ class RolesAndPermissionsSeeder extends Seeder
             $role = Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'web']);
             $role->syncPermissions($permissions);
         }
+=======
+        $this->call(AccessMatrixSeeder::class);
+>>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
     }
 }

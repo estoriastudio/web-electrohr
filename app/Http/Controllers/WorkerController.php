@@ -8,12 +8,17 @@ use App\Imports\WorkerPayrollImport;
 use App\Imports\WorkerTerminationImport;
 use App\Models\PositionCategory;
 use App\Models\Worker;
+<<<<<<< HEAD
 use App\Models\WorkerGroup;
 use App\Services\Hr\HrAudit;
 use App\Services\Hr\HrPermissions;
 use App\Services\Hr\WorkerProfileService;
+=======
+use App\Services\AccessMatrix;
+>>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
 use App\Services\NotificationService;
 use App\Services\WorkerTerminationService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -43,7 +48,9 @@ class WorkerController extends Controller
             $section = 'active';
         }
 
+        $user = Auth::user();
         $statusCounts = Worker::query()
+            ->visibleTo($user, 'hr_workers')
             ->selectRaw('status, COUNT(*) as total')
             ->groupBy('status')
             ->pluck('total', 'status');
@@ -52,11 +59,24 @@ class WorkerController extends Controller
             'active' => (int) ($statusCounts['active'] ?? 0),
             'pre_registered' => (int) ($statusCounts['pre_registered'] ?? 0),
             'terminated' => (int) ($statusCounts['terminated'] ?? 0),
+<<<<<<< HEAD
             'without_group' => Worker::whereNull('worker_group_id')->count(),
         ];
 
         $workers = Worker::query()
             ->with(['positionCategory', 'workerGroup'])
+=======
+            'without_project' => Worker::query()->visibleTo($user, 'hr_workers')->whereDoesntHave('groups', fn ($query) => $query->whereNull('worker_group_members.left_at'))->count(),
+        ];
+
+        $workers = Worker::query()
+            ->visibleTo($user, 'hr_workers')
+            ->with([
+                'projectWork',
+                'positionCategory',
+                'groups' => fn ($query) => $query->wherePivotNull('left_at')->with('projectWork'),
+            ])
+>>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
             ->when($search, function ($query) use ($search) {
                 $query->where(function ($workerQuery) use ($search) {
                     $workerQuery->where('employee_code', 'like', "%{$search}%")
@@ -76,11 +96,18 @@ class WorkerController extends Controller
             ->paginate(25)
             ->withQueryString();
 
+<<<<<<< HEAD
         $workerGroups = WorkerGroup::orderBy('name')->get();
+=======
+        $projectWorks = $this->visibleProjectWorks('hr_workers')->orderBy('name')->get();
+>>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
         $positionCategories = PositionCategory::query()->where('active', true)->orderBy('name')->get();
         $canSeeAmounts = HrPermissions::can('seeAmounts');
 
+        $canExport = app(AccessMatrix::class)->hasFullScope($user, 'hr_workers');
+
         return view('human_resources.workers.index', compact(
+            'canExport',
             'workers',
             'workerGroups',
             'search',
@@ -99,7 +126,13 @@ class WorkerController extends Controller
 
     public function export()
     {
+<<<<<<< HEAD
         return Excel::download(new WorkerExport(HrPermissions::can('seeAmounts')), 'trabajadores.xlsx');
+=======
+        abort_unless(app(AccessMatrix::class)->hasFullScope(Auth::user(), 'hr_workers'), 403);
+
+        return Excel::download(new WorkerExport, 'trabajadores.xlsx');
+>>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
     }
 
     public function importPayroll(Request $request): RedirectResponse
@@ -163,16 +196,44 @@ class WorkerController extends Controller
 
     public function show(Worker $worker): View
     {
+<<<<<<< HEAD
         $profile = $this->profileService->profile($worker, Auth::user());
         $receipts = $profile['receipts'];
         $canManageWorker = true;
 
         return view('human_resources.workers.show', compact('worker', 'profile', 'receipts', 'canManageWorker'));
+=======
+        $this->authorizeAccess($worker, 'hr_workers');
+        $canManageWorker = $this->canManageWorkers();
+        $canSeeSalary = ! app(AccessMatrix::class)->hidesField(Auth::user(), 'hr_workers', 'salary');
+
+        $worker->load([
+            'positionCategory',
+            'file',
+            'dc3s',
+            'groups.projectWork',
+            'terminations.projectWork',
+            'terminations.positionCategory',
+            'vacations' => fn ($query) => $query->orderByDesc('start_date'),
+            'incentives' => fn ($query) => $query->orderByDesc('incentive_date'),
+            'attendances.workerGroup.projectWork',
+            'payrollLines' => fn ($query) => $query
+                ->with('payrollPeriod')
+                ->whereHas('payrollPeriod', fn ($periodQuery) => $periodQuery->where('status', 'paid'))
+                ->orderByDesc('payroll_period_id'),
+        ]);
+
+        return view('human_resources.workers.show', compact('worker', 'canManageWorker', 'canSeeSalary'));
+>>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
     }
 
     public function downloadPayrollReceipt(Worker $worker, int $payrollLine): RedirectResponse
     {
+<<<<<<< HEAD
         abort_unless(HrPermissions::can('seeAmounts'), 403);
+=======
+        $this->authorizeAccess($worker, 'hr_workers');
+>>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
 
         // Los recibos se generan con las filas cerradas de la nómina nueva (HR-013).
         return redirect()->route('human_resources.workers.show', $worker)
@@ -286,6 +347,10 @@ class WorkerController extends Controller
 
     public function profilePhoto(Worker $worker): mixed
     {
+<<<<<<< HEAD
+=======
+        $this->authorizeAccess($worker, 'hr_workers');
+>>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
         $path = $worker->profile_photo_path;
 
         abort_unless($path && Storage::disk('s3')->exists($path), 404);
@@ -365,6 +430,14 @@ class WorkerController extends Controller
         }
     }
 
+<<<<<<< HEAD
+=======
+    private function canManageWorkers(): bool
+    {
+        return Auth::user()->can('hr_workers.update');
+    }
+
+>>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
     private function notify(object $model, string $action, string $data): void
     {
         $this->notification->send([

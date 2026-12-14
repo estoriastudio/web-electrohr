@@ -52,6 +52,18 @@
     {
       "path": "docs/public-views.md",
       "tags": "public"
+    },
+    {
+      "path": "docs/purchase-order-payment-health-flow.md",
+      "tags": "controllers"
+    },
+    {
+      "path": "docs/supplier-account-statement.md",
+      "tags": "controllers"
+    },
+    {
+      "path": "docs/checklist-de-hitos-autorizacion-de-pagos.md",
+      "tags": ""
     }
   ],
   "oos": [
@@ -69,6 +81,7 @@
     "Cambios a vite.config.js / package.json"
   ],
   "architecture": {
+<<<<<<< HEAD
     "shared": ["User", "Concept", "ProjectWork"],
     "modules": {
       "ordenes_de_compra": { "name": "Órdenes de Compra", "area": "Compras", "from": ["supplier_portal", "purchase_orders"] },
@@ -81,3 +94,11 @@
     }
   }
 }
+=======
+    "shared": [
+      "User"
+    ],
+    "modules": {}
+  }
+}
+>>>>>>> b02b3155b425109467c5dce3d92a38c87544180e

@@ -50,10 +50,14 @@ class WorkerDc3Controller extends Controller
 
     public function download(Worker $worker, WorkerDc3 $dc3): mixed
     {
+<<<<<<< HEAD
         abort_unless(
             HrFieldScope::isUnrestricted() || Worker::query()->inFieldScope(Auth::user())->whereKey($worker->id)->exists(),
             403
         );
+=======
+        $this->authorizeAccess($worker, 'hr_workers');
+>>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
         $this->ensureBelongsToWorker($worker, $dc3);
 
         abort_unless(Storage::disk('s3')->exists($dc3->file_path), 404);
@@ -85,9 +89,12 @@ class WorkerDc3Controller extends Controller
     {
         abort_unless($dc3->worker_id === $worker->id, 404);
     }
+<<<<<<< HEAD
 
     private function ensureWorkerAccess(Worker $worker): void
     {
         abort_unless(HrFieldScope::isUnrestricted(), 403);
     }
+=======
+>>>>>>> b02b3155b425109467c5dce3d92a38c87544180e
 }
