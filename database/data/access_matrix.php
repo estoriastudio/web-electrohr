@@ -52,6 +52,7 @@ return [
     /*
     | Perfiles del Excel y el rol de Spatie que les corresponde.
     | status: existing = el rol ya existe; new = hay que crearlo.
+    | aliases: otros roles de Spatie con los mismos permisos (respaldo).
     */
     'roles' => [
         'ADM' => [
@@ -105,9 +106,11 @@ return [
             'description' => 'Proveedor externo en el portal. Además del rol, el proveedor debe tener portal_access_enabled.',
         ],
         'RH' => [
-            'name' => 'Recursos Humanos',
-            'status' => 'existing',
-            'description' => 'Trabajadores, cuadrillas, asistencias, nómina e incentivos.',
+            'name' => 'RH Jefe',
+            'aliases' => ['Recursos Humanos'],
+            'status' => 'new',
+            'description' => 'Jefe de Recursos Humanos: trabajadores, cuadrillas, asistencias, cierre de nómina e incentivos.',
+            'decision' => 'Rol nuevo RH Jefe (2026-12-18). Recursos Humanos se conserva como respaldo con los mismos permisos.',
         ],
         'RH-A' => [
             'name' => 'RH Ayudante',
@@ -605,7 +608,8 @@ return [
             'access' => [
                 'DIR' => [
                     'raw' => 'V A',
-                    'actions' => ['view', 'authorize'],
+                    'actions' => ['view', 'create', 'update', 'authorize'],
+                    'decision' => 'Dirección y admin operan la Nómina de RH Jefe igual que RH Jefe: editan, cierran y reabren (2026-12-18).',
                 ],
                 'RH' => [
                     'raw' => 'V C E',

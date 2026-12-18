@@ -65,16 +65,26 @@
 
 			<div class="card-body p-0">
 				<div class="table-responsive">
-					<table class="table align-middle table-hover table-centered mb-0 text-nowrap">
+					{{-- Se ajusta al ancho del contenedor: los textos largos hacen salto de línea en lugar de desbordar. --}}
+					<table class="table align-middle table-hover table-centered mb-0 w-100 awarded-prices-table">
+						<colgroup>
+							<col style="width: 8%">
+							<col style="width: 11%">
+							<col style="width: 33%">
+							<col style="width: 17%">
+							<col style="width: 17%">
+							<col style="width: 6%">
+							<col style="width: 8%">
+						</colgroup>
 						<thead class="bg-light-subtle">
 							<tr>
-								<th>Folio OC</th>
-								<th>Fecha OC</th>
+								<th class="text-nowrap">Folio OC</th>
+								<th class="text-nowrap">Fecha OC</th>
 								<th>Concepto</th>
 								<th>Proyecto</th>
 								<th>Proveedor</th>
-								<th>Unidad</th>
-								<th class="text-end">Precio Adjudicado</th>
+								<th class="text-nowrap">Unidad</th>
+								<th class="text-end">Precio adjudicado</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -88,7 +98,7 @@
 							@else
 								@forelse ($items as $item)
 									<tr>
-										<td>
+										<td class="text-nowrap">
 											@if($item->purchaseOrder)
 												<a href="{{ route('purchase_orders.show', $item->purchaseOrder) }}" class="fw-semibold">
 													#{{ $item->purchaseOrder->folio ?? $item->purchaseOrder->id }}
@@ -97,28 +107,28 @@
 												<span class="text-muted">—</span>
 											@endif
 										</td>
-										<td>
+										<td class="text-nowrap">
 											@if($item->purchaseOrder?->created_at)
 												{{ $item->purchaseOrder->created_at->format('d/m/Y H:i') }}
 											@else
 												<span class="text-muted">—</span>
 											@endif
 										</td>
-										<td class="text-wrap" style="max-width:420px;">
+										<td class="text-break">
 											@if ($item->concept?->code)
 												<span class="badge bg-light text-dark border me-1">{{ $item->concept->code }}</span>
 											@endif
 											{{ $item->concept?->description ?? $item->description }}
 										</td>
-										<td>{{ $item->purchaseOrder?->projectRelation?->name ?? $item->purchaseOrder?->project ?? 'Sin proyecto' }}</td>
-										<td>
+										<td class="text-break">{{ $item->purchaseOrder?->projectRelation?->name ?? $item->purchaseOrder?->project ?? 'Sin proyecto' }}</td>
+										<td class="text-break">
 											{{ $item->purchaseOrder?->supplier?->rfc_name
 												?? $item->purchaseOrder?->supplier?->commercial_name
 												?? 'Sin proveedor' }}
 										</td>
 										
-										<td>{{ $item->unit ?: '—' }}</td>
-										<td class="text-end fw-semibold">${{ number_format((float) $item->unit_price, 2) }} {{ $item->purchaseOrder?->currency ?: '—' }}</td>
+										<td class="text-nowrap">{{ $item->unit ?: '—' }}</td>
+										<td class="text-end fw-semibold text-nowrap">${{ number_format((float) $item->unit_price, 2) }} {{ $item->purchaseOrder?->currency ?: '—' }}</td>
 									</tr>
 								@empty
 									<tr>
@@ -144,3 +154,13 @@
 </div>
 
 @endsection
+
+@push('styles')
+<style>
+	.awarded-prices-table { table-layout: fixed; }
+	@media (max-width: 991.98px) {
+		/* En pantallas angostas vuelve al ancho natural con desplazamiento horizontal. */
+		.awarded-prices-table { table-layout: auto; min-width: 900px; }
+	}
+</style>
+@endpush

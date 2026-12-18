@@ -1,7 +1,7 @@
 @php($late_errors = $errors->getBag('lateOvertime'))
 <div class="modal fade" id="createLateOvertimeModal" tabindex="-1" aria-labelledby="createLateOvertimeLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <form class="modal-content" method="POST" action="{{ route('human_resources.late-overtime-requests.store') }}">
+        <form class="modal-content" method="POST" action="{{ route('human_resources.late-overtime-requests.store') }}" data-confirm-title="Solicitar horas extra fuera de plazo" data-confirm="Las horas extra se enviarán a RRHH para su autorización." data-confirm-ok="Enviar a RRHH">
             @csrf
             <input type="hidden" name="worker_id" value="{{ old('worker_id') }}">
             <input type="hidden" name="project_work_id" value="{{ old('project_work_id') }}">

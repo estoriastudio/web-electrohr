@@ -264,7 +264,7 @@ class PayrollPeriodController extends Controller
     private function authorizeEarlyCutoff(Request $request): void
     {
         $user = $request->user();
-        abort_unless($user instanceof User && $user->can('hr_payroll.update') && ! $user->hasRole('admin'), 403);
+        abort_unless($user instanceof User && $user->can('hr_payroll.update'), 403);
     }
 
     private function notify(PayrollPeriod $payrollPeriod, string $action, string $data): void

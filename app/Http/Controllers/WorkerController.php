@@ -18,6 +18,7 @@ use App\Services\NotificationService;
 use App\Services\WorkerMergeService;
 use App\Services\WorkerTerminationService;
 use App\Services\RestRequestService;
+use App\Services\StandingDeductionService;
 use App\Services\WorkerDocumentPdfService;
 use App\Services\WorkerVacationService;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -240,9 +241,17 @@ class WorkerController extends Controller
         return $redirect;
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, StandingDeductionService $deductions): RedirectResponse
     {
-        $worker = \App\Models\WorkerSalary::saveWorker(new Worker($this->validatedData($request)));
+        $standing = $this->validatedStandingDeductions($request);
+        $worker = DB::transaction(function () use ($request, $standing, $deductions): Worker {
+            $worker = \App\Models\WorkerSalary::saveWorker(new Worker($this->validatedData($request)));
+            if ($standing !== null) {
+                $deductions->apply($worker, $standing['amounts'], $standing['reason'] ?: 'Alta del trabajador', $request->user(), 'standing_reason');
+            }
+
+            return $worker;
+        });
         $this->syncProfilePhoto($request, $worker);
 
         $this->notify($worker, 'create', "creó al trabajador {$worker->first_name} {$worker->last_name}.");
@@ -484,10 +493,12 @@ class WorkerController extends Controller
             ->orderBy('name')
             ->get();
 
-        return view('human_resources.workers.edit', compact('worker', 'positionCategories'));
+        $standingAmounts = app(StandingDeductionService::class)->currentAmounts($worker);
+
+        return view('human_resources.workers.edit', compact('worker', 'positionCategories', 'standingAmounts'));
     }
 
-    public function update(Request $request, Worker $worker): RedirectResponse
+    public function update(Request $request, Worker $worker, StandingDeductionService $deductions): RedirectResponse
     {
         // Un alta en obra con un NSS que ya existe no se guarda: se ofrece fusionar en la bandeja (V6.9).
         if ($worker->status === 'pre_registered' && $worker->field_registered_at && filled($request->input('nss'))) {
@@ -499,7 +510,13 @@ class WorkerController extends Controller
             }
         }
 
-        \App\Models\WorkerSalary::saveWorker($worker->fill($this->validatedData($request, $worker)));
+        $standing = $this->validatedStandingDeductions($request);
+        DB::transaction(function () use ($request, $worker, $standing, $deductions): void {
+            \App\Models\WorkerSalary::saveWorker($worker->fill($this->validatedData($request, $worker)));
+            if ($standing !== null) {
+                $deductions->apply($worker, $standing['amounts'], $standing['reason'], $request->user(), 'standing_reason');
+            }
+        });
         $this->syncProfilePhoto($request, $worker);
 
         $this->notify($worker, 'update', "actualizó la información del trabajador {$worker->first_name} {$worker->last_name}.");
@@ -679,6 +696,37 @@ class WorkerController extends Controller
         $value ??= '';
 
         return preg_match('/^[\x00-\x20]*[=+\-@]/', $value) === 1 ? "'".$value : $value;
+    }
+
+    /**
+     * Descuentos fijos de Infonavit y pensión alimenticia capturados en el formulario del trabajador.
+     * Solo para quien ve montos y administra descuentos (mismos permisos que Caja de ahorro).
+     *
+     * @return array{amounts: array<string, float>, reason: ?string}|null
+     */
+    private function validatedStandingDeductions(Request $request): ?array
+    {
+        $user = $request->user();
+        if (! $user->can('hr_amounts.view') || ! $user->can('hr_loans.update') || ! $request->has('standing_deductions')) {
+            return null;
+        }
+        $data = $request->validate([
+            'standing_deductions.infonavit' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999.99'],
+            'standing_deductions.alimony' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999.99'],
+            'standing_reason' => ['nullable', 'string', 'max:500'],
+        ], [], [
+            'standing_deductions.infonavit' => 'descuento Infonavit',
+            'standing_deductions.alimony' => 'descuento de pensión',
+            'standing_reason' => 'motivo del cambio de descuentos',
+        ]);
+
+        return [
+            'amounts' => [
+                'infonavit' => (float) ($data['standing_deductions']['infonavit'] ?? 0),
+                'alimony' => (float) ($data['standing_deductions']['alimony'] ?? 0),
+            ],
+            'reason' => $data['standing_reason'] ?? null,
+        ];
     }
 
     private function validatedData(Request $request, ?Worker $worker = null): array

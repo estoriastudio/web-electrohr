@@ -31,7 +31,12 @@ class WorkerFile extends Model
         'emergency_contact_ine_path',
         'professional_title_path',
         'professional_license_path',
+        'curp_path',
+        'imss_registration_path',
     ];
+
+    /** Documentos que solo se aceptan en PDF. */
+    public const PDF_ONLY_COLUMNS = ['curp_path', 'imss_registration_path'];
 
     protected $fillable = [
         'worker_id',
@@ -46,6 +51,8 @@ class WorkerFile extends Model
         'emergency_contact_ine_path',
         'professional_title_path',
         'professional_license_path',
+        'curp_path',
+        'imss_registration_path',
         'birth_certificate_expiration_date',
         'address_proof_expiration_date',
         'nss_expiration_date',

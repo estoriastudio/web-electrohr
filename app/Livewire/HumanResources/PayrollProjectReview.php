@@ -127,7 +127,16 @@ class PayrollProjectReview extends Component
             default => null,
         };
 
+        // Resumen como el prototipo v6: lo que el Revisor necesita ver antes de marcar el Proyecto.
+        $summary = [
+            'workers' => $rows->count(),
+            'missing_days' => $rows->sum(fn (array $row) => collect($row['days'])->where('missing', true)->count()),
+            'registered_overtime' => $rows->sum('registered_overtime'),
+            'approved_overtime' => $rows->sum('approved_overtime'),
+        ];
+
         return view('livewire.human-resources.payroll-project-review', [
+            'summary' => $summary,
             'payrollProject' => $payrollProject,
             'rows' => $paginator,
             'sites' => $data['sites'],

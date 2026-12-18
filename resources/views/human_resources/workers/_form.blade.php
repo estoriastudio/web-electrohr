@@ -86,6 +86,38 @@
         @error('weekly_salary')<div class="invalid-feedback">{{ $message }}</div>@enderror
     </div>
     @endcan
+    @if(auth()->user()->can('hr_amounts.view') && auth()->user()->can('hr_loans.update'))
+    @php($standingAmounts = $standingAmounts ?? [])
+    <div class="col-12">
+        <div class="border rounded p-3">
+            <h6 class="mb-1">Descuentos fijos semanales</h6>
+            <p class="text-muted fs-12 mb-3">Se descuentan cada semana en la Nómina de RH Jefe hasta que los cambies. Un cambio aplica desde el periodo actual. Deja 0 si no aplica.</p>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label" for="standing_infonavit">Descuento Infonavit</label>
+                    <div class="input-group">
+                        <span class="input-group-text">$</span>
+                        <input id="standing_infonavit" name="standing_deductions[infonavit]" type="number" min="0" step="0.01" class="form-control @error('standing_deductions.infonavit') is-invalid @enderror" value="{{ old('standing_deductions.infonavit', $standingAmounts['infonavit'] ?? 0) }}">
+                        @error('standing_deductions.infonavit')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="standing_alimony">Descuento pensión alimenticia</label>
+                    <div class="input-group">
+                        <span class="input-group-text">$</span>
+                        <input id="standing_alimony" name="standing_deductions[alimony]" type="number" min="0" step="0.01" class="form-control @error('standing_deductions.alimony') is-invalid @enderror" value="{{ old('standing_deductions.alimony', $standingAmounts['alimony'] ?? 0) }}">
+                        @error('standing_deductions.alimony')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="standing_reason">Motivo del cambio @if($worker)<span class="text-muted fw-normal">(si cambian los descuentos)</span>@endif</label>
+                    <input id="standing_reason" name="standing_reason" type="text" maxlength="500" class="form-control @error('standing_reason') is-invalid @enderror" value="{{ old('standing_reason') }}" @if(! $worker) placeholder="Alta del trabajador" @endif>
+                    @error('standing_reason')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                </div>
+            </div>
+        </div>
+    </div>
+    @endif
     <div class="col-md-6">
         <label class="form-label" for="position_category_id">Puesto <span class="text-muted fw-normal">(opcional)</span></label>
         <select id="position_category_id" name="position_category_id" class="form-select @error('position_category_id') is-invalid @enderror">

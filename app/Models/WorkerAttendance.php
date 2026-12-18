@@ -11,8 +11,10 @@ class WorkerAttendance extends Model
 {
     use HasAccessScope;
 
+    /** tone: color de la etiqueta (clase inc-{tone}), el mismo en captura, revisión y nómina. */
     public const INCIDENTS = [
         'attendance' => [
+            'tone' => 'att',
             'label' => 'Asistencia',
             'abbreviation' => 'A',
             'paid' => true,
@@ -20,13 +22,24 @@ class WorkerAttendance extends Model
             'rh_can_change_day_value' => false,
         ],
         'absence' => [
+            'tone' => 'abs',
             'label' => 'Falta',
             'abbreviation' => 'F',
             'paid' => false,
             'counts_as_worked' => false,
             'rh_can_change_day_value' => false,
         ],
+        // Incapacidad del IMSS: la capturan Supervisor y RH; no se paga ni cuenta como trabajada (2026-12-18).
+        'sick_leave' => [
+            'tone' => 'sick',
+            'label' => 'Incapacidad',
+            'abbreviation' => 'INC',
+            'paid' => false,
+            'counts_as_worked' => false,
+            'rh_can_change_day_value' => false,
+        ],
         'rest' => [
+            'tone' => 'rest',
             'label' => 'Descanso',
             'abbreviation' => 'D',
             'paid' => true,
@@ -34,6 +47,7 @@ class WorkerAttendance extends Model
             'rh_can_change_day_value' => true,
         ],
         'rest_worked' => [
+            'tone' => 'worked',
             'label' => 'Descanso trabajado',
             'abbreviation' => 'DT',
             'paid' => true,
@@ -41,6 +55,7 @@ class WorkerAttendance extends Model
             'rh_can_change_day_value' => false,
         ],
         'vacation' => [
+            'tone' => 'vac',
             'label' => 'Vacaciones',
             'abbreviation' => 'V',
             'paid' => true,
@@ -48,6 +63,7 @@ class WorkerAttendance extends Model
             'rh_can_change_day_value' => true,
         ],
         'vacation_worked' => [
+            'tone' => 'worked',
             'label' => 'Vacaciones trabajadas',
             'abbreviation' => 'VT',
             'paid' => true,
@@ -55,6 +71,7 @@ class WorkerAttendance extends Model
             'rh_can_change_day_value' => false,
         ],
         'day_off_a' => [
+            'tone' => 'off',
             'label' => 'Libranza A',
             'abbreviation' => 'LA',
             'paid' => true,
@@ -62,6 +79,7 @@ class WorkerAttendance extends Model
             'rh_can_change_day_value' => true,
         ],
         'day_off_b' => [
+            'tone' => 'off',
             'label' => 'Libranza B',
             'abbreviation' => 'LB',
             'paid' => true,
@@ -69,6 +87,7 @@ class WorkerAttendance extends Model
             'rh_can_change_day_value' => true,
         ],
         'day_off_c' => [
+            'tone' => 'off',
             'label' => 'Libranza C',
             'abbreviation' => 'LC',
             'paid' => true,

@@ -1,7 +1,7 @@
 @php($release_errors = $errors->getBag('releaseRequest'))
 <div class="modal fade" id="createReleaseModal" tabindex="-1" aria-labelledby="createReleaseLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
-        <form id="create-release-form" class="modal-content" method="POST" action="{{ route('human_resources.release-requests.store') }}">
+        <form id="create-release-form" class="modal-content" method="POST" action="{{ route('human_resources.release-requests.store') }}" data-confirm-title="Reportar salida de obra" data-confirm="La salida de obra se enviará a RRHH para que la resuelva." data-confirm-ok="Enviar a RRHH">
             @csrf
             @isset($release_worker)
                 <input type="hidden" name="worker_ids[]" value="{{ $release_worker->id }}">

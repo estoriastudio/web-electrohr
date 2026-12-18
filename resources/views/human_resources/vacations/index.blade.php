@@ -74,7 +74,7 @@
 @if(auth()->user()->can('hr_vacations.create') && auth()->user()->hasFullAccessScope('hr_vacations', 'create'))
     <div class="modal fade" id="createVacationModal" tabindex="-1" aria-labelledby="createVacationModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-centered">
-            <form class="modal-content" method="POST" action="{{ route('human_resources.worker-vacations.store') }}">
+            <form class="modal-content" method="POST" action="{{ route('human_resources.worker-vacations.store') }}" data-confirm-title="Solicitar vacaciones" data-confirm="La solicitud de vacaciones se enviará a RRHH para su autorización." data-confirm-ok="Enviar a RRHH">
                 @csrf
                 <div class="modal-header"><h2 class="modal-title fs-5" id="createVacationModalLabel">Nueva solicitud de vacaciones</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
                 <div class="modal-body">@include('human_resources.vacations._form')</div>

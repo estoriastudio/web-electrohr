@@ -1,39 +1,52 @@
 <div>
     <div class="card">
-        <div class="card-header border-bottom d-flex justify-content-between align-items-center">
-            <h4 class="card-title mb-0">Obras del Proyecto</h4>
+        <div class="card-header border-bottom d-flex flex-wrap justify-content-between align-items-start gap-2">
+            <div>
+                <h4 class="card-title mb-1">Obras del Proyecto</h4>
+                <p class="text-muted fs-12 mb-0">Verifica la incidencia y las horas extra de cada día, aprueba las HE y confirma la letra del incentivo. Aquí no se ven montos: RH jefe los pone después.</p>
+            </div>
             @can('hr_payroll_review.authorize')
-                <form method="POST" action="{{ route('human_resources.payroll-projects.review', $payrollProject) }}">
+                <form method="POST" action="{{ route('human_resources.payroll-projects.review', $payrollProject) }}" class="text-end">
                     @csrf
                     <button class="btn btn-primary" type="submit" @disabled($blocked)>Revisar Proyecto</button>
-                    @if($blocked)<div class="text-muted fs-12 mt-1">{{ $blocked }}</div>@endif
+                    @if($blocked)<div class="text-muted fs-12 mt-1" style="max-width: 360px">{{ $blocked }}</div>@endif
                 </form>
             @endcan
         </div>
-        <div class="list-group list-group-flush">
-            @forelse($sites as $site)
-                <div class="list-group-item d-flex flex-wrap justify-content-between gap-2" wire:key="payroll-site-{{ $site->id }}">
-                    <span>
-                        {{ $site->name }}
-                        @if(isset($site_reviews[$site->id]))
-                            <span class="text-success">· Revisada por {{ $reviewers[$site_reviews[$site->id]['by']] ?? 'usuario no disponible' }}</span>
-                        @else
-                            <span class="text-muted">· Pendiente</span>
-                        @endif
-                    </span>
-                    @if($can_review && $period_ended)
-                        <form method="POST" action="{{ route('human_resources.payroll-projects.site-reviewed', $payrollProject) }}">
-                            @csrf
-                            <input type="hidden" name="site_id" value="{{ $site->id }}">
-                            <input type="hidden" name="reviewed" value="{{ isset($site_reviews[$site->id]) ? 0 : 1 }}">
-                            <button class="btn btn-soft-primary btn-sm" type="submit">{{ isset($site_reviews[$site->id]) ? 'Quitar revisión' : 'Marcar como revisada' }}</button>
-                        </form>
-                    @endif
-                </div>
-            @empty
-                <div class="list-group-item text-muted">No hay Obras con personal.</div>
-            @endforelse
+        <div class="card-body">
+            <div class="hr-status-list">
+                @forelse($sites as $site)
+                    @php($site_review = $site_reviews[$site->id] ?? null)
+                    <div @class(['hr-status-card', 'is-done' => $site_review]) wire:key="payroll-site-{{ $site->id }}">
+                        <h5>{{ $site->name }}</h5>
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                            @if($site_review)
+                                <span class="fs-12"><span class="badge bg-success-subtle text-success">Revisada</span> {{ $reviewers[$site_review['by']] ?? 'usuario no disponible' }}</span>
+                            @else
+                                <span class="badge bg-warning-subtle text-warning">Pendiente</span>
+                            @endif
+                            @if($can_review && $period_ended)
+                                <form method="POST" action="{{ route('human_resources.payroll-projects.site-reviewed', $payrollProject) }}">
+                                    @csrf
+                                    <input type="hidden" name="site_id" value="{{ $site->id }}">
+                                    <input type="hidden" name="reviewed" value="{{ $site_review ? 0 : 1 }}">
+                                    <button class="btn btn-soft-primary btn-sm" type="submit">{{ $site_review ? 'Quitar revisión' : 'Marcar como revisada' }}</button>
+                                </form>
+                            @endif
+                        </div>
+                    </div>
+                @empty
+                    <div class="text-muted">No hay Obras con personal.</div>
+                @endforelse
+            </div>
         </div>
+    </div>
+
+    <div class="hr-kpis mb-3">
+        <div class="hr-kpi"><span>Trabajadores</span><strong>{{ number_format($summary['workers']) }}</strong></div>
+        <div @class(['hr-kpi', 'is-alert' => $summary['missing_days'] > 0])><span>Días sin captura</span><strong>{{ number_format($summary['missing_days']) }}</strong></div>
+        <div class="hr-kpi"><span>HE registradas</span><strong>{{ rtrim(rtrim(number_format($summary['registered_overtime'], 2), '0'), '.') }} h</strong></div>
+        <div class="hr-kpi"><span>HE aprobadas</span><strong>{{ rtrim(rtrim(number_format($summary['approved_overtime'], 2), '0'), '.') }} h</strong></div>
     </div>
 
     <div class="card">
@@ -64,11 +77,11 @@
             </div>
         </div>
         <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table align-middle text-nowrap table-hover table-centered mb-0">
-                    <thead class="bg-light-subtle">
+            <div class="hr-grid">
+                <table class="table align-middle text-nowrap table-centered mb-0">
+                    <thead>
                         <tr>
-                            <th>Trabajador</th><th>Cuadrilla</th>
+                            <th class="hr-sticky-col">Trabajador</th><th>Cuadrilla</th>
                             @foreach($dates as $date)
                                 <th title="{{ config('payroll.holidays')[$date] ?? '' }}">
                                     {{ \Carbon\Carbon::parse($date)->format('d/m') }} @if(isset(config('payroll.holidays')[$date])) ★ @endif
@@ -82,22 +95,22 @@
                     <tbody>
                         @forelse($rows as $row)
                             <tr wire:key="payroll-worker-{{ $row['worker_id'] }}">
-                                <th scope="row">{{ $row['name'] }}</th><td>{{ $row['worker_group'] ?? '—' }}</td>
+                                <th scope="row" class="hr-sticky-col">{{ $row['name'] }}</th><td>{{ $row['worker_group'] ?? '—' }}</td>
                                 @foreach($row['days'] as $day)
-                                    <td @class(['text-danger' => $day['missing'], 'text-muted' => $day['other_project']])>
+                                    <td @class(['hr-day', 'text-muted' => $day['other_project']])>
                                         @if($day['deferred'])
                                             @if($day['other_project'])
-                                                {{ $day['site'] }}
+                                                <span class="inc inc-other" title="Registrado en otra Obra">{{ $day['site'] }}</span>
                                             @else
-                                                {{ \App\Models\WorkerAttendance::INCIDENTS[$day['incident']]['abbreviation'] ?? '—' }}
+                                                <x-hr.incident :code="$day['incident']" />
                                             @endif
                                             <small class="d-block">Se paga la semana siguiente</small>
                                         @elseif($day['other_project'])
-                                            {{ $day['site'] }}
+                                            <span class="inc inc-other" title="Registrado en otra Obra">{{ $day['site'] }}</span>
                                         @elseif($day['missing'])
-                                            Sin captura
+                                            <x-hr.incident missing />
                                         @else
-                                            {{ \App\Models\WorkerAttendance::INCIDENTS[$day['incident']]['abbreviation'] ?? '—' }}
+                                            <x-hr.incident :code="$day['incident']" />
                                         @endif
                                         @if($day['carried'])<small class="d-block">sem. ant.</small>@endif
                                         @if($day['overtime'] > 0)<small class="d-block">{{ $day['overtime'] }} HE</small>@endif

@@ -65,7 +65,9 @@ class AccessMatrixDataTest extends TestCase
 
     public function test_role_names_are_unique(): void
     {
-        $names = array_column($this->matrix->roles(), 'name');
+        $names = collect(array_keys($this->matrix->roles()))
+            ->flatMap(fn (string $profile) => $this->matrix->roleNames($profile))
+            ->all();
 
         $this->assertSame($names, array_unique($names));
     }

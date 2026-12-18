@@ -1,6 +1,6 @@
 <div class="modal fade" id="rest-proposal-modal" wire:ignore.self tabindex="-1" aria-labelledby="rest-proposal-modal-title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-        <form class="modal-content" wire:submit="proposeRest">
+        <form class="modal-content" wire:submit="proposeRest" data-confirm-title="Proponer descanso" data-confirm="La propuesta de descanso se enviará a RRHH para su autorización." data-confirm-ok="Enviar a RRHH">
             <div class="modal-header">
                 <h2 class="modal-title fs-5" id="rest-proposal-modal-title">Proponer descanso</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>

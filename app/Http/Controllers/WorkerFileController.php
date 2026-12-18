@@ -128,6 +128,8 @@ class WorkerFileController extends Controller
             'emergency_contact_ine_path' => 'INE contacto de emergencia',
             'professional_title_path' => 'Título profesional',
             'professional_license_path' => 'Cédula profesional',
+            'curp_path' => 'CURP',
+            'imss_registration_path' => 'Alta del seguro',
         ];
         $workerFile = $worker->file;
         $documents = collect($labels)
@@ -152,7 +154,9 @@ class WorkerFileController extends Controller
         $rules = ['notes' => 'nullable|string|max:1000'];
 
         foreach (self::FILE_COLUMNS as $column) {
-            $rules[$column] = 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240';
+            $rules[$column] = in_array($column, WorkerFile::PDF_ONLY_COLUMNS, true)
+                ? 'nullable|file|mimes:pdf|max:10240'
+                : 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240';
         }
 
         foreach (self::EXPIRATION_COLUMNS as $column) {

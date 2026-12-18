@@ -12,7 +12,6 @@ class PayrollAdjustmentController extends Controller
 {
     public function store(Request $request, PayrollPeriod $payrollPeriod, PayrollAdjustmentService $adjustments): RedirectResponse
     {
-        abort_if($request->user()->hasRole('admin'), 403);
         $data = $request->validateWithBag('payrollAdjustment', [
             'worker_id' => ['required', 'integer', 'exists:workers,id,deleted_at,NULL'],
             'origin_payroll_period_id' => ['required', 'integer', 'exists:payroll_periods,id'],

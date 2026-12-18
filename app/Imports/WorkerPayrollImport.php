@@ -98,6 +98,12 @@ class WorkerPayrollImport implements ToCollection
                 $worker->restore();
             }
 
+            // APODO es opcional: vacío o sin columna conserva el apodo que ya tenga el trabajador.
+            $nickname = $this->value($values, $headers['nickname']);
+            if ($nickname !== '') {
+                $worker->nickname = mb_substr($nickname, 0, 255);
+            }
+
             $worker->fill([
                 'employee_code' => $employeeCode ?: null,
                 'first_name' => $firstName,
@@ -142,6 +148,7 @@ class WorkerPayrollImport implements ToCollection
         $place = $this->findIndex($headers, fn ($header) => $header === 'LUGAR');
         $group = $this->findIndex($headers, fn ($header) => $header === 'CUADRILLA');
         $hireDate = $this->findIndex($headers, fn ($header) => str_contains($header, 'FECHA DE INGRESO'));
+        $nickname = $this->findIndex($headers, fn ($header) => $header === 'APODO');
 
         if ($nss === null || $firstName === null || $lastNamePaternal === null || $weeklySalary === null) {
             return null;
@@ -171,6 +178,7 @@ class WorkerPayrollImport implements ToCollection
             'place' => $place,
             'group' => $group,
             'hire_date' => $hireDate,
+            'nickname' => $nickname,
         ];
     }
 

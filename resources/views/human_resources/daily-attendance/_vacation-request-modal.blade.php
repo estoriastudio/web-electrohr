@@ -1,6 +1,6 @@
 <div class="modal fade" id="vacation-request-modal" wire:ignore.self tabindex="-1" aria-labelledby="vacation-request-modal-title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-        <form class="modal-content" wire:submit="requestVacation">
+        <form class="modal-content" wire:submit="requestVacation" data-confirm-title="Solicitar vacaciones" data-confirm="La solicitud de vacaciones se enviará a RRHH para su autorización." data-confirm-ok="Enviar a RRHH">
             <div class="modal-header">
                 <h2 class="modal-title fs-5" id="vacation-request-modal-title">Solicitar vacaciones</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>

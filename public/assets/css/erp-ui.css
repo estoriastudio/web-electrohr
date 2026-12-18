@@ -1,0 +1,250 @@
+/*
+ * Ajustes de usabilidad del ERP (ajustes RH 2026-12-18):
+ * menú lateral colapsable por sección, buscador en desplegables y confirmaciones.
+ */
+
+/* ---------- Menú lateral: secciones colapsables ---------- */
+.main-nav .menu-title.erp-section-toggle {
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    user-select: none;
+}
+.main-nav .menu-title.erp-section-toggle:hover,
+.main-nav .menu-title.erp-section-toggle:focus-visible {
+    opacity: .95;
+    outline: none;
+}
+.main-nav .menu-title.erp-section-toggle::after {
+    content: "\ea4e"; /* ri-arrow-down-s-line */
+    font-family: "remixicon";
+    font-size: 14px;
+    line-height: 1;
+    transition: transform .2s ease;
+}
+.main-nav .menu-title.erp-section-toggle[aria-expanded="false"]::after {
+    transform: rotate(-90deg);
+}
+.main-nav .erp-section-count {
+    margin-left: auto;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0;
+    opacity: .8;
+}
+.main-nav .menu-title.erp-section-toggle[aria-expanded="true"] .erp-section-count {
+    display: none;
+}
+/* Solo se esconden cuando los títulos se ven; en el menú compacto todos los íconos quedan disponibles. */
+html:not([data-menu-size=condensed]):not([data-menu-size=sm-hover]) .main-nav .erp-section-collapsed,
+html[data-menu-size=sm-hover] .main-nav:hover .erp-section-collapsed {
+    display: none !important;
+}
+
+/* ---------- Desplegables con buscador ---------- */
+.erp-typeahead {
+    position: fixed;
+    z-index: 2000;
+    min-width: 220px;
+    max-width: min(520px, calc(100vw - 16px));
+    background: var(--bs-body-bg, #fff);
+    border: 1px solid var(--bs-border-color, #dee2e6);
+    border-radius: .375rem;
+    box-shadow: 0 .5rem 1.25rem rgba(0, 0, 0, .15);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+.erp-typeahead__search {
+    border: 0;
+    border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+    border-radius: 0;
+    padding: .5rem .75rem;
+    font-size: 13px;
+}
+.erp-typeahead__search:focus {
+    box-shadow: none;
+}
+.erp-typeahead__list {
+    list-style: none;
+    margin: 0;
+    padding: .25rem 0;
+    overflow-y: auto;
+    max-height: 280px;
+}
+.erp-typeahead__group {
+    padding: .35rem .75rem .15rem;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--bs-secondary-color, #6c757d);
+}
+.erp-typeahead__option {
+    padding: .4rem .75rem;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: normal;
+}
+.erp-typeahead__option[aria-selected="true"] {
+    font-weight: 600;
+}
+.erp-typeahead__option.is-active {
+    background: var(--bs-primary-bg-subtle, #e7f1ff);
+    color: var(--bs-primary-text-emphasis, #052c65);
+}
+.erp-typeahead__option[aria-disabled="true"] {
+    color: var(--bs-secondary-color, #6c757d);
+    cursor: not-allowed;
+}
+.erp-typeahead__option mark {
+    padding: 0;
+    background: var(--bs-warning-bg-subtle, #fff3cd);
+}
+.erp-typeahead__empty {
+    padding: .5rem .75rem;
+    font-size: 13px;
+    color: var(--bs-secondary-color, #6c757d);
+}
+
+/* ---------- Diálogo de confirmación ---------- */
+dialog.erp-confirm {
+    border: 0;
+    border-radius: .5rem;
+    padding: 0;
+    width: min(460px, calc(100vw - 32px));
+    box-shadow: 0 1rem 3rem rgba(0, 0, 0, .25);
+    color: var(--bs-body-color);
+    background: var(--bs-body-bg, #fff);
+}
+dialog.erp-confirm::backdrop {
+    background: rgba(0, 0, 0, .45);
+}
+dialog.erp-confirm .erp-confirm__body {
+    padding: 1.25rem 1.25rem .5rem;
+}
+dialog.erp-confirm .erp-confirm__title {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: .5rem;
+}
+dialog.erp-confirm .erp-confirm__message {
+    font-size: 13px;
+    margin: 0;
+    white-space: pre-line;
+}
+dialog.erp-confirm .erp-confirm__footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: .5rem;
+    padding: 1rem 1.25rem 1.25rem;
+}
+
+/* ---------- RRHH: etiquetas de incidencia (mismos colores que el prototipo v6) ---------- */
+.inc {
+    display: inline-block;
+    min-width: 28px;
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.5;
+    text-align: center;
+    white-space: nowrap;
+}
+.inc-att { background: #e1f3e8; color: #1e7b45; }
+.inc-abs { background: #fde7e5; color: #b42318; }
+.inc-sick { background: #e3ecfb; color: #1d4f91; }
+.inc-rest { background: #eef1f5; color: #6b7385; }
+.inc-worked { background: #e6e1f5; color: #4b3a8c; }
+.inc-vac { background: #def3f7; color: #0f6577; }
+.inc-off { background: #fbeadb; color: #8a4a12; }
+.inc-pending { background: #fff3d6; color: #9a6200; }
+.inc-other { background: #f1f3f6; color: #6b7385; font-weight: 500; }
+/* Botón de incidencia en la captura: conserva el color de la incidencia. */
+.btn.inc-btn { border: 1px solid transparent; font-size: 12px; font-weight: 600; padding: 2px 10px; }
+.btn.inc-btn:hover, .btn.inc-btn:focus-visible { filter: brightness(.96); outline: 2px solid var(--bs-primary); outline-offset: 1px; }
+
+/* ---------- RRHH: tablas tipo hoja de cálculo ---------- */
+.hr-grid {
+    max-height: 70vh;
+    overflow: auto;
+}
+.hr-grid table { border-collapse: separate; border-spacing: 0; }
+.hr-grid thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #fafbfd;
+    box-shadow: inset 0 -1px 0 var(--bs-border-color, #e3e6ee);
+}
+.hr-grid tbody tr:nth-child(even) > * { background-color: #f8fafc; }
+.hr-grid tbody tr:hover > * { background-color: #eef4fb; }
+.hr-grid .hr-sticky-col {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--bs-body-bg, #fff);
+    box-shadow: inset -1px 0 0 var(--bs-border-color, #e3e6ee);
+}
+.hr-grid thead .hr-sticky-col { z-index: 3; background: #fafbfd; }
+.hr-grid td.hr-day { min-width: 64px; }
+
+/* ---------- RRHH: estado por Obra y resumen ---------- */
+.hr-status-list { display: flex; flex-wrap: wrap; gap: .5rem; }
+.hr-status-card {
+    flex: 1 1 220px;
+    border: 1px solid var(--bs-border-color, #e3e6ee);
+    border-left: 4px solid #e0a100;
+    border-radius: .375rem;
+    padding: .5rem .75rem;
+    background: var(--bs-body-bg, #fff);
+}
+.hr-status-card.is-done { border-left-color: #1e7b45; }
+.hr-status-card h5 { font-size: 13px; margin: 0 0 .25rem; }
+.hr-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; }
+.hr-kpi {
+    background: var(--bs-body-bg, #fff);
+    border-radius: .5rem;
+    padding: .875rem 1rem;
+    box-shadow: 0 1px 3px rgba(31, 38, 51, .06), 0 1px 2px rgba(31, 38, 51, .04);
+}
+.hr-kpi span { display: block; font-size: 12px; color: var(--bs-secondary-color, #6b7385); margin-bottom: .125rem; }
+.hr-kpi strong { font-size: 22px; font-weight: 500; }
+.hr-kpi.is-alert strong { color: #9a6200; }
+
+/* ---------- RRHH: navegador de días de la captura ---------- */
+.hr-daynav { display: flex; gap: .375rem; overflow-x: auto; padding-bottom: 2px; }
+.hr-daytab {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 76px;
+    padding: .375rem .625rem;
+    border: 1px solid var(--bs-border-color, #c9cfdb);
+    border-radius: .375rem;
+    background: var(--bs-body-bg, #fff);
+    color: var(--bs-body-color);
+    font-size: 13px;
+    line-height: 1.25;
+    text-decoration: none;
+}
+.hr-daytab span { font-weight: 600; }
+.hr-daytab small { font-size: 11px; color: var(--bs-secondary-color, #6b7385); }
+.hr-daytab:hover { background: var(--bs-primary-bg-subtle, #eeeafe); color: var(--bs-body-color); }
+.hr-daytab.active { background: var(--bs-primary); border-color: var(--bs-primary); color: #fff; }
+.hr-daytab.active small { color: rgba(255, 255, 255, .8); }
+.hr-daytab:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: 2px; }
+.hr-daytab .hr-dot {
+    position: absolute;
+    top: 5px;
+    right: 6px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #e0a100;
+}
+.hr-daytab .hr-dot.is-done { background: #1e7b45; }
+button:hover > .inc-clickable, button:focus-visible > .inc-clickable { outline: 2px solid var(--bs-primary); outline-offset: 1px; }

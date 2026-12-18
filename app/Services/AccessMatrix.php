@@ -53,10 +53,16 @@ class AccessMatrix
             ?? throw new InvalidArgumentException("Perfil desconocido: {$profile}");
     }
 
+    /** @return list<string> Rol principal del perfil y sus alias (roles de respaldo con los mismos permisos). */
+    public function roleNames(string $profile): array
+    {
+        return [$this->roleName($profile), ...($this->roles()[$profile]['aliases'] ?? [])];
+    }
+
     public function profileForRole(string $roleName): ?string
     {
         foreach ($this->roles() as $profile => $role) {
-            if ($role['name'] === $roleName) {
+            if ($role['name'] === $roleName || in_array($roleName, $role['aliases'] ?? [], true)) {
                 return $profile;
             }
         }

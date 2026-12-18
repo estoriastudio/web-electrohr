@@ -61,6 +61,22 @@ class WorkerPayrollImportTest extends TestCase
         $this->assertSame(1, $worker->groups()->wherePivotNull('left_at')->count());
     }
 
+    public function test_it_imports_the_optional_nickname_and_keeps_it_when_blank(): void
+    {
+        $import = app(WorkerPayrollImport::class);
+        $import->collection($this->sheet([
+            ['NOMBRE', 'APODO', 'APELLDO PATERNO', 'SUELDO', 'No. DE SEGURO SOCIAL'],
+            ['FERMIN', 'El Güero', 'LOZA', '2100', '41-91-76-0197-7'],
+        ]));
+        $this->assertSame('El Güero', Worker::where('nss', '41-91-76-0197-7')->value('nickname'));
+
+        $import->collection($this->sheet([
+            ['NOMBRE', 'APODO', 'APELLDO PATERNO', 'SUELDO', 'No. DE SEGURO SOCIAL'],
+            ['FERMIN', '', 'LOZA', '2100', '41-91-76-0197-7'],
+        ]));
+        $this->assertSame('El Güero', Worker::where('nss', '41-91-76-0197-7')->value('nickname'));
+    }
+
     public function test_it_skips_rows_without_an_nss(): void
     {
         $rows = $this->sheet([

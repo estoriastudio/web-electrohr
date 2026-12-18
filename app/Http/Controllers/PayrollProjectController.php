@@ -128,8 +128,7 @@ class PayrollProjectController extends Controller
             ?? $payroll_projects->firstWhere('status', 'reviewed')
             ?? $payroll_projects->first();
         $can_change_cutoff = $period !== null
-            && $request->user()->can('hr_payroll.update')
-            && ! $request->user()->hasRole('admin');
+            && $request->user()->can('hr_payroll.update');
         $cutoff_blocked = match (true) {
             $period === null => null,
             in_array($period->status, ['authorized', 'paid'], true) => 'El periodo ya está autorizado.',
@@ -144,10 +143,10 @@ class PayrollProjectController extends Controller
         $adjustment_workers = $can_register_adjustment
             ? Worker::query()->orderBy('last_name')->orderBy('first_name')->get(['id', 'first_name', 'last_name'])
             : collect();
-        $automatic_adjustments = $request->user()->can('hr_payroll.update') && ! $request->user()->hasRole('admin')
+        $automatic_adjustments = $request->user()->can('hr_payroll.update')
             ? PayrollAdjustment::query()->where('source', 'automatic')->where('created_at', '>=', now()->subDays(7))->count()
             : 0;
-        $pending_compensations = $request->user()->can('hr_payroll.update') && ! $request->user()->hasRole('admin')
+        $pending_compensations = $request->user()->can('hr_payroll.update')
             ? PayrollAdjustmentCompensation::query()->whereNull('applied_adjustment_id')->count()
             : 0;
 
@@ -403,7 +402,7 @@ class PayrollProjectController extends Controller
         $user = $request->user();
         abort_unless(
             $user instanceof User && $user->can('hr_payroll.update')
-                && $user->can('hr_amounts.view') && ! $user->hasRole('admin'),
+                && $user->can('hr_amounts.view'),
             403,
         );
     }

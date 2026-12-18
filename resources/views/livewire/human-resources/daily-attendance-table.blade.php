@@ -21,6 +21,22 @@
                     </div>
                     @unless($valid_date)<div class="text-danger small">Elige una fecha válida que no sea futura.</div>@endunless
                 </div>
+                @if($week_days)
+                    <div class="col-12">
+                        <nav class="hr-daynav" aria-label="Días de la semana de nómina">
+                            @foreach($week_days as $week_day)
+                                <button type="button" wire:key="day-{{ $week_day['date'] }}" wire:click="$set('date', '{{ $week_day['date'] }}')"
+                                    @class(['hr-daytab', 'active' => $week_day['date'] === $date])
+                                    @if($week_day['date'] === $date) aria-current="date" @endif
+                                    title="{{ $week_day['released'] ? 'Día liberado' : 'Día sin liberar' }}">
+                                    <i @class(['hr-dot', 'is-done' => $week_day['released']]) aria-hidden="true"></i>
+                                    <span>{{ $week_day['label'] }}</span>
+                                    <small>{{ $week_day['note'] }}</small>
+                                </button>
+                            @endforeach
+                        </nav>
+                    </div>
+                @endif
                 @if($can_register_field)
                     <div class="col-12 d-flex justify-content-end">
                         <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#fieldRegistrationModal">
@@ -30,17 +46,40 @@
                 @endif
             </div>
             @if($workers)
-                <div class="mt-3 mb-0 alert {{ $editable ? 'alert-info' : 'alert-secondary' }}" role="status">
-                    @if($unlock && $editable)
-                        Fecha habilitada por RH hasta {{ $unlock->expires_at->format('d/m H:i') }}. {{ $unlock->reason }}
-                    @elseif($release)
-                        Día liberado por {{ $release->releasedBy->name }} el {{ $release->released_at->format('d/m H:i') }}.
-                    @elseif($editable)
-                        Día abierto para captura.
-                    @else
-                        Día sin liberar · Solo consulta.
-                    @endif
-                </div>
+                @if($release)
+                    <div class="mt-3 mb-0 alert alert-success d-flex gap-2 align-items-start" role="status">
+                        <i class="ri-checkbox-circle-line fs-18"></i>
+                        <div>
+                            <strong>Captura terminada.</strong> Día liberado por {{ $release->releasedBy->name }} el {{ $release->released_at->format('d/m H:i') }}.
+                            Las incidencias ya están con RH; para cambiarlas se pide una corrección.
+                        </div>
+                    </div>
+                @elseif($editable)
+                    <div class="mt-3 mb-0 alert alert-warning d-flex gap-2 align-items-start" role="status">
+                        <i class="ri-flag-line fs-18"></i>
+                        <div>
+                            @if($unlock)
+                                <div class="mb-1">Fecha habilitada por RH hasta {{ $unlock->expires_at->format('d/m H:i') }}. {{ $unlock->reason }}</div>
+                            @endif
+                            <strong>La captura del {{ $release_date_label }} no ha terminado.</strong>
+                            Cuando todos tengan incidencia, pulsa <strong>Liberar incidencias</strong>: así se cierra el día para esta Obra
+                            (para todos sus Supervisores) y RH lo toma para nómina. Si no lo liberas, la captura queda incompleta.
+                            @if($release_progress)
+                                <div class="mt-1 small">
+                                    @if($release_progress['pending'] > 0)
+                                        <span class="badge bg-warning text-dark">{{ $release_progress['pending'] }} de {{ $release_progress['total'] }} sin captura</span>
+                                        Captura a todos antes de liberar.
+                                    @else
+                                        <span class="badge bg-success">{{ $release_progress['total'] }} de {{ $release_progress['total'] }} capturados</span>
+                                        Ya puedes liberar las incidencias.
+                                    @endif
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                @else
+                    <div class="mt-3 mb-0 alert alert-secondary" role="status">Día sin liberar · Solo consulta.</div>
+                @endif
                 @if($can_unlock)
                     <div class="mt-2 d-flex flex-wrap align-items-center gap-2">
                         @if($unlock)
@@ -69,7 +108,9 @@
             <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <h2 class="card-title mb-0">Padrón de la Obra</h2>
                 @if($editable)
-                    <button type="button" class="btn btn-primary" wire:click="releaseDay" wire:confirm="¿Liberar las incidencias de esta Obra y fecha?" wire:loading.attr="disabled">Liberar incidencias</button>
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#release-confirm-modal">
+                        <i class="ri-lock-line me-1"></i>Liberar incidencias del {{ \Illuminate\Support\Carbon::parse($date)->format('d/m') }}
+                    </button>
                 @endif
                 @if($edit_overtime)
                     <form method="POST" action="{{ route('human_resources.overtime.release', $work) }}" onsubmit="return confirm('¿Liberar las horas extra de esta Obra y fecha? Ya no se podrán cambiar desde Asistencias.')">
@@ -248,9 +289,9 @@
                                         <span class="badge text-bg-warning">Bloqueado</span>
                                         <div class="small">{{ $blocked }}</div>
                                     @elseif($editable)
-                                        <button class="btn btn-sm btn-outline-secondary text-nowrap" type="button" wire:click="openEditor('incident', {{ $worker->id }})">{{ $incidents[$recorded]['label'] ?? 'Pendiente' }}</button>
+                                        <button class="btn btn-sm text-nowrap inc-btn inc-{{ $incidents[$recorded]['tone'] ?? 'pending' }}" type="button" wire:click="openEditor('incident', {{ $worker->id }})">{{ $incidents[$recorded]['label'] ?? 'Pendiente' }}</button>
                                     @else
-                                        {{ $incidents[$recorded]['label'] ?? 'Pendiente' }}
+                                        <span class="inc inc-{{ $incidents[$recorded]['tone'] ?? 'pending' }}">{{ $incidents[$recorded]['label'] ?? 'Pendiente' }}</span>
                                     @endif
                                 </td>
                                 @if($show_overtime)
@@ -345,6 +386,17 @@
             @if($workers->hasPages())
                 <div class="card-footer">{{ $workers->links() }}</div>
             @endif
+            @if($editable && ! $release)
+                {{-- Paso final al terminar de capturar, como en el prototipo v6. --}}
+                <div class="card-footer d-flex flex-wrap justify-content-end align-items-center gap-2">
+                    @if(($release_progress['pending'] ?? 0) > 0)
+                        <span class="text-muted fs-12">Faltan {{ $release_progress['pending'] }} por capturar.</span>
+                    @endif
+                    <button type="button" class="btn btn-primary btn-lg" data-bs-toggle="modal" data-bs-target="#release-confirm-modal">
+                        <i class="ri-lock-line me-1"></i>Liberar incidencias del {{ $release_date_label }}
+                    </button>
+                </div>
+            @endif
         </div>
     @endif
 
@@ -392,6 +444,30 @@
     @if($can_register_field)
         @include('human_resources.daily-attendance._field-registration-modal')
     @endif
+    {{-- Se deja siempre en el DOM para poder cerrarlo después de liberar sin que se quede el fondo oscuro. --}}
+    @if($workers && $work)
+        <div class="modal fade" id="release-confirm-modal" tabindex="-1" aria-labelledby="release-confirm-title" aria-hidden="true" wire:ignore.self>
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="release-confirm-title">Liberar incidencias</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>Se cerrará la captura del <strong>{{ $release_date_label }}</strong> para <strong>{{ $work->name }}</strong> (para todos sus Supervisores).</p>
+                        <p class="mb-0">Con esto terminas la captura de asistencias del día y RH la toma para nómina. Después solo RH podrá habilitar cambios.</p>
+                        @if(($release_progress['pending'] ?? 0) > 0)
+                            <div class="alert alert-warning mt-3 mb-0">{{ $release_progress['pending'] }} trabajador(es) siguen sin captura: no se podrá liberar hasta capturarlos.</div>
+                        @endif
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="button" class="btn btn-primary" wire:click="releaseDay" wire:loading.attr="disabled">Liberar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
     @if($can_unlock && ! $unlock)
         <div class="modal fade" id="attendanceUnlockModal" tabindex="-1" aria-labelledby="attendanceUnlockModalLabel" aria-hidden="true" wire:ignore.self>
             <div class="modal-dialog">
@@ -419,6 +495,10 @@
 
 @script
 <script>
+    $wire.on('release-confirm-close', () => {
+        const releaseModal = document.getElementById('release-confirm-modal');
+        if (releaseModal) bootstrap.Modal.getOrCreateInstance(releaseModal).hide();
+    });
     const modal = document.getElementById('daily-attendance-editor');
     $wire.on('daily-attendance-editor-open', () => bootstrap.Modal.getOrCreateInstance(modal).show());
     $wire.on('daily-attendance-editor-close', () => bootstrap.Modal.getOrCreateInstance(modal).hide());

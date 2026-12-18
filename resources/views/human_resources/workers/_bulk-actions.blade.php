@@ -1,7 +1,7 @@
 @if($vacationProjectWorks->isNotEmpty())
     <div class="modal fade" id="bulkWorkerVacationModal" tabindex="-1" aria-labelledby="bulkWorkerVacationModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <form class="modal-content" method="POST" action="{{ route('human_resources.worker-vacations.store') }}">
+            <form class="modal-content" method="POST" action="{{ route('human_resources.worker-vacations.store') }}" data-confirm-title="Solicitar vacaciones" data-confirm="Las solicitudes de vacaciones se enviarán a RRHH para su autorización." data-confirm-ok="Enviar a RRHH">
                 @csrf
                 <input type="hidden" name="return_to_workers" value="1">
                 <input type="hidden" name="return_to_workers_action" value="vacation">
@@ -48,7 +48,7 @@
 @if($restProjectWorks->isNotEmpty())
     <div class="modal fade" id="bulkWorkerRestModal" tabindex="-1" aria-labelledby="bulkWorkerRestModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-            <form class="modal-content" method="POST" action="{{ route('human_resources.rest-requests.store') }}">
+            <form class="modal-content" method="POST" action="{{ route('human_resources.rest-requests.store') }}" data-confirm-title="Proponer descanso" data-confirm="La propuesta de descanso se enviará a RRHH para su autorización." data-confirm-ok="Enviar a RRHH">
                 @csrf
                 <input type="hidden" name="return_to_workers" value="1">
                 <input type="hidden" name="return_to_workers_action" value="rest">

@@ -1,7 +1,8 @@
 <div class="modal fade" id="daily-attendance-editor" wire:ignore.self tabindex="-1" aria-labelledby="daily-attendance-editor-title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         @if($editor_worker)
-            <form class="modal-content" wire:key="attendance-editor-{{ $editor }}-{{ $editor_worker->id }}" wire:submit="{{ ['incident' => 'capture', 'support' => 'saveSupport', 'departure' => 'reportDeparture'][$editor] }}">
+            <form class="modal-content" wire:key="attendance-editor-{{ $editor }}-{{ $editor_worker->id }}" wire:submit="{{ ['incident' => 'capture', 'support' => 'saveSupport', 'departure' => 'reportDeparture'][$editor] }}"
+                  @if($editor === 'departure') data-confirm-title="Reportar salida de obra" data-confirm="La salida de obra se enviará a RRHH para que la resuelva." data-confirm-ok="Enviar a RRHH" @endif>
                 <div class="modal-header">
                     <h2 class="modal-title fs-5" id="daily-attendance-editor-title">{{ ['incident' => 'Incidencia', 'support' => 'Apoyo', 'departure' => 'Ya no está en mi Obra'][$editor] }}</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>

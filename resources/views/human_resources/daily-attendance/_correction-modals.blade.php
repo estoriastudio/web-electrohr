@@ -1,6 +1,6 @@
 <div class="modal fade" id="changeAttendanceCorrectionModal" wire:ignore.self tabindex="-1" aria-labelledby="changeAttendanceCorrectionTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <form method="POST" action="{{ route('human_resources.attendance-corrections.store') }}" class="modal-content">
+        <form method="POST" action="{{ route('human_resources.attendance-corrections.store') }}" class="modal-content" data-confirm-title="Solicitar corrección" data-confirm="La corrección de asistencia se enviará a RRHH para su autorización." data-confirm-ok="Enviar a RRHH">
             @csrf
             <input type="hidden" name="type" value="change">
             <input type="hidden" name="worker_id" id="change_correction_worker_id" value="{{ old('worker_id') }}">
@@ -42,7 +42,7 @@
 
 <div class="modal fade" id="retroAttendanceCorrectionModal" wire:ignore.self tabindex="-1" aria-labelledby="retroAttendanceCorrectionTitle" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
-        <form method="POST" action="{{ route('human_resources.attendance-corrections.store') }}" class="modal-content">
+        <form method="POST" action="{{ route('human_resources.attendance-corrections.store') }}" class="modal-content" data-confirm-title="Solicitar corrección" data-confirm="La corrección de asistencia se enviará a RRHH para su autorización." data-confirm-ok="Enviar a RRHH">
             @csrf
             <input type="hidden" name="type" value="retro">
             <input type="hidden" name="project_work_id" value="{{ $work?->id }}">

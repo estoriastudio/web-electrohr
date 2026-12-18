@@ -26,6 +26,7 @@
 
     <!-- App css (Require in all Page) -->
     <link href="{{ asset('assets/css/app.css') }}" rel="stylesheet" type="text/css" />
+    <link href="{{ asset('assets/css/erp-ui.css') }}?v={{ filemtime(public_path('assets/css/erp-ui.css')) }}" rel="stylesheet" type="text/css" />
 
     <!-- Theme Config js (Require in all Page) -->
     <script src="{{ asset('assets/js/config.min.js') }}"></script>
@@ -186,6 +187,7 @@
 
      <!-- App Javascript (Require in all Page) -->
      <script src="{{ asset('assets/js/app.js') }}"></script>
+     <script src="{{ asset('assets/js/erp-ui.js') }}?v={{ filemtime(public_path('assets/js/erp-ui.js')) }}"></script>
 
     @if ($errors->any() || session('error'))
     <script>

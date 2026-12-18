@@ -121,17 +121,27 @@
             @elseif($rows->isEmpty())
                 <div class="p-4 text-center text-muted">No hay trabajadores para los filtros seleccionados.</div>
             @else
-                <div class="table-responsive">
-                    <table class="table align-middle text-nowrap table-hover table-centered mb-0">
-                        <thead class="bg-light-subtle">
+                @php
+                    $payroll_settings = \App\Models\PayrollSetting::current();
+                    $sunday_rule = 'sueldo semanal ÷ '.rtrim(rtrim(number_format((float) $payroll_settings->sunday_divisor, 2), '0'), '.')
+                        .' + $'.number_format((float) $payroll_settings->sunday_bonus, 2);
+                @endphp
+                <div class="px-3 py-2 border-bottom text-muted fs-12">
+                    <i class="ri-information-line me-1"></i>Día normal = sueldo semanal ÷ 7. Domingo con Asistencia = {{ $sunday_rule }} (prima dominical).
+                    Libranza A, B y C pagan su % de Configuración de nómina. Incapacidad y Falta no se pagan.
+                </div>
+                <div class="hr-grid">
+                    <table class="table align-middle text-nowrap table-centered mb-0">
+                        <thead>
                             <tr>
-                                <th>Trabajador</th>
+                                <th class="hr-sticky-col">Trabajador</th>
                                 @if(!$this->columnHidden('salary'))<th>Sueldo</th>@endif
                                 @foreach($dates as $date)
                                     @if(!$this->columnHidden('day-'.$date))
                                         <th title="{{ config('payroll.holidays')[$date] ?? '' }}">
                                             {{ \Carbon\Carbon::parse($date)->translatedFormat('D d/m') }}
                                             @if(isset(config('payroll.holidays')[$date])) ★ @endif
+                                            @if(\Carbon\Carbon::parse($date)->isSunday() && in_array($date, $schedule['pay_dates'], true))<small class="d-block text-muted" title="Domingo con Asistencia = {{ $sunday_rule }}">prima dominical</small>@endif
                                             @if(in_array($date, $schedule['carried_dates'], true))<small class="d-block text-muted">sem. ant.</small>@endif
                                             @if(in_array($date, $schedule['deferred_dates'], true))<small class="d-block text-muted">se paga la semana siguiente</small>@endif
                                         </th>
@@ -163,7 +173,7 @@
                         <tbody>
                             @foreach($paginator as $row)
                                 <tr wire:key="payroll-hr-{{ $row['worker_id'] }}">
-                                    <td>
+                                    <td class="hr-sticky-col">
                                         <div class="fw-medium">{{ $row['name'] }}</div>
                                         @if($row['worker_group'])
                                             <span class="text-muted fs-12">{{ $row['worker_group'] }}</span>
@@ -188,25 +198,27 @@
                                         @if(!$this->columnHidden('day-'.$date))
                                             @php
                                                 $day = $row['days'][$date];
-                                                $incident = $day['incident'] ? (\App\Models\WorkerAttendance::INCIDENTS[$day['incident']]['abbreviation'] ?? '—') : '—';
                                                 $editable_day = \App\Models\WorkerAttendance::INCIDENTS[$day['incident']]['rh_can_change_day_value'] ?? false;
                                                 $day_field = 'day_amounts:'.$date;
                                             @endphp
-                                            <td @class(['text-muted' => $day['other_project'], 'text-danger' => $day['missing']])>
+                                            <td @class(['hr-day', 'text-muted' => $day['other_project']])>
                                                 @if($day['deferred'])
-                                                    {{ $day['other_project'] ? $day['site'] : $incident }}
+                                                    @if($day['other_project'])
+                                                        <span class="inc inc-other" title="Registrado en otra Obra">{{ $day['site'] }}</span>
+                                                    @else
+                                                        <x-hr.incident :code="$day['incident']" />
+                                                    @endif
                                                     <small class="d-block">Se paga la semana siguiente</small>
                                                 @elseif($can_update && $day['site_id'] && !$day['other_project'])
-                                                    <button class="btn btn-link btn-sm p-0" type="button"
+                                                    {{-- Clic en la etiqueta para cambiar la incidencia con motivo (prototipo v6). --}}
+                                                    <button class="btn p-0 border-0 bg-transparent" type="button" title="Cambiar incidencia"
                                                         wire:click="prepareIncidentChange({{ $row['worker_id'] }}, '{{ $date }}')">
-                                                        {{ $day['missing'] ? 'Sin captura' : $incident }}
+                                                        <x-hr.incident :code="$day['incident']" :missing="$day['missing']" class="inc-clickable" />
                                                     </button>
                                                 @elseif($day['other_project'])
-                                                    {{ $day['site'] }}
-                                                @elseif($day['missing'])
-                                                    Sin captura
+                                                    <span class="inc inc-other" title="Registrado en otra Obra">{{ $day['site'] }}</span>
                                                 @else
-                                                    {{ $incident }}
+                                                    <x-hr.incident :code="$day['incident']" :missing="$day['missing']" />
                                                 @endif
                                                 @if($day['overtime'] > 0)<small class="d-block">{{ $day['overtime'] }} HE</small>@endif
                                                 @if($day['pending'])<small class="d-block text-warning">Corrección pendiente</small>@endif

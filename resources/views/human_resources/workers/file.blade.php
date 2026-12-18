@@ -18,6 +18,8 @@
 	'emergency_contact_ine_path' => ['label' => 'INE contacto de emergencia', 'expiration' => 'emergency_contact_ine_expiration_date'],
 	'professional_title_path' => ['label' => 'Título profesional (opcional)'],
 	'professional_license_path' => ['label' => 'Cédula profesional (opcional)'],
+	'curp_path' => ['label' => 'CURP (PDF)', 'pdf_only' => true],
+	'imss_registration_path' => ['label' => 'Alta del seguro (PDF)', 'pdf_only' => true],
 ])
 <div class="card">
 	<div class="card-header d-flex justify-content-between align-items-center">
@@ -47,7 +49,7 @@
 								@endif
 							</div>
 							@if($canManageWorkerFile)
-								<input id="{{ $field }}" name="{{ $field }}" type="file" accept=".pdf,.jpg,.jpeg,.png" class="form-control mb-2">
+								<input id="{{ $field }}" name="{{ $field }}" type="file" accept="{{ ($document['pdf_only'] ?? false) ? '.pdf,application/pdf' : '.pdf,.jpg,.jpeg,.png' }}" class="form-control mb-2">
 							@endif
 							@if($canManageWorkerFile && isset($document['expiration']))
 								<label class="form-label fs-12" for="{{ $document['expiration'] }}">Fecha de vencimiento</label>

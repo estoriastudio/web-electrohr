@@ -193,7 +193,7 @@
             @php
                 $hrMenuUser = auth()->user();
                 $hrMenuAdmin = $hrMenuUser->hasRole('admin');
-                $hrMenuWorkers = $hrMenuAdmin || $hrMenuUser->hasAnyRole(['Supervisor', 'Gerente de Proyecto', 'Recursos Humanos', 'RH Ayudante']);
+                $hrMenuWorkers = $hrMenuAdmin || $hrMenuUser->hasAnyRole(['Supervisor', 'Gerente de Proyecto', 'RH Jefe', 'Recursos Humanos', 'RH Ayudante']);
                 $hrMenuMyWorkers = $hrMenuUser->hasAnyRole(['Supervisor', 'Gerente de Proyecto']);
                 $hrMenuPayrollReview = $hrMenuUser->canAny(['hr_payroll_review.view', 'hr_payroll.view']);
                 $hrMenuPayrollHr = $hrMenuUser->canAny(['hr_payroll.view', 'hr_payroll.update']) && $hrMenuUser->can('hr_amounts.view');
@@ -762,4 +762,65 @@
         </ul>
     </div>
 </div>
+<script>
+    // Secciones del menú colapsables (ajustes RH 2026-12-18). El estado se guarda en una cookie de sesión:
+    // se comparte entre pestañas y se borra al cerrar el navegador. Corre aquí, justo después del menú, para que no parpadee.
+    (function () {
+        var nav = document.getElementById('navbar-nav');
+        if (!nav) return;
+        var cookieName = 'erp_sidebar_collapsed';
+        var read = function () {
+            var match = document.cookie.match(new RegExp('(?:^|; )' + cookieName + '=([^;]*)'));
+            try { return match ? JSON.parse(decodeURIComponent(match[1])) : []; } catch (e) { return []; }
+        };
+        var write = function (list) {
+            document.cookie = cookieName + '=' + encodeURIComponent(JSON.stringify(list)) + '; path=/; SameSite=Lax';
+        };
+        var collapsed = read();
+        var titles = Array.prototype.filter.call(nav.children, function (el) { return el.classList.contains('menu-title'); });
+
+        titles.forEach(function (title, index) {
+            if (index === 0) return; // "Menu": Vista General siempre visible.
+            var items = [];
+            for (var el = title.nextElementSibling; el && !el.classList.contains('menu-title'); el = el.nextElementSibling) {
+                if (el.tagName === 'LI') items.push(el);
+            }
+            if (!items.length) return;
+
+            var name = title.textContent.trim();
+            var hasActive = items.some(function (li) { return li.querySelector('.active'); });
+            var label = document.createElement('span');
+            label.textContent = name;
+            var count = document.createElement('span');
+            count.className = 'erp-section-count';
+            count.textContent = items.length;
+            title.textContent = '';
+            title.appendChild(label);
+            title.appendChild(count);
+            title.classList.add('erp-section-toggle');
+            title.setAttribute('role', 'button');
+            title.setAttribute('tabindex', '0');
+            title.setAttribute('title', 'Mostrar u ocultar ' + name);
+
+            var apply = function (expanded) {
+                title.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+                items.forEach(function (li) { li.classList.toggle('erp-section-collapsed', !expanded); });
+            };
+            // La sección de la página actual siempre se abre.
+            apply(hasActive || collapsed.indexOf(name) === -1);
+
+            var toggle = function () {
+                var expanded = title.getAttribute('aria-expanded') !== 'true';
+                apply(expanded);
+                var list = read().filter(function (item) { return item !== name; });
+                if (!expanded) list.push(name);
+                write(list);
+            };
+            title.addEventListener('click', toggle);
+            title.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggle(); }
+            });
+        });
+    })();
+</script>
 <!-- ========== App Menu End ========== -->

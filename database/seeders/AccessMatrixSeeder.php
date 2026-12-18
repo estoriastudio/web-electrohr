@@ -36,9 +36,11 @@ class AccessMatrixSeeder extends Seeder
             ->delete();
 
         foreach (array_keys($matrix->roles()) as $profile) {
-            // Fase 5: cada rol queda solo con los permisos de la matriz.
-            Role::findOrCreate($matrix->roleName($profile), 'web')
-                ->syncPermissions($matrix->permissionsFor($profile));
+            // Fase 5: cada rol queda solo con los permisos de la matriz. Los alias reciben los mismos.
+            foreach ($matrix->roleNames($profile) as $roleName) {
+                Role::findOrCreate($roleName, 'web')
+                    ->syncPermissions($matrix->permissionsFor($profile));
+            }
         }
 
         $registrar->forgetCachedPermissions();

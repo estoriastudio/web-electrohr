@@ -1,6 +1,6 @@
 <div class="modal fade" id="createRestRequestModal" tabindex="-1" aria-labelledby="createRestRequestModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-        <form class="modal-content" method="POST" action="{{ route('human_resources.rest-requests.store') }}">
+        <form class="modal-content" method="POST" action="{{ route('human_resources.rest-requests.store') }}" data-confirm-title="Proponer descanso" data-confirm="La propuesta de descanso se enviará a RRHH para su autorización." data-confirm-ok="Enviar a RRHH">
             @csrf
             <input type="hidden" name="project_work_id" value="{{ $rest_work->id }}">
             <input type="hidden" name="worker_ids[]" value="{{ $rest_worker->id }}">

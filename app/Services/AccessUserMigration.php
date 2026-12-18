@@ -105,7 +105,7 @@ class AccessUserMigration
         $profiles = array_values(array_unique($profiles));
         $missing = array_values(array_filter(
             $profiles,
-            fn (string $profile) => ! in_array($this->matrix->roleName($profile), $current, true),
+            fn (string $profile) => array_intersect($this->matrix->roleNames($profile), $current) === [],
         ));
 
         return compact('user', 'current', 'profiles', 'missing', 'flags');

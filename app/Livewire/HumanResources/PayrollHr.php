@@ -250,7 +250,7 @@ class PayrollHr extends Component
         $sites = ProjectWork::query()->where('project_id', $project->project_id)->orderBy('name')->get(['id', 'name']);
         $incomplete = $all_rows->flatMap(fn ($row) => collect($row['incomplete'] ?? [])
             ->map(fn ($reason) => $row['name'].': '.$reason));
-        $can_manage = $user->can('hr_payroll.update') && ! $user->hasRole('admin');
+        $can_manage = $user->can('hr_payroll.update');
         $can_update = $project->status === 'reviewed' && $can_manage;
         $blocked = match (true) {
             $project->status === 'open' => 'El Proyecto sigue en revisión del Revisor.',
@@ -465,7 +465,7 @@ class PayrollHr extends Component
         $user = auth()->user();
         abort_unless(
             $user instanceof User && $user->can('hr_payroll.update')
-                && $user->can('hr_amounts.view') && ! $user->hasRole('admin'),
+                && $user->can('hr_amounts.view'),
             403,
         );
     }

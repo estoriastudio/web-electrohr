@@ -6,6 +6,7 @@ use App\Models\StandingDeduction;
 use App\Models\Worker;
 use App\Services\NotificationService;
 use App\Services\SavingsMovementService;
+use App\Services\StandingDeductionService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -54,49 +55,14 @@ class StandingDeductionController extends Controller
         return redirect()->route('human_resources.standing-deductions.index');
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, StandingDeductionService $deductions): RedirectResponse
     {
         $rules = ['worker_id' => ['required', 'integer', 'exists:workers,id'], 'reason' => ['nullable', 'string', 'max:500']];
         foreach (array_keys(StandingDeduction::LABELS) as $type) {
             $rules["amounts.{$type}"] = ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999.99'];
         }
         $data = $request->validate($rules);
-        $period = today()->startOfWeek(Carbon::FRIDAY);
-
-        $changed = DB::transaction(function () use ($request, $data, $period): bool {
-            $worker = Worker::query()->lockForUpdate()->findOrFail($data['worker_id']);
-            $current = $worker->standingDeductions()->forPeriod($period)->get()->keyBy('type');
-            $changed = false;
-
-            foreach (StandingDeduction::LABELS as $type => $label) {
-                $previous = $current->get($type);
-                $before = (int) round(($previous?->weekly_amount ?? 0) * 100);
-                $after = (int) round($data['amounts'][$type] * 100);
-                if ($before === $after) {
-                    continue;
-                }
-                if (blank($data['reason'] ?? null)) {
-                    throw ValidationException::withMessages(['reason' => 'Escribe el motivo del cambio.']);
-                }
-
-                $previous?->update(['until_period_start' => $period->toDateString()]);
-                $next = $after > 0 ? $worker->standingDeductions()->create([
-                    'type' => $type, 'weekly_amount' => $after / 100, 'from_period_start' => $period->toDateString(),
-                    'reason' => $data['reason'], 'created_by_user_id' => $request->user()->id,
-                ]) : null;
-
-                $old = number_format($before / 100, 2);
-                $new = number_format($after / 100, 2);
-                $this->notification->send([
-                    'type' => 'StandingDeduction', 'action_by' => $request->user()->id,
-                    'model_action' => $previous ? 'update' : 'create', 'model_id' => ($next ?? $previous)->id,
-                    'data' => "cambió los descuentos fijos de {$worker->fullName()}. {$label}: \${$old} por semana → \${$new} por semana desde {$period->toDateString()}. Motivo: {$data['reason']}",
-                ]);
-                $changed = true;
-            }
-
-            return $changed;
-        }, 3);
+        $changed = $deductions->apply(Worker::query()->findOrFail($data['worker_id']), $data['amounts'], $data['reason'] ?? null, $request->user());
 
         return $changed ? back()->with('success', 'Descuentos fijos actualizados.') : back()->with('info', 'No hubo cambios en los descuentos fijos.');
     }

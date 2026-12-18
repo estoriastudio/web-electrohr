@@ -167,7 +167,7 @@
                             <input id="draft_start_date" type="date" wire:model="startDate" min="{{ $periodStart->toDateString() }}" max="{{ $periodEnd->toDateString() }}" class="form-control @error('startDate') is-invalid @enderror">
                             @error('startDate')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             <div class="d-grid gap-2 mt-3">
-                                <button type="button" class="btn btn-primary" wire:click="sendDraft" wire:loading.attr="disabled" @disabled($draft->lines->isEmpty())>
+                                <button type="button" class="btn btn-primary" wire:click="sendDraft" data-confirm-title="Solicitar personal" data-confirm="La solicitud de personal se enviará a RRHH para que asigne a las personas." data-confirm-ok="Enviar a RRHH" wire:loading.attr="disabled" @disabled($draft->lines->isEmpty())>
                                     <i class="ri-send-plane-line me-1"></i>Enviar solicitud a RH
                                 </button>
                                 <button type="button" class="btn btn-outline-danger btn-sm" wire:click="discardDraft" wire:confirm="¿Descartar este borrador y sus personas?">

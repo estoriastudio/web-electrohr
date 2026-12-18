@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\DB;
 
 class DailyAttendanceService
 {
-    public const NORMAL_INCIDENTS = ['attendance', 'absence', 'day_off_a', 'day_off_b', 'day_off_c'];
+    public const NORMAL_INCIDENTS = ['attendance', 'absence', 'sick_leave', 'day_off_a', 'day_off_b', 'day_off_c'];
 
     public const RATES = ['A', 'B', 'C', 'D', 'NA'];
 

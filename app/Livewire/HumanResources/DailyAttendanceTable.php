@@ -4,6 +4,7 @@ namespace App\Livewire\HumanResources;
 
 use App\Models\LateOvertimeRequest;
 use App\Models\AttendanceCorrection;
+use App\Models\AttendanceDayRelease;
 use App\Models\PayrollPeriod;
 use App\Models\PositionCategory;
 use App\Models\ProjectWork;
@@ -362,10 +363,13 @@ class DailyAttendanceTable extends Component
     public function releaseDay(DailyAttendanceService $attendance): void
     {
         $this->perform(function () use ($attendance): void {
-            $attendance->release($this->work($attendance), $this->date, $this->actor());
+            $work = $this->work($attendance);
+            $attendance->release($work, $this->date, $this->actor());
             $this->reset('selected');
-            $this->dispatch('flash', type: 'success', message: 'Se liberaron las incidencias.');
+            $this->dispatch('flash', type: 'success', message: 'Captura terminada: se liberaron las incidencias de '
+                .$work->name.' del '.Carbon::parse($this->date)->format('d/m/Y').'. Ya están disponibles para RH.');
         });
+        $this->dispatch('release-confirm-close');
     }
 
     public function render()
@@ -392,6 +396,38 @@ class DailyAttendanceTable extends Component
         $release = $work && $valid_date ? $attendance->releases($work, $this->date)->with('releasedBy')->first() : null;
         $unlock = $work && $valid_date ? $attendance->unlocks($work, $this->date)->active()->latest('id')->first() : null;
         $editable = $work && $valid_date && $attendance->canCapture($actor, $work) && $attendance->isEditable($this->date, $release, $unlock);
+        // Días de la semana de nómina en curso con su estado, como el navegador de días del prototipo v6.
+        $week_days = [];
+        if ($work) {
+            // Desde el viernes de la semana en curso; el viernes también se ve el jueves (ayer).
+            $week_start = today()->startOfWeek(Carbon::FRIDAY)->min(today()->subDay());
+            $released_dates = AttendanceDayRelease::query()->where('project_work_id', $work->id)
+                ->whereBetween('date', [$week_start->toDateString(), today()->toDateString()])
+                ->pluck('date')->map(fn ($value) => Carbon::parse($value)->toDateString())->flip();
+            for ($day = $week_start->copy(); $day->lte(today()); $day->addDay()) {
+                $key = $day->toDateString();
+                $week_days[] = [
+                    'date' => $key,
+                    'label' => ucfirst(rtrim($day->translatedFormat('D'), '.')).' '.$day->format('d'),
+                    'released' => $released_dates->has($key),
+                    'note' => match (true) {
+                        $day->isToday() => 'Hoy',
+                        $released_dates->has($key) => 'liberado',
+                        $day->isYesterday() => 'Ayer',
+                        default => 'sin liberar',
+                    },
+                ];
+            }
+        }
+        // Avance de la captura para el aviso de "Liberar incidencias": la captura del día termina al liberarla.
+        $release_progress = null;
+        if ($editable && ! $release) {
+            $roster = $attendance->rosterWithDay($work, $this->date)->get();
+            $release_progress = [
+                'total' => $roster->count(),
+                'pending' => $roster->filter(fn (Worker $worker) => $attendance->isPending($worker, $work, $this->date))->count(),
+            ];
+        }
         $show_rates = $workers && $actor->can('hr_incentives.view') && $attendance->incentiveDay($this->date);
         $rates = $show_rates ? $attendance->rates($this->date, $workers->getCollection()->modelKeys())->pluck('rate_type', 'worker_id') : collect();
         $supports = $workers ? WorkerSupport::query()->where('from_project_work_id', $work->id)->where('date', $this->date)
@@ -433,7 +469,9 @@ class DailyAttendanceTable extends Component
         return view('livewire.human-resources.daily-attendance-table', [
             'can_unlock' => $can_unlock,
             'attendance' => $attendance, 'works' => $works, 'work' => $work, 'workers' => $workers, 'valid_date' => $valid_date,
-            'release' => $release, 'unlock' => $unlock, 'editable' => $editable, 'show_rates' => $show_rates,
+            'release' => $release, 'release_progress' => $release_progress, 'week_days' => $week_days,
+            'release_date_label' => $valid_date ? Carbon::parse($this->date)->format('d/m/Y') : '',
+            'unlock' => $unlock, 'editable' => $editable, 'show_rates' => $show_rates,
             'edit_rates' => $editable && $actor->canAny(['hr_incentives.create', 'hr_incentives.update']),
             'rates' => $rates, 'supports' => $supports, 'editor_worker' => $editor_worker,
             'show_overtime' => $show_overtime, 'edit_overtime' => $edit_overtime, 'overtime_closed' => $overtime_closed,

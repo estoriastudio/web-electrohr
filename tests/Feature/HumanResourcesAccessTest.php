@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\PayrollPeriod;
 use App\Models\Project;
 use App\Models\ProjectWork;
 use App\Models\User;
@@ -142,7 +143,7 @@ class HumanResourcesAccessTest extends TestCase
 
     public function test_human_resources_and_admin_keep_full_access(): void
     {
-        foreach (['Recursos Humanos', 'admin'] as $role) {
+        foreach (['RH Jefe', 'Recursos Humanos', 'admin'] as $role) {
             $this->actingAs($this->userWithRole($role));
 
             $this->get(route('human_resources.workers.index'))->assertOk()->assertSee('Propio')->assertSee('Ajeno');
@@ -153,6 +154,44 @@ class HumanResourcesAccessTest extends TestCase
                 ->assertRedirect(route('human_resources.worker-groups.index'));
             $this->assertDatabaseHas('worker_groups', ['name' => "Cuadrilla {$role}", 'project_work_id' => null]);
         }
+    }
+
+    public function test_rh_jefe_and_its_fallback_role_have_the_same_permissions(): void
+    {
+        $jefe = Role::findByName('RH Jefe', 'web')->permissions->pluck('name')->sort()->values()->all();
+        $fallback = Role::findByName('Recursos Humanos', 'web')->permissions->pluck('name')->sort()->values()->all();
+
+        $this->assertNotEmpty($jefe);
+        $this->assertSame($jefe, $fallback);
+        $this->assertContains('hr_payroll.update', $jefe);
+    }
+
+    public function test_direction_and_admin_operate_rh_jefe_payroll(): void
+    {
+        $period = PayrollPeriod::create([
+            'week_number' => 1, 'year' => 2026, 'start_date' => '2026-01-02', 'end_date' => '2026-01-08',
+            'cutoff_date' => '2026-01-08', 'status' => 'open',
+        ]);
+
+        foreach (['Dirección', 'admin'] as $role) {
+            $this->actingAs($this->userWithRole($role));
+
+            $this->get(route('human_resources.payroll-projects.hr'))->assertOk();
+            // Antes admin recibía 403 y Dirección no tenía hr_payroll.update; ahora llegan a la validación.
+            $this->post(route('human_resources.payroll-periods.adjustments.store', $period), [])->assertSessionHasErrors();
+            $this->post(route('human_resources.payroll-periods.early-cutoff', $period), ['early_cutoff_date' => '2025-12-01'])
+                ->assertSessionHasErrors('early_cutoff_date');
+        }
+    }
+
+    public function test_payroll_reviewer_reviews_incidents_without_amounts(): void
+    {
+        $this->actingAs($this->userWithRole('Revisor de Nómina'));
+
+        $this->get(route('human_resources.payroll-projects.index'))->assertOk();
+        $this->get(route('human_resources.payroll-projects.hr'))->assertForbidden();
+        $this->get(route('human_resources.payroll.people'))->assertForbidden();
+        $this->get(route('human_resources.workers.show', $this->ownWorker))->assertForbidden();
     }
 
     public function test_roles_without_matrix_permissions_are_rejected(): void
