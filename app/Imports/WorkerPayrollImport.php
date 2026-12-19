@@ -19,6 +19,9 @@ class WorkerPayrollImport implements ToCollection
 
     private array $mergedNssMatches = [];
 
+    /** @var array<string, WorkerGroup> Cuadrillas ya resueltas en esta importación, por Obra y nombre normalizado. */
+    private array $groupCache = [];
+
     private array $summary = [
         'created' => 0,
         'updated' => 0,
@@ -243,10 +246,7 @@ class WorkerPayrollImport implements ToCollection
             return;
         }
 
-        $workerGroup = WorkerGroup::firstOrCreate(
-            ['name' => $groupName, 'project_work_id' => $projectWork->id],
-            ['status' => 'active'],
-        );
+        $workerGroup = $this->findOrCreateGroup($projectWork, $groupName);
         $currentGroup = $worker->currentGroup();
 
         if ($currentGroup?->is($workerGroup)) {
@@ -262,6 +262,56 @@ class WorkerPayrollImport implements ToCollection
         }
 
         $this->membershipService->add($workerGroup, $worker, $membershipDate);
+    }
+
+    /**
+     * Dentro de una Obra el nombre de cuadrilla no se repite: cualquier coincidencia de nombre
+     * (sin importar mayúsculas, acentos ni espacios de más) vincula a esa cuadrilla.
+     * Busca primero las cuadrillas de la Obra y después las creadas en la plataforma, que desde
+     * HR-020 no tienen Obra (esa queda en la Obra). Solo crea una cuadrilla si no hay ninguna con ese nombre.
+     * El mismo nombre en Obras distintas son cuadrillas distintas (decisión 2026-12-18).
+     */
+    private function findOrCreateGroup(ProjectWork $projectWork, string $groupName): WorkerGroup
+    {
+        $name = preg_replace('/\s+/u', ' ', trim($groupName)) ?? trim($groupName);
+        $key = $projectWork->id.'|'.$this->normalize($name);
+
+        if (isset($this->groupCache[$key])) {
+            return $this->groupCache[$key];
+        }
+
+        $match = WorkerGroup::query()
+            ->where(fn ($query) => $query->where('project_work_id', $projectWork->id)->orWhereNull('project_work_id'))
+            ->get()
+            ->filter(fn (WorkerGroup $group) => $this->normalize($group->name) === $this->normalize($name))
+            ->sortBy(fn (WorkerGroup $group) => [
+                $group->project_work_id === $projectWork->id ? 0 : 1,
+                $group->status === 'active' ? 0 : 1,
+                $group->id,
+            ])
+            ->first();
+
+        if ($match) {
+            $changes = [];
+            if ($match->project_work_id === null) {
+                // Una cuadrilla por Obra: la creada en la plataforma queda en la primera Obra que la usa;
+                // otra Obra con el mismo nombre tendrá la suya.
+                $changes['project_work_id'] = $projectWork->id;
+            }
+            if ($match->status !== 'active') {
+                // Se le vuelve a asignar personal: la cuadrilla vuelve a estar activa.
+                $changes['status'] = 'active';
+            }
+            if ($changes !== []) {
+                $match->update($changes);
+            }
+        }
+
+        return $this->groupCache[$key] = $match ?? WorkerGroup::create([
+            'name' => $name,
+            'project_work_id' => $projectWork->id,
+            'status' => 'active',
+        ]);
     }
 
     private function date(string $value): ?string
