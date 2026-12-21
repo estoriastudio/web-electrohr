@@ -112,11 +112,25 @@ class User extends Authenticatable
     }
 
     /**
-     * Comprador cuyas facturas, pagos y OC se listan: el propio usuario si la matriz solo le da sus OC
-     * (Compras, alcance own_buyer en `invoices`); null si ve todas o no tiene alcance de comprador.
+     * Comprador cuyas facturas se listan: el propio usuario si la matriz solo le da sus OC en `invoices`;
+     * null si ve todas (Compras ve todas desde 2026-12-21).
      */
     public function invoiceBuyerFilter(): ?int
     {
-        return app(AccessMatrix::class)->scopesFor($this, 'invoices') === ['own_buyer'] ? (int) $this->id : null;
+        return $this->ownBuyerFilter('invoices');
+    }
+
+    /**
+     * Comprador cuyas OC (y sus pagos o altas de factura) se listan: el propio usuario si la matriz solo le da
+     * sus OC en `purchase_orders` (Compras, alcance own_buyer); null si ve todas.
+     */
+    public function purchaseOrderBuyerFilter(): ?int
+    {
+        return $this->ownBuyerFilter('purchase_orders');
+    }
+
+    private function ownBuyerFilter(string $view): ?int
+    {
+        return app(AccessMatrix::class)->scopesFor($this, $view) === ['own_buyer'] ? (int) $this->id : null;
     }
 }

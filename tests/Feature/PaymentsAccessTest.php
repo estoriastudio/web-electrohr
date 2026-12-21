@@ -49,17 +49,39 @@ class PaymentsAccessTest extends TestCase
         $this->otherOrder = $this->purchaseOrder(9002, $otherProject, $this->userWithRole('Orden de compra'));
     }
 
-    public function test_buyer_sees_and_validates_only_invoices_of_own_orders(): void
+    public function test_buyer_sees_and_validates_invoices_of_any_order(): void
     {
         $own = $this->invoice($this->ownOrder, 'FAC-OWN');
         $foreign = $this->invoice($this->otherOrder, 'FAC-FOREIGN');
 
         $this->actingAs($this->buyer);
-        $this->get(route('invoices.index', ['section' => 'todas']))->assertOk()->assertSee('9001')->assertDontSee('9002');
+        $this->get(route('invoices.index', ['section' => 'todas']))->assertOk()->assertSee('9001')->assertSee('9002');
         $this->get(route('invoices.show', $own))->assertOk()->assertSee('Validación de Compras');
-        $this->get(route('invoices.show', $foreign))->assertForbidden();
-        $this->patch(route('invoices.status.update', $foreign), ['status' => 'rechazada'])->assertForbidden();
+        $this->get(route('invoices.show', $foreign))->assertOk()->assertSee('Validación de Compras');
+        $this->patch(route('invoices.status.update', $foreign), ['status' => 'rechazada'])->assertRedirect();
+        $this->assertSame('rechazada', $foreign->fresh()->status);
         $this->get(route('payments.alta_facturas'))->assertOk();
+    }
+
+    public function test_invoice_filters_by_folio_buyer_and_supplier_at_the_same_time(): void
+    {
+        $this->invoice($this->ownOrder, 'FAC-OWN');
+        $this->invoice($this->otherOrder, 'FAC-FOREIGN');
+        $this->actingAs($this->buyer);
+        $list = fn (array $query) => $this->get(route('invoices.index', ['section' => 'todas'] + $query))
+            ->assertOk()->viewData('invoices')->pluck('folio')->all();
+
+        $this->assertSame(['FAC-OWN'], $list(['folio' => '9001']));
+        $this->assertSame(['FAC-FOREIGN'], $list(['folio' => 'FOREIGN']));
+        $this->assertSame(['FAC-FOREIGN'], $list(['buyer_id' => $this->otherOrder->buyer_id]));
+        $this->assertSame(['FAC-OWN'], $list(['supplier_id' => $this->ownOrder->supplier_id]));
+        $this->assertSame([], $list(['buyer_id' => $this->buyer->id, 'supplier_id' => $this->otherOrder->supplier_id]));
+        $this->assertSame(['FAC-OWN'], $list(['folio' => 'FAC', 'buyer_id' => $this->buyer->id, 'supplier_id' => $this->ownOrder->supplier_id]));
+
+        $response = $this->get(route('invoices.index', ['folio' => 'FAC', 'buyer_id' => $this->buyer->id]));
+        $this->assertSame(1, $response->viewData('pendingCount'));
+        $this->assertCount(2, $response->viewData('buyers'));
+        $this->assertCount(2, $response->viewData('suppliers'));
     }
 
     public function test_payments_consults_invoices_but_neither_validates_nor_registers_them(): void
@@ -68,7 +90,7 @@ class PaymentsAccessTest extends TestCase
 
         $this->actingAs($this->userWithRole('Pagos'));
         $this->get(route('invoices.index', ['section' => 'todas']))->assertOk()->assertSee('9002');
-        $this->get(route('invoices.show', $invoice))->assertOk()->assertSee('Valida el comprador de la OC.');
+        $this->get(route('invoices.show', $invoice))->assertOk()->assertSee('Valida Compras.');
         $this->patch(route('invoices.status.update', $invoice), ['status' => 'rechazada'])->assertForbidden();
         $this->get(route('payments.alta_facturas'))->assertForbidden();
         $this->post(route('invoices.store'), [])->assertForbidden();

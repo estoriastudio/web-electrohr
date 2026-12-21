@@ -320,10 +320,12 @@ class PurchaseOrderBuyerTest extends TestCase
         foreach ([$owned, $foreign] as $order) {
             DB::table('purchase_order_invoices')->insert(['purchase_order_id' => $order->id, 'status' => 'en_proceso', 'attached_at' => '2026-09-01 12:00:00']);
         }
-        $this->assertSame($buyer->id, $buyer->invoiceBuyerFilter());
+        // Compras ve todas las facturas (2026-12-21); sus OC siguen acotando Alta de facturas y Regularización.
+        $this->assertNull($buyer->invoiceBuyerFilter());
+        $this->assertSame($buyer->id, $buyer->purchaseOrderBuyerFilter());
         $this->assertSame([$owned->id], PurchaseOrderInvoice::ownedBy($buyer->id)->pluck('purchase_order_id')->all());
         $export = new PurchaseOrderInvoiceExport('2026-09-01', '2026-09-30', 'ambas', $buyer->invoiceBuyerFilter());
-        $this->assertSame([$owned->id], $export->query()->pluck('purchase_order_id')->all());
+        $this->assertSame(2, $export->query()->count());
 
         foreach (['Pagos', 'Solmat', 'Recepción', 'admin'] as $role) {
             $buyer->assignRole($role);
@@ -442,7 +444,7 @@ class PurchaseOrderBuyerTest extends TestCase
         }
     }
 
-    public function test_invoice_list_and_counts_follow_buyer_filter_but_payments_keeps_global_access(): void
+    public function test_buyer_invoice_list_and_counts_are_global(): void
     {
         $buyer = User::create(['name' => 'Comprador', 'email' => 'buyer@example.com', 'password' => 'password']);
         $buyer->assignRole('Orden de compra');
@@ -454,8 +456,8 @@ class PurchaseOrderBuyerTest extends TestCase
         }
 
         $data = app(PurchaseOrderInvoiceController::class)->index(Request::create('/facturas'))->getData();
-        $this->assertSame(1, $data['pendingCount']);
-        $this->assertSame([$owned->id], $data['invoices']->pluck('purchase_order_id')->all());
+        $this->assertSame(2, $data['pendingCount']);
+        $this->assertSame(2, $data['invoices']->total());
 
         $buyer->assignRole('Pagos');
         $global = app(PurchaseOrderInvoiceController::class)->index(Request::create('/facturas'))->getData();

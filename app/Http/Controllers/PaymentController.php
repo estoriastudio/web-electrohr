@@ -1557,7 +1557,7 @@ class PaymentController extends Controller
 
         $search = trim($request->input('search', ''));
         $currency = $this->selectedCurrency($request);
-        $buyerId = Auth::user()->invoiceBuyerFilter();
+        $buyerId = Auth::user()->purchaseOrderBuyerFilter();
 
         $query = Payment::query()
             ->visibleTo(Auth::user(), 'payments_paid')
@@ -1605,7 +1605,7 @@ class PaymentController extends Controller
     {
         $search = trim($request->input('search', ''));
         $poType = $request->input('po_type', '');
-        $buyerId = Auth::user()->invoiceBuyerFilter();
+        $buyerId = Auth::user()->purchaseOrderBuyerFilter();
 
         $orders = PurchaseOrder::with(['supplier', 'milestones', 'invoices'])
             ->when($buyerId !== null, fn ($query) => $query->ownedBy($buyerId))

@@ -164,7 +164,7 @@
 					<button type="submit" class="btn btn-primary w-100">Guardar validación</button>
 				</form>
 				@else
-					<p class="text-muted fs-13 mb-0">Valida el comprador de la OC.</p>
+					<p class="text-muted fs-13 mb-0">Valida Compras.</p>
 				@endcan
 			</div>
 		</div>

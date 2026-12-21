@@ -1420,9 +1420,7 @@ return [
                 'COM' => [
                     'raw' => 'V A (valida el comprador dueño de la OC)',
                     'actions' => ['view', 'authorize'],
-                    'scope' => 'own_buyer',
-                    'decision' => 'Ve y valida solo las facturas de sus OC, igual que en Órdenes de Compra (decisión 2026-11-10).',
-                    'note' => 'valida el comprador dueño de la OC',
+                    'decision' => 'Ve y valida todas las facturas, aunque no sean de sus OC (decisión 2026-12-21; antes solo las de sus OC, 2026-11-10).',
                 ],
                 'PAG' => [
                     'raw' => 'V',

@@ -103,7 +103,7 @@
                                             <td>{{ $purchaseOrder?->buyer?->name ?: ($purchaseOrder?->elaborated_by ?: '—') }}</td>
                                             <td>{{ optional($invoice->attached_at)->format('d/m/Y H:i') ?: '—' }}</td>
                                             <td>
-                                                <a href="{{ route('invoices.index', ['section' => 'en_proceso', 'search' => $invoice->folio ?: ('FACT-' . $invoice->id)]) }}"
+                                                <a href="{{ route('invoices.index', ['section' => 'en_proceso', 'folio' => $invoice->folio ?: ('FACT-' . $invoice->id)]) }}"
                                                    class="btn btn-sm btn-warning"
                                                    title="Revisar factura">
                                                     <i class="ri-shield-check-line me-1"></i> Revisar

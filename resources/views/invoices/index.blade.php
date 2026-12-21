@@ -74,12 +74,12 @@
 	</div>
 
 	<div class="card-body border-bottom py-3">
-		<form method="GET" action="{{ route('invoices.index') }}" class="row g-2 align-items-end">
+		<form method="GET" action="{{ route('invoices.index') }}" class="row g-2 align-items-end" id="invoiceFilters">
 			<div class="col-12">
 				<label class="form-label form-label-sm mb-2">Bandeja</label>
 				<ul class="nav nav-tabs nav-justified" role="tablist" aria-label="Bandeja de Facturas">
 					<li class="nav-item" role="presentation">
-						<a href="{{ route('invoices.index', ['section' => 'en_proceso', 'payment_condition' => $paymentCondition !== 'todas' ? $paymentCondition : null, 'search' => $search ?: null]) }}"
+						<a href="{{ route('invoices.index', ['section' => 'en_proceso'] + $filterQuery) }}"
 						   class="nav-link {{ ($section ?? 'en_proceso') === 'en_proceso' ? 'active' : '' }}">
 							<i class="ri-time-line me-1"></i>
 							Pendientes
@@ -87,7 +87,7 @@
 						</a>
 					</li>
 					<li class="nav-item" role="presentation">
-						<a href="{{ route('invoices.index', ['section' => 'aceptada', 'payment_condition' => $paymentCondition !== 'todas' ? $paymentCondition : null, 'search' => $search ?: null]) }}"
+						<a href="{{ route('invoices.index', ['section' => 'aceptada'] + $filterQuery) }}"
 						   class="nav-link {{ ($section ?? '') === 'aceptada' ? 'active' : '' }}">
 							<i class="ri-checkbox-circle-line me-1"></i>
 							Aprobadas
@@ -95,7 +95,7 @@
 						</a>
 					</li>
 					<li class="nav-item" role="presentation">
-						<a href="{{ route('invoices.index', ['section' => 'rechazada', 'payment_condition' => $paymentCondition !== 'todas' ? $paymentCondition : null, 'search' => $search ?: null]) }}"
+						<a href="{{ route('invoices.index', ['section' => 'rechazada'] + $filterQuery) }}"
 						   class="nav-link {{ ($section ?? '') === 'rechazada' ? 'active' : '' }}">
 							<i class="ri-close-circle-line me-1"></i>
 							Rechazadas
@@ -103,7 +103,7 @@
 						</a>
 					</li>
 					<li class="nav-item" role="presentation">
-						<a href="{{ route('invoices.index', ['section' => 'todas', 'payment_condition' => $paymentCondition !== 'todas' ? $paymentCondition : null, 'search' => $search ?: null]) }}"
+						<a href="{{ route('invoices.index', ['section' => 'todas'] + $filterQuery) }}"
 						   class="nav-link {{ ($section ?? '') === 'todas' ? 'active' : '' }}">
 							<i class="ri-stack-line me-1"></i>
 							Todas
@@ -116,19 +116,47 @@
 			<input type="hidden" name="section" value="{{ $section ?? 'en_proceso' }}">
 			<input type="hidden" name="payment_condition" value="{{ $paymentCondition }}">
 
-			<div class="col-md-9">
+			<div class="col-12 col-md-4 col-xl-3">
+				<label for="invoiceFolio" class="form-label fs-12 mb-1">Folio de factura u OC</label>
 				<div class="input-group input-group-sm">
-					<span class="input-group-text bg-light"><i class="ri-search-line text-muted"></i></span>
-					<input type="text" name="search" value="{{ $search }}" class="form-control"
-						   placeholder="Buscar por folio factura, OC, comprador o proveedor..."
-						   autocomplete="off">
+					<span class="input-group-text bg-light"><i class="ri-search-line text-muted" aria-hidden="true"></i></span>
+					<input type="text" name="folio" id="invoiceFolio" value="{{ $folio }}" class="form-control"
+						   placeholder="Folio de factura o de OC" maxlength="100" autocomplete="off">
 				</div>
 			</div>
-			<div class="col-md-3 d-flex gap-1">
+			<div class="col-12 col-md-4 col-xl-3">
+				<label for="invoiceBuyer" class="form-label fs-12 mb-1">Comprador</label>
+				<select name="buyer_id" id="invoiceBuyer" class="form-select form-select-sm">
+					<option value="">Todos</option>
+					@foreach ($buyers as $buyer)
+						<option value="{{ $buyer->id }}" @selected($buyerId === $buyer->id)>{{ $buyer->name }}</option>
+					@endforeach
+				</select>
+				<div class="invoice-search d-none" id="invoiceBuyerSearchGroup">
+					<i class="ri-user-search-line text-muted invoice-search-icon" aria-hidden="true"></i>
+					<input type="text" id="invoiceBuyerSearch" class="form-control form-control-sm" placeholder="Buscar comprador" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false">
+					<button type="button" class="btn btn-light btn-sm invoice-search-clear d-none" aria-label="Quitar comprador" title="Quitar comprador"><i class="ri-close-line" aria-hidden="true"></i></button>
+				</div>
+			</div>
+			<div class="col-12 col-md-4 col-xl-4">
+				<label for="invoiceSupplier" class="form-label fs-12 mb-1">Proveedor</label>
+				<select name="supplier_id" id="invoiceSupplier" class="form-select form-select-sm">
+					<option value="">Todos</option>
+					@foreach ($suppliers as $supplier)
+						<option value="{{ $supplier->id }}" data-search="{{ $supplier->commercial_name }}" @selected($supplierId === $supplier->id)>{{ $supplier->rfc_name ?: $supplier->commercial_name }}</option>
+					@endforeach
+				</select>
+				<div class="invoice-search d-none" id="invoiceSupplierSearchGroup">
+					<i class="ri-search-line text-muted invoice-search-icon" aria-hidden="true"></i>
+					<input type="text" id="invoiceSupplierSearch" class="form-control form-control-sm" placeholder="Buscar proveedor" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false">
+					<button type="button" class="btn btn-light btn-sm invoice-search-clear d-none" aria-label="Quitar proveedor" title="Quitar proveedor"><i class="ri-close-line" aria-hidden="true"></i></button>
+				</div>
+			</div>
+			<div class="col-12 col-xl-2 d-flex gap-1">
 				<button type="submit" class="btn btn-primary btn-sm flex-fill">Filtrar</button>
-				@if ($search)
-					<a href="{{ route('invoices.index', ['section' => $section ?? 'en_proceso', 'payment_condition' => $paymentCondition !== 'todas' ? $paymentCondition : null]) }}" class="btn btn-outline-secondary btn-sm" title="Limpiar filtros">
-						<i class="ri-close-line"></i>
+				@if ($folio || $buyerId || $supplierId)
+					<a href="{{ route('invoices.index', ['section' => $section ?? 'en_proceso', 'payment_condition' => $paymentCondition !== 'todas' ? $paymentCondition : null]) }}" class="btn btn-outline-secondary btn-sm" title="Limpiar filtros" aria-label="Limpiar filtros">
+						<i class="ri-close-line" aria-hidden="true"></i>
 					</a>
 				@endif
 			</div>
@@ -244,7 +272,7 @@
 							<td>{{ $po?->buyer?->name ?: ($po?->elaborated_by ?: '—') }}</td>
 							<td class="text-end fw-semibold">{{ $invoice->currency }} {{ number_format($netScope, 2) }}</td>
 							<td class="text-center">
-								{{-- Validar: Compras (sus OC) y admin; los demás solo consultan. --}}
+								{{-- Validar: Compras (todas las facturas) y admin; los demás solo consultan. --}}
 								@if ($po && auth()->user()->can('invoices.authorize'))
 									<button type="button"
 											class="btn btn-warning btn-sm js-open-validation-modal"
@@ -380,7 +408,114 @@
 .invoice-table-responsive .app-list-table th:nth-child(10) { width: 9%; }
 .invoice-table-responsive .app-list-table th:nth-child(11) { width: 10%; }
 .invoice-table-responsive .app-list-table th:nth-child(12) { width: 10%; }
+.invoice-search { position: relative; }
+.invoice-search .twitter-typeahead { display: block !important; width: 100%; }
+.invoice-search .form-control { padding-left: 1.8rem; padding-right: 2rem; }
+.invoice-search-icon { position: absolute; left: .6rem; top: 50%; transform: translateY(-50%); z-index: 1; pointer-events: none; }
+.invoice-search-clear { position: absolute; right: .25rem; top: 50%; transform: translateY(-50%); z-index: 1; width: 26px; height: 26px; padding: 0; }
+.invoice-search .tt-menu { width: 100%; max-height: 280px; overflow-y: auto; background: var(--bs-body-bg); color: var(--bs-body-color); border: 1px solid var(--bs-border-color); border-radius: 6px; margin-top: 4px; padding: .3rem 0; box-shadow: 0 4px 14px rgba(0,0,0,.08); z-index: var(--bs-dropdown-zindex, 1000); }
+.invoice-search .tt-suggestion { padding: .55rem .7rem; font-size: 13px; white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
+.invoice-search .tt-suggestion:hover, .invoice-search .tt-cursor { color: var(--bs-primary-text-emphasis, #084298); background: var(--bs-primary-bg-subtle, #cfe2ff); }
+.invoice-search .tt-empty { padding: .6rem .7rem; font-size: 12px; color: var(--bs-secondary-color); }
 </style>
+@endpush
+
+@push('scripts')
+<script src="{{ asset('assets/vendor/typeahead.js/typeahead.bundle.min.js') }}"></script>
+<script>
+// Typeahead de comprador y proveedor: el <select> sigue enviando el id; sin JS queda el select normal.
+document.addEventListener('DOMContentLoaded', function () {
+	const filters = document.getElementById('invoiceFilters');
+	if (!filters || !window.jQuery || !window.jQuery.fn.typeahead) return;
+	const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es').trim();
+
+	function setupSearch(selectId) {
+		const select = document.getElementById(selectId);
+		const input = document.getElementById(selectId + 'Search');
+		const group = document.getElementById(selectId + 'SearchGroup');
+		if (!select || !input || !group) return;
+		const clear = group.querySelector('button');
+		const options = Array.from(select.options).filter(option => option.value).map(option => ({
+			id: option.value,
+			name: option.textContent.trim(),
+			search: normalize(option.textContent + ' ' + (option.dataset.search || '')),
+		}));
+		const field = window.jQuery(input);
+		const selected = options.find(option => option.id === select.value);
+		input.value = selected ? selected.name : '';
+		const refreshClear = () => clear.classList.toggle('d-none', !input.value);
+
+		field.typeahead({ hint: false, highlight: true, minLength: 0 }, {
+			name: selectId,
+			display: 'name',
+			limit: 12,
+			source: (query, sync) => {
+				const words = normalize(query).split(/\s+/).filter(Boolean);
+				sync(options.filter(option => words.every(word => option.search.includes(word))).slice(0, 12));
+			},
+			templates: {
+				suggestion: option => window.jQuery('<div>').text(option.name),
+				notFound: '<div class="tt-empty">Sin resultados</div>',
+			},
+		});
+		const menu = group.querySelector('.tt-menu');
+		menu.id = input.id + 'Results';
+		menu.setAttribute('role', 'listbox');
+		input.setAttribute('aria-controls', menu.id);
+		field.on('typeahead:open', () => input.setAttribute('aria-expanded', 'true'));
+		field.on('typeahead:close', () => {
+			input.setAttribute('aria-expanded', 'false');
+			input.removeAttribute('aria-activedescendant');
+		});
+		field.on('typeahead:render', () => {
+			menu.querySelectorAll('.tt-suggestion').forEach((suggestion, index) => {
+				suggestion.id = menu.id + '-' + index;
+				suggestion.setAttribute('role', 'option');
+			});
+		});
+		field.on('typeahead:cursorchange', () => {
+			const cursor = menu.querySelector('.tt-cursor');
+			if (cursor) input.setAttribute('aria-activedescendant', cursor.id);
+			else input.removeAttribute('aria-activedescendant');
+		});
+		field.on('typeahead:select typeahead:autocomplete', (event, option) => {
+			select.value = option.id;
+			input.setCustomValidity('');
+			refreshClear();
+		});
+		input.addEventListener('input', () => {
+			select.value = '';
+			input.setCustomValidity('');
+			refreshClear();
+		});
+		clear.addEventListener('click', () => {
+			field.typeahead('val', '');
+			select.value = '';
+			input.setCustomValidity('');
+			refreshClear();
+			input.focus();
+		});
+		filters.addEventListener('submit', event => {
+			if (!input.value.trim() || select.value) return;
+			const exact = options.filter(option => normalize(option.name) === normalize(input.value));
+			if (exact.length === 1) {
+				select.value = exact[0].id;
+				return;
+			}
+			event.preventDefault();
+			input.setCustomValidity('Selecciona una opción de la lista.');
+			input.reportValidity();
+		});
+		select.classList.add('d-none');
+		group.classList.remove('d-none');
+		filters.querySelector('label[for="' + selectId + '"]').setAttribute('for', input.id);
+		refreshClear();
+	}
+
+	setupSearch('invoiceBuyer');
+	setupSearch('invoiceSupplier');
+});
+</script>
 @endpush
 
 @push('scripts')

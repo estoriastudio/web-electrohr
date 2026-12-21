@@ -7,6 +7,8 @@ use App\Models\Payment;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseOrderInvoice;
 use App\Models\PurchaseOrderMilestone;
+use App\Models\Supplier;
+use App\Models\User;
 use App\Services\AccessMatrix;
 use App\Services\MilestoneCreditTerms;
 use App\Services\NotificationService;
@@ -34,7 +36,9 @@ class PurchaseOrderInvoiceController extends Controller
 
     public function index(Request $request): View
     {
-        $search = trim((string) $request->input('search', ''));
+        $folio = trim((string) $request->input('folio', ''));
+        $buyerId = (int) $request->input('buyer_id') ?: null;
+        $supplierId = (int) $request->input('supplier_id') ?: null;
         $section = trim((string) $request->input('section', PurchaseOrderInvoice::STATUS_EN_PROCESO));
         $paymentCondition = trim((string) $request->input('payment_condition', 'todas'));
 
@@ -47,7 +51,19 @@ class PurchaseOrderInvoiceController extends Controller
             $paymentCondition = 'todas';
         }
 
+        // Filtros simultáneos: folio (de la factura o de la OC), comprador y proveedor de la OC.
+        $applyFilters = function ($query) use ($folio, $buyerId, $supplierId) {
+            $query
+                ->when($folio !== '', fn ($q) => $q->where(function ($sub) use ($folio) {
+                    $sub->where('folio', 'like', '%'.$folio.'%')
+                        ->orWhereHas('purchaseOrder', fn ($po) => $po->where('folio', 'like', '%'.$folio.'%'));
+                }))
+                ->when($buyerId, fn ($q) => $q->whereHas('purchaseOrder', fn ($po) => $po->where('buyer_id', $buyerId)))
+                ->when($supplierId, fn ($q) => $q->whereHas('purchaseOrder', fn ($po) => $po->where('supplier_id', $supplierId)));
+        };
+
         $countsQuery = PurchaseOrderInvoice::query()->visibleTo(Auth::user(), 'invoices');
+        $applyFilters($countsQuery);
         if ($paymentCondition !== 'todas') {
             $countsQuery->whereHas('purchaseOrder.milestones', function ($milestones) use ($paymentCondition) {
                 $milestones->where('payment_condition', $paymentCondition);
@@ -72,21 +88,8 @@ class PurchaseOrderInvoiceController extends Controller
                 'purchaseOrder.supplier:id,rfc_name,commercial_name',
                 'purchaseOrder.milestones:id,purchase_order_id,concept,payment_condition,value_type,value',
                 'milestones:id,concept,payment_condition',
-            ])
-            ->when($search !== '', function ($q) use ($search) {
-                $q->where(function ($sub) use ($search) {
-                    $sub->where('folio', 'like', '%'.$search.'%')
-                        ->orWhereHas('purchaseOrder', function ($po) use ($search) {
-                            $po->where('folio', 'like', '%'.$search.'%')
-                                ->orWhere('elaborated_by', 'like', '%'.$search.'%')
-                                ->orWhereHas('buyer', fn ($buyer) => $buyer->where('name', 'like', '%'.$search.'%'))
-                                ->orWhereHas('supplier', function ($sup) use ($search) {
-                                    $sup->where('rfc_name', 'like', '%'.$search.'%')
-                                        ->orWhere('commercial_name', 'like', '%'.$search.'%');
-                                });
-                        });
-                });
-            });
+            ]);
+        $applyFilters($invoicesQuery);
 
         if ($paymentCondition !== 'todas') {
             $invoicesQuery->whereHas('purchaseOrder.milestones', function ($milestones) use ($paymentCondition) {
@@ -117,10 +120,36 @@ class PurchaseOrderInvoiceController extends Controller
 
         $milestoneOptions = $this->milestoneOptionsFor($invoices->getCollection());
 
+        // Opciones de los typeahead: compradores y proveedores de las OC con facturas que el usuario ve.
+        $visibleOrders = PurchaseOrder::query()->whereIn(
+            'id',
+            PurchaseOrderInvoice::query()->visibleTo(Auth::user(), 'invoices')->select('purchase_order_id')
+        );
+        $buyers = User::query()
+            ->whereIn('id', (clone $visibleOrders)->whereNotNull('buyer_id')->select('buyer_id'))
+            ->orderBy('name')
+            ->get(['id', 'name']);
+        $suppliers = Supplier::query()
+            ->whereIn('id', (clone $visibleOrders)->whereNotNull('supplier_id')->select('supplier_id'))
+            ->orderByRaw("COALESCE(NULLIF(rfc_name, ''), commercial_name)")
+            ->get(['id', 'rfc_name', 'commercial_name']);
+
+        $filterQuery = array_filter([
+            'payment_condition' => $paymentCondition !== 'todas' ? $paymentCondition : null,
+            'folio' => $folio ?: null,
+            'buyer_id' => $buyerId,
+            'supplier_id' => $supplierId,
+        ]);
+
         return view('invoices.index', compact(
             'invoices',
             'milestoneOptions',
-            'search',
+            'folio',
+            'buyerId',
+            'supplierId',
+            'buyers',
+            'suppliers',
+            'filterQuery',
             'section',
             'paymentCondition',
             'pendingCount',
