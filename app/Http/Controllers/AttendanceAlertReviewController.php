@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\AttendanceAlertReview;
 use App\Models\FieldAuditItem;
 use App\Models\PayrollPeriod;
+use App\Models\WorkerAssignment;
 use App\Services\AttendanceControlsService;
 use App\Services\NotificationService;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -27,22 +29,49 @@ class AttendanceAlertReviewController extends Controller
         ]);
         $type = $filters['type'] ?? '';
         $search = trim($filters['q'] ?? '');
+        // Primero lo que alguien está esperando (conflictos y correcciones); dentro de cada tipo, por apellido.
+        $order = ['multiple_requests' => 0, 'pending_correction' => 1, 'unassigned' => 2];
         $rows = $controls->inconsistencies($search)
-            ->when($type !== '', fn (Collection $items) => $items->where('type', $type)->values());
-        $counts = $controls->inconsistencyCounts();
-        $weeklyNotice = $this->weeklyNotice($controls);
+            ->when($type !== '', fn (Collection $items) => $items->where('type', $type))
+            ->sortBy(fn (array $row) => $order[$row['type']])
+            ->values();
+        $rows = $this->paginateRows($rows, $request, 'page');
+        $workers = new EloquentCollection($rows->getCollection()->pluck('worker')->all());
+        $workers->load(['positionCategory', 'groups' => fn ($query) => $query->wherePivotNull('left_at')]);
+        $lastAssignments = WorkerAssignment::query()
+            ->whereIn('worker_id', $workers->pluck('id'))
+            ->where('status', 'closed')
+            ->with('projectWork')
+            ->orderByDesc('end_date')
+            ->orderByDesc('id')
+            ->get()
+            ->unique('worker_id')
+            ->keyBy('worker_id');
 
         return view('human_resources.controls.index', [
             'type' => $type,
             'search' => $search,
-            'counts' => $counts,
-            'totalCount' => $rows->count(),
-            'unassigned' => $this->paginateRows($rows->where('type', 'unassigned')->values(), $request, 'page_unassigned'),
-            'multipleRequests' => $this->paginateRows($rows->where('type', 'multiple_requests')->values(), $request, 'page_requests'),
-            'pendingCorrections' => $this->paginateRows($rows->where('type', 'pending_correction')->values(), $request, 'page_corrections'),
-            'dailySummary' => $this->dailySummary($counts),
-            'weeklyNotice' => $weeklyNotice,
+            'counts' => $controls->inconsistencyCounts(),
+            'rows' => $rows,
+            'lastAssignments' => $lastAssignments,
+            'projectWorks' => $this->visibleProjectWorks('hr_assignments', 'update')->with('project')->orderBy('name')->get(),
+            'weeklyPending' => $this->weeklyPendingCount($controls),
+            'weeklyNotice' => $this->weeklyNotice($controls),
         ]);
+    }
+
+    /** Alertas sin revisar y trabajador-día sin verificar del último periodo terminado. */
+    private function weeklyPendingCount(AttendanceControlsService $controls): int
+    {
+        $period = PayrollPeriod::query()->whereDate('end_date', '<', today())->orderByDesc('end_date')->first();
+        if (! $period) {
+            return 0;
+        }
+
+        $reviewed = AttendanceAlertReview::query()->whereDate('period_start', $period->start_date)->pluck('alert_key');
+
+        return $controls->weeklyAlerts($period)->whereNotIn('key', $reviewed)->count()
+            + FieldAuditItem::query()->whereDate('period_start', $period->start_date)->whereNull('result')->count();
     }
 
     public function weekly(Request $request, AttendanceControlsService $controls): View
@@ -80,7 +109,8 @@ class AttendanceAlertReviewController extends Controller
             'sampleItems' => $sampleItems,
             'sampleGenerated' => $sampleItems->isNotEmpty(),
             'weeklyNotice' => $weeklyNotice,
-            'dailySummary' => $this->dailySummary($controls->inconsistencyCounts()),
+            'inconsistencyTotal' => $controls->inconsistencyCount(),
+            'weeklyPending' => $this->weeklyPendingCount($controls),
         ]);
     }
 
@@ -215,13 +245,6 @@ class AttendanceAlertReviewController extends Controller
         );
 
         return $paginator->appends($request->except($pageName));
-    }
-
-    private function dailySummary(array $counts): string
-    {
-        return 'Activo sin asignación: '.$counts['unassigned']
-            .' · Solicitado por más de una Obra: '.$counts['multiple_requests']
-            .' · Corrección pendiente: '.$counts['pending_correction'];
     }
 
     private function weeklyNotice(AttendanceControlsService $controls): ?string

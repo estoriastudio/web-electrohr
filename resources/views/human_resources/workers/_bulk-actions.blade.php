@@ -98,15 +98,14 @@
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const checkboxes = () => [...document.querySelectorAll('.worker-selection:checked')];
-            const selectionCount = document.getElementById('worker-selection-count');
             const updateCount = () => {
-                const count = checkboxes().length;
-                if (selectionCount) selectionCount.textContent = `${count} persona(s) seleccionada(s)`;
                 const vacationButton = document.getElementById('bulkVacationButton');
-                if (vacationButton) vacationButton.textContent = `Solicitar vacaciones (${count})…`;
+                if (vacationButton) vacationButton.textContent = `Solicitar vacaciones (${checkboxes().length})…`;
             };
 
-            document.querySelectorAll('.worker-selection').forEach((checkbox) => checkbox.addEventListener('change', updateCount));
+            document.addEventListener('change', (event) => {
+                if (event.target.matches('.worker-selection')) updateCount();
+            });
 
             const groupSelect = document.getElementById('selectWorkerGroup');
             const groupButton = document.getElementById('selectWorkerGroupButton');
@@ -114,9 +113,10 @@
                 groupButton.addEventListener('click', () => {
                     if (!groupSelect.value) return;
                     document.querySelectorAll('.worker-selection').forEach((checkbox) => {
-                        if (checkbox.dataset.groupId === groupSelect.value) checkbox.checked = true;
+                        if (checkbox.dataset.groupId !== groupSelect.value) return;
+                        checkbox.checked = true;
+                        checkbox.dispatchEvent(new Event('change', { bubbles: true }));
                     });
-                    updateCount();
                 });
             }
 
@@ -152,8 +152,8 @@
                 const oldWorkerIds = @json(array_map('strval', (array) old('worker_ids', [])));
                 document.querySelectorAll('.worker-selection').forEach((checkbox) => {
                     checkbox.checked = oldWorkerIds.includes(checkbox.value);
+                    checkbox.dispatchEvent(new Event('change', { bubbles: true }));
                 });
-                updateCount();
                 const modalToShow = document.getElementById(@json(old('return_to_workers_action') === 'rest' ? 'bulkWorkerRestModal' : 'bulkWorkerVacationModal'))
                     || document.querySelector('#bulkWorkerRestModal, #bulkWorkerVacationModal');
                 if (modalToShow) bootstrap.Modal.getOrCreateInstance(modalToShow).show();

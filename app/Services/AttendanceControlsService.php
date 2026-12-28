@@ -159,20 +159,12 @@ class AttendanceControlsService
             ->where('status', 'active')
             ->whereDoesntHave('currentAssignment')
             ->when($search !== '', fn (Builder $query) => $this->filterWorkerName($query, $search))
-            ->with('positionCategory')
             ->orderBy('last_name')
             ->orderBy('first_name')
             ->get()
             ->map(fn (Worker $worker) => [
                 'type' => 'unassigned',
-                'type_label' => 'Activo sin asignación',
                 'worker' => $worker,
-                'detail' => 'No tiene asignación vigente.',
-                'action_label' => 'Asignar',
-                'action_url' => route('human_resources.worker-assignments.index', [
-                    'tab' => 'unassigned',
-                    'search' => "{$worker->first_name} {$worker->last_name}",
-                ]),
             ]);
     }
 
@@ -182,7 +174,7 @@ class AttendanceControlsService
             ->where('status', 'pending')
             ->whereHas('staffRequest', fn (Builder $requests) => $requests->where('status', 'sent'))
             ->when($search !== '', fn (Builder $query) => $query->whereHas('worker', fn (Builder $workers) => $this->filterWorkerName($workers, $search)))
-            ->with(['worker.currentAssignment.projectWork', 'staffRequest.projectWork'])
+            ->with(['worker.currentAssignment.projectWork', 'staffRequest.projectWork', 'staffRequest.requestedBy'])
             ->get()
             ->groupBy('worker_id');
 
@@ -203,20 +195,11 @@ class AttendanceControlsService
                 return null;
             }
 
-            $requestWorkIds = $works->pluck('id')->all();
-            $workNames = $works->map(fn ($work) => 'pedido por '.$work->name)->implode(' · ');
-            $currentLabel = $currentWork ? 'vigente en '.$currentWork->name : 'sin asignación vigente';
-
             return [
                 'type' => 'multiple_requests',
-                'type_label' => 'Solicitado por más de una Obra',
                 'worker' => $worker,
-                'detail' => $currentLabel.' · '.$workNames,
-                'action_label' => 'Asignar aquí',
-                'action_url' => route('human_resources.worker-assignments.index', [
-                    'tab' => 'conflicts',
-                    'project_work_id' => $requestWorkIds[0] ?? '',
-                ]),
+                'current_work' => $currentWork,
+                'lines' => $workerLines->values(),
             ];
         })->filter()->values();
     }
@@ -229,24 +212,13 @@ class AttendanceControlsService
             ->with(['worker', 'projectWork', 'requestedBy'])
             ->latest('created_at')
             ->get()
-            ->map(function (AttendanceCorrection $correction): array {
-                $incidentLabel = fn (?string $incident) => WorkerAttendance::INCIDENTS[$incident]['label'] ?? 'Sin captura';
-                $dates = collect($correction->dates ?? [])
-                    ->map(fn (string $date) => Carbon::parse($date)->format('d/m'))
-                    ->implode(', ');
-                $currentIncident = $incidentLabel($correction->current_incident);
-                $newIncident = $incidentLabel($correction->new_incident);
-                $requester = $correction->requestedBy?->name ?? 'Usuario eliminado';
-
-                return [
-                    'type' => 'pending_correction',
-                    'type_label' => 'Corrección pendiente',
-                    'worker' => $correction->worker,
-                    'detail' => "{$dates}: {$currentIncident} → {$newIncident} · Pidió {$requester}: {$correction->reason}",
-                    'action_label' => 'Aprobar o rechazar',
-                    'action_url' => route('human_resources.worker-assignments.index', ['tab' => 'conflicts']),
-                ];
-            });
+            ->filter(fn (AttendanceCorrection $correction) => $correction->worker !== null)
+            ->map(fn (AttendanceCorrection $correction) => [
+                'type' => 'pending_correction',
+                'worker' => $correction->worker,
+                'correction' => $correction,
+            ])
+            ->values();
     }
 
     private function filterWorkerName(Builder $query, string $search): Builder

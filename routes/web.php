@@ -440,6 +440,8 @@ Route::namespace('App\Http\Controllers')->group(function () {
                 // Asignaciones de personal
                 Route::post('worker-assignments/assign', [WorkerAssignmentController::class, 'assign'])
                     ->name('worker-assignments.assign')->middleware('permission:hr_assignments.update');
+                Route::post('worker-assignments/assign-many', [WorkerAssignmentController::class, 'assignMany'])
+                    ->name('worker-assignments.assign-many')->middleware('permission:hr_assignments.update');
                 Route::post('worker-assignments/{workerAssignment}/reassign', [WorkerAssignmentController::class, 'reassign'])
                     ->whereNumber('workerAssignment')->name('worker-assignments.reassign')->middleware('permission:hr_assignments.update');
                 Route::post('worker-assignments/{workerAssignment}/void', [WorkerAssignmentController::class, 'void'])

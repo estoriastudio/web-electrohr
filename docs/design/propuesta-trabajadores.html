@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Propuesta · Trabajadores</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#232a3a; --muted:#697287; --line:#e4e7ee; --page:#f4f5f9; --card:#fff;
+  --brand:#604ae3; --brand-soft:#efecfd; --nav:#21252e;
+  --amber:#a85b00; --amber-soft:#fff1dc; --red:#c32f3b; --green:#1f8a5b;
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.4 Figtree,system-ui,sans-serif;color:var(--ink);background:var(--page)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+[hidden]{display:none!important}
+.demo{background:var(--nav);color:#cfd3df;padding:8px 24px;display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:12px}
+.demo button{background:none;border:1px solid #485063;color:#cfd3df;border-radius:6px;padding:3px 10px}
+.demo button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
+main{max-width:1240px;margin:0 auto;padding:20px 24px 96px}
+
+header{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+h1{font:700 28px/1.1 "Barlow Semi Condensed",sans-serif;margin:0}
+header p{margin:2px 0 0;color:var(--muted)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:7px;padding:8px 14px;font-weight:500;text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:#b9b0f3}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.menu{position:relative}
+.pop{position:absolute;right:0;top:calc(100% + 4px);background:var(--card);border:1px solid var(--line);border-radius:9px;box-shadow:0 10px 28px rgba(30,35,60,.16);min-width:250px;padding:6px;z-index:20;text-align:left}
+.pop button{display:block;width:100%;text-align:left;background:none;border:0;padding:8px 10px;border-radius:6px}
+.pop button:hover{background:var(--brand-soft)}
+.pop button.danger{color:var(--red)}
+.pop hr{border:0;border-top:1px solid var(--line);margin:5px 0}
+.pop small{display:block;color:var(--muted);padding:6px 10px 2px;font-size:12px}
+
+/* Firma: reparto del personal por obra */
+.reparto{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+.reparto h2{font:600 17px "Barlow Semi Condensed",sans-serif;margin:0 0 10px;display:flex;justify-content:space-between;gap:8px}
+.reparto h2 span{font:400 13px Figtree,sans-serif;color:var(--muted)}
+.bar{display:flex;gap:3px;height:34px}
+.seg{border:0;border-radius:5px;min-width:38px;color:#fff;font:700 17px "Barlow Semi Condensed",sans-serif;background:var(--c);transition:opacity .15s}
+.seg.none{color:#4a2a00;background:repeating-linear-gradient(135deg,#ffd27a 0 7px,#ffe6b5 7px 14px)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:10px}
+.legend button{background:none;border:1px solid transparent;border-radius:6px;padding:3px 8px;display:flex;align-items:center;gap:7px;font-size:13px}
+.legend i{width:9px;height:9px;border-radius:2px;background:var(--c)}
+.legend button[aria-pressed=true]{border-color:var(--brand);background:var(--brand-soft);font-weight:600}
+.reparto.filtering .seg:not([aria-pressed=true]){opacity:.28}
+
+.list{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.tabs{display:flex;gap:4px;padding:0 12px;border-bottom:1px solid var(--line)}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:12px 12px 9px;font-weight:600;color:var(--muted)}
+.tabs button[aria-selected=true]{color:var(--brand);border-bottom-color:var(--brand)}
+.tabs b{font-weight:600;background:var(--page);border-radius:20px;padding:1px 8px;margin-left:5px;font-size:12px}
+.scope{padding:12px 18px;border-bottom:1px solid var(--line);color:var(--muted)}
+.filters{display:grid;grid-template-columns:minmax(220px,1fr) repeat(3,auto);gap:8px;padding:12px}
+.filters input,.filters select{border:1px solid var(--line);border-radius:7px;padding:8px 10px;background:var(--card);min-width:0}
+.result{display:flex;justify-content:space-between;padding:0 16px 8px;color:var(--muted);font-size:13px}
+.result button{background:none;border:0;color:var(--brand);font-weight:600}
+
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th{font-size:12px;color:var(--muted);text-align:left;font-weight:600;background:#fafafc;border-block:1px solid var(--line);padding:8px 10px}
+td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr:hover{background:#faf9ff}
+tr.sel{background:var(--brand-soft)!important}
+.c-check{width:42px;text-align:center}.c-pay{width:110px;text-align:right}.c-more{width:52px;text-align:right}.c-flag{width:190px}.c-who{width:34%}
+.who{display:flex;gap:10px;align-items:center;min-width:0}
+.av{width:34px;height:34px;flex:none;border-radius:50%;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;font-weight:700;font-size:12px}
+.two{min-width:0}
+.two>*{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.name{background:none;border:0;padding:0;font-weight:600;text-align:left;max-width:100%}
+.name:hover{color:var(--brand);text-decoration:underline}
+.sub{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;border-radius:5px;padding:2px 7px;font-size:12px;font-weight:600;margin:1px 3px 1px 0;background:var(--page);color:var(--muted)}
+.tag.warn{background:var(--amber-soft);color:var(--amber)}
+.more{background:none;border:1px solid transparent;border-radius:6px;width:30px;height:30px;font-weight:700}
+.more:hover{border-color:var(--line)}
+.empty{text-align:center;padding:40px 16px;color:var(--muted)}
+.pager{display:flex;justify-content:space-between;align-items:center;padding:10px 16px}
+.pager button{padding:5px 12px}
+
+.selbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--nav);color:#fff;border-radius:12px;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;box-shadow:0 12px 30px rgba(0,0,0,.28);width:max-content;max-width:calc(100% - 24px);z-index:30}
+.selbar .btn{border-color:transparent}
+.selbar .link{background:none;border:0;color:#c9c1ff}
+
+aside{position:fixed;top:0;right:0;bottom:0;width:min(400px,100%);background:var(--card);box-shadow:-16px 0 40px rgba(20,25,45,.2);z-index:40;padding:20px;overflow:auto}
+aside h3{margin:12px 0 0;font:700 22px "Barlow Semi Condensed",sans-serif}
+aside dl{display:grid;grid-template-columns:130px 1fr;gap:9px 12px;margin:18px 0;border-top:1px solid var(--line);padding-top:16px}
+aside dt{color:var(--muted)}aside dd{margin:0;overflow-wrap:anywhere}
+aside .actions{margin-bottom:14px}
+aside .del{background:none;border:0;color:var(--red);padding:8px 0;font-weight:600}
+.close{float:right;background:none;border:0;font-size:22px}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--nav);color:#fff;padding:9px 16px;border-radius:8px;z-index:60}
+
+@media(max-width:900px){
+  main{padding:14px 12px 120px}
+  .filters{grid-template-columns:1fr 1fr}.filters input{grid-column:1/-1}
+  table,tbody,tr,td{display:block}thead{display:none}
+  tr{display:grid;grid-template-columns:36px 1fr 40px;border-bottom:1px solid var(--line);padding:8px 4px}
+  td{border:0;padding:2px 4px;width:auto!important;text-align:left!important}
+  td.c-check{grid-row:1;grid-column:1;align-self:center}
+  td.c-who{grid-row:1;grid-column:2}
+  td.c-more{grid-row:1;grid-column:3}
+  td.c-job,td.c-work,td.c-pay,td.c-flag{grid-column:2/-1}
+  td.c-pay::before{content:"Sueldo semanal ";color:var(--muted)}
+  tr.nocheck td.c-check{display:block}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="demo">
+  <span>Maqueta con datos ficticios. Las acciones solo muestran un aviso.</span>
+  <span>Ver como:</span>
+  <button data-role="rh" aria-pressed="true">RH / Administración</button>
+  <button data-role="sup" aria-pressed="false">Responsable de obra</button>
+</div>
+
+<main>
+  <header>
+    <div><h1 id="title"></h1><p id="subtitle"></p></div>
+    <div class="actions">
+      <a class="btn" href="#" data-act="Ir a Cuadrillas">Cuadrillas</a>
+      <div class="menu">
+        <button class="btn" id="filesBtn" aria-haspopup="true" aria-expanded="false">Importar y exportar ▾</button>
+        <div class="pop" id="filesPop" hidden></div>
+      </div>
+      <button class="btn primary rh" data-act="Abrir el alta de trabajador">Nuevo trabajador</button>
+    </div>
+  </header>
+
+  <section class="reparto" aria-labelledby="repTitle">
+    <h2 id="repTitle">Dónde está el personal <span>Toca una obra para filtrar la lista</span></h2>
+    <div class="bar" id="bar"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <section class="list">
+    <div class="tabs rh" role="tablist" id="tabs"></div>
+    <div class="scope sup" hidden>Personas con asignación vigente en tus obras.</div>
+    <div class="filters">
+      <input id="q" type="search" placeholder="Nombre, apodo, NSS, CURP, puesto o cuadrilla" aria-label="Buscar">
+      <select id="fWork" aria-label="Obra"></select>
+      <select id="fOrigin" aria-label="Origen"><option value="">Cualquier origen</option><option value="field">Alta en Obra</option><option value="rh">Alta por RH</option></select>
+      <select id="fFile" aria-label="Expediente"><option value="">Expediente: todos</option><option value="1">Incompleto</option><option value="0">Completo</option></select>
+    </div>
+    <div class="result"><span id="count"></span><button id="clear" hidden>Quitar filtros</button></div>
+    <table>
+      <thead><tr>
+        <th class="c-check"><input type="checkbox" id="all" aria-label="Seleccionar esta página"></th>
+        <th class="c-who">Trabajador</th><th>Puesto y cuadrilla</th><th>Obra</th>
+        <th class="c-pay rh">Sueldo semanal</th><th class="c-flag">Por atender</th><th class="c-more"><span hidden>Acciones</span></th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="pager"><span id="range"></span><span><button class="btn" id="prev">Anterior</button> <button class="btn" id="next">Siguiente</button></span></div>
+  </section>
+</main>
+
+<div class="selbar" id="selbar" hidden></div>
+<aside id="panel" hidden aria-label="Ficha del trabajador"></aside>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const WORKS = [
+  {id:'a', name:'LT Norte 400 kV', c:'#4a37c4', n:58},
+  {id:'b', name:'S.E. Poniente Banco 6', c:'#0f7c8c', n:27},
+  {id:'c', name:'Red de LT 161 kV', c:'#a2477e', n:14},
+  {id:'d', name:'Almacén central', c:'#56627a', n:8},
+  {id:'none', name:'Sin obra asignada', c:'#ffc45c', n:6},
+];
+const L = ['Aguilar','Barrera','Castillo','Domínguez','Escobar','Fuentes','Galindo','Herrera','Ibarra','Juárez','Luna','Mejía','Nava','Orozco','Ponce','Quiroz','Rosales','Salgado','Trejo','Vargas','Zamora'];
+const F = ['Alberto','Benito','Carlos','Daniel','Efraín','Fabián','Gerardo','Hugo','Ismael','Julián','Lorenzo','Marcos','Noé','Octavio','Pablo','Ramiro','Saúl','Tomás'];
+const JOBS = ['Oficial fierrero','Oficial albañil','Oficial carpintero','Ayudante general','Velador','Cabo','Maniobrista','Auxiliar administrativo'];
+const CREWS = ['Cimentación','Montaje','Operadores','Brecheros','Veladores',null];
+
+const people = [];
+let i = 0;
+WORKS.forEach(w => { for (let k = 0; k < w.n; k++, i++) {
+  people.push({id:i, last:`${L[i%21]} ${L[(i*5+3)%21]}`, first:F[(i*7)%18], nick:i%9===4?'El Güero':null,
+    nss:`00-${String(10+i%80)}-${String(70+i%29)}-${String(1000+i*37%8999)}-${i%10}`,
+    curp:`XXXX${String(700000+i*311%290000)}HXXXXX${String(i%100).padStart(2,'0')}`,
+    job:JOBS[i%8], crew:CREWS[(i*3)%6], work:w.id, status:'active',
+    field:i%23===2, incomplete:i%17===5, release:i%41===7, pay:2400+(i%8)*250});
+}});
+[0,1].forEach(k => people.push({id:i+k, last:`Prueba ${L[k]}`, first:F[k+9], nick:null, nss:`00-99-00-000${k}-1`, curp:'', job:'Ayudante general', crew:null, work:k?'b':'a', status:'pre_registered', field:true, incomplete:true, release:false, pay:null}));
+people.sort((a,b)=>a.last.localeCompare(b.last));
+
+const state = {role:'rh', tab:'active', q:'', work:'', origin:'', file:'', page:0, sel:new Set()};
+const work = id => WORKS.find(w => w.id === id);
+const full = p => `${p.last}, ${p.first}`;
+const initials = p => p.first[0] + p.last[0];
+const money = v => v == null ? '—' : '$' + v.toLocaleString('es-MX',{minimumFractionDigits:2});
+const sup = () => state.role === 'sup';
+const inScope = p => !sup() || (p.status === 'active' && p.work !== 'none' && (p.work === 'a' || p.work === 'b'));
+
+function filtered(){
+  const q = state.q.toLowerCase();
+  return people.filter(p => inScope(p)
+    && p.status === (sup() ? 'active' : state.tab)
+    && (!state.work || p.work === state.work)
+    && (!state.origin || (state.origin === 'field') === p.field)
+    && (!state.file || (state.file === '1') === p.incomplete)
+    && (!q || [full(p),p.nick,p.nss,p.curp,p.job,p.crew].join(' ').toLowerCase().includes(q)));
+}
+
+function flags(p){
+  const t = [];
+  if (p.release) t.push('<span class="tag warn">Salida en RH</span>');
+  if (p.incomplete) t.push('<span class="tag warn">Expediente incompleto</span>');
+  if (p.status === 'pre_registered') t.push('<span class="tag warn">Por validar</span>');
+  if (p.field) t.push('<span class="tag">Alta en Obra</span>');
+  return t.join('');
+}
+
+function render(){
+  const list = filtered(), size = 25;
+  state.page = Math.min(state.page, Math.max(0, Math.ceil(list.length/size)-1));
+  const page = list.slice(state.page*size, (state.page+1)*size);
+  const base = people.filter(inScope);
+  const actives = base.filter(p => p.status === 'active');
+
+  $('#title').textContent = sup() ? 'Mis trabajadores' : 'Trabajadores';
+  $('#subtitle').textContent = sup() ? `${actives.length} personas en tus obras` : `${base.length} en la base, ${actives.length} activos`;
+  document.querySelectorAll('.rh').forEach(e => e.hidden = sup());
+  document.querySelectorAll('.sup').forEach(e => e.hidden = !sup());
+
+  const works = WORKS.map(w => ({...w, n:actives.filter(p => p.work === w.id).length})).filter(w => w.n);
+  $('#bar').innerHTML = works.map(w => `<button class="seg ${w.id==='none'?'none':''}" style="--c:${w.c};flex:${w.n}" data-work="${w.id}" aria-pressed="${state.work===w.id}" aria-label="${w.name}: ${w.n} personas">${w.n}</button>`).join('');
+  $('#legend').innerHTML = works.map(w => `<button style="--c:${w.c}" data-work="${w.id}" aria-pressed="${state.work===w.id}"><i></i>${w.name} (${w.n})</button>`).join('');
+  $('.reparto').classList.toggle('filtering', !!state.work);
+  $('#fWork').innerHTML = '<option value="">Todas las obras</option>' + works.map(w => `<option value="${w.id}">${w.name}</option>`).join('');
+  $('#fWork').value = state.work;
+
+  $('#tabs').innerHTML = [['active','Activos'],['pre_registered','Pre-registro'],['terminated','Bajas']].map(([k,l]) =>
+    `<button role="tab" data-tab="${k}" aria-selected="${state.tab===k}">${l}<b>${people.filter(p=>p.status===k).length}</b></button>`).join('');
+
+  $('#rows').innerHTML = page.map(p => `<tr class="${state.sel.has(p.id)?'sel':''}">
+    <td class="c-check">${p.work!=='none'?`<input type="checkbox" data-sel="${p.id}" ${state.sel.has(p.id)?'checked':''} aria-label="Seleccionar ${full(p)}">`:''}</td>
+    <td class="c-who"><div class="who"><span class="av">${initials(p)}</span><span class="two"><button class="name" data-open="${p.id}">${full(p)}</button><span class="sub">${p.nick?`“${p.nick}” · `:''}NSS ${p.nss}</span></span></div></td>
+    <td class="c-job"><span class="two"><span>${p.job}</span><span class="sub">${p.crew||'Sin cuadrilla'}</span></span></td>
+    <td class="c-work">${p.work==='none'?'<span class="tag warn">Sin obra asignada</span>':work(p.work).name}</td>
+    ${sup()?'':`<td class="c-pay">${money(p.pay)}</td>`}
+    <td class="c-flag">${flags(p)}</td>
+    <td class="c-more"><div class="menu"><button class="more" data-more="${p.id}" aria-label="Acciones de ${full(p)}">⋯</button></div></td>
+  </tr>`).join('') || `<tr><td colspan="7" class="empty">${state.tab==='terminated'&&!sup()&&!state.q?'Aún no hay bajas registradas.':'Nadie coincide con estos filtros. Quita alguno o busca por NSS.'}</td></tr>`;
+
+  $('#count').textContent = `${list.length} ${list.length===1?'persona':'personas'}`;
+  $('#clear').hidden = !(state.q||state.work||state.origin||state.file);
+  $('#range').textContent = list.length ? `${state.page*size+1}–${state.page*size+page.length} de ${list.length}` : '';
+  $('#prev').disabled = !state.page;
+  $('#next').disabled = (state.page+1)*size >= list.length;
+  const sel = page.filter(p => p.work !== 'none');
+  $('#all').checked = sel.length > 0 && sel.every(p => state.sel.has(p.id));
+
+  const n = state.sel.size;
+  $('#selbar').hidden = !n;
+  $('#selbar').innerHTML = `<strong>${n} ${n===1?'seleccionada':'seleccionadas'}</strong>
+    <button class="btn" data-act="Avisar a RH: ya no están en mi obra">Ya no está en mi Obra…</button>
+    ${sup()?'<button class="btn" data-act="Solicitar vacaciones">Solicitar vacaciones…</button><button class="btn" data-act="Proponer descanso">Proponer descanso…</button><button class="link" data-crew>Sumar su cuadrilla</button>':''}
+    <button class="link" data-unsel>Cancelar</button>`;
+}
+
+function openPanel(id){
+  const p = people.find(x => x.id === id);
+  const rows = [['NSS',p.nss],['CURP',p.curp||'—'],['Apodo',p.nick||'—'],['Puesto',p.job],['Cuadrilla actual',p.crew||'Sin cuadrilla'],['Obra',work(p.work).name],
+    ['Origen',p.field?'Alta en Obra<br><span class="sub">'+work(p.work).name+' · Capturó: Responsable demo<br>12/12/2026 · primer día 14/12/2026</span>':'Alta por RH'],
+    ['Expediente',p.incomplete?'Incompleto':'Completo'],...(sup()?[]:[['Sueldo acordado',money(p.pay)]]),
+    ['Estatus',(p.status==='active'?'Activo':'Pre-registro')+(p.release?' · Salida en RH':'')]];
+  $('#panel').innerHTML = `<button class="close" data-close aria-label="Cerrar">×</button>
+    <span class="av">${initials(p)}</span><h3>${p.first} ${p.last}</h3>
+    <dl>${rows.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
+    <div class="actions"><button class="btn primary" data-act="Ver ficha completa">Ver ficha completa</button><button class="btn" data-act="Abrir expediente">Expediente</button>${sup()?'':'<button class="btn" data-act="Editar trabajador">Editar</button>'}</div>
+    ${sup()?'':'<button class="del" data-act="Pedir confirmación para eliminar">Eliminar trabajador…</button>'}`;
+  $('#panel').hidden = false;
+  $('#panel .close').focus();
+}
+
+let timer;
+function toast(t){ $('#toast').textContent = `Demo: ${t}`; $('#toast').hidden = false; clearTimeout(timer); timer = setTimeout(()=>$('#toast').hidden = true, 2200); }
+function closePops(){ $('#filesPop').hidden = true; $('#filesBtn').setAttribute('aria-expanded','false'); $('#rowPop')?.remove(); }
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button,a,input[type=checkbox]');
+  if (!b) return closePops();
+  const d = b.dataset;
+  if (b.id === 'filesBtn') {
+    const open = $('#filesPop').hidden; closePops();
+    $('#filesPop').innerHTML = (sup()?'':'<small>Trabajadores</small><button data-act="Importar trabajadores">Importar trabajadores…</button><button data-act="Exportar toda la base">Exportar toda la base (Excel)</button><hr>')
+      + `<small>Constancias DC3 de la lista filtrada (${filtered().length})</small><button data-act="Descargar DC3 en PDF">Descargar PDF</button><button data-act="Descargar DC3 en CSV">Descargar CSV</button>`;
+    $('#filesPop').hidden = !open; b.setAttribute('aria-expanded', open); return;
+  }
+  if (d.more) {
+    closePops();
+    const pop = document.createElement('div'); pop.className = 'pop'; pop.id = 'rowPop';
+    pop.innerHTML = `<button data-open="${d.more}">Ver datos</button><button data-act="Abrir expediente">Expediente</button>${sup()?'':'<button data-act="Editar trabajador">Editar</button><hr><button class="danger" data-act="Pedir confirmación para eliminar">Eliminar trabajador…</button>'}`;
+    b.parentElement.append(pop); return;
+  }
+  closePops();
+  if (d.act) { e.preventDefault(); toast(d.act); }
+  if (d.open) openPanel(+d.open);
+  if (b.hasAttribute('data-close')) $('#panel').hidden = true;
+  if (d.work) { state.work = state.work === d.work ? '' : d.work; state.page = 0; render(); }
+  if (d.tab) { state.tab = d.tab; state.page = 0; state.sel.clear(); render(); }
+  if (d.role) { state.role = d.role; Object.assign(state,{tab:'active',work:'',page:0}); state.sel.clear(); $('#panel').hidden = true;
+    document.querySelectorAll('[data-role]').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); }
+  if (d.sel) { b.checked ? state.sel.add(+d.sel) : state.sel.delete(+d.sel); render(); }
+  if (b.id === 'all') { filtered().slice(state.page*25,(state.page+1)*25).filter(p=>p.work!=='none').forEach(p => b.checked ? state.sel.add(p.id) : state.sel.delete(p.id)); render(); }
+  if (b.hasAttribute('data-crew')) { const crews = new Set(people.filter(p=>state.sel.has(p.id)&&p.crew).map(p=>p.crew+p.work)); people.filter(p=>inScope(p)&&crews.has(p.crew+p.work)).forEach(p=>state.sel.add(p.id)); render(); }
+  if (b.hasAttribute('data-unsel')) { state.sel.clear(); render(); }
+  if (b.id === 'prev') { state.page--; render(); }
+  if (b.id === 'next') { state.page++; render(); }
+  if (b.id === 'clear') { Object.assign(state,{q:'',work:'',origin:'',file:'',page:0}); $('#q').value = $('#fOrigin').value = $('#fFile').value = ''; render(); }
+});
+$('#q').addEventListener('input', e => { state.q = e.target.value; state.page = 0; render(); });
+[['#fWork','work'],['#fOrigin','origin'],['#fFile','file']].forEach(([s,k]) => $(s).addEventListener('change', e => { state[k] = e.target.value; state.page = 0; render(); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closePops(); $('#panel').hidden = true; } });
+render();
+</script>
+</body>
+</html>

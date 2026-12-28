@@ -6,11 +6,13 @@ use App\Exports\WorkerExport;
 use App\Imports\WorkerPayrollImport;
 use App\Imports\WorkerTerminationImport;
 use App\Models\PositionCategory;
+use App\Models\ProjectWork;
 use App\Models\PayrollEntry;
 use App\Models\PayrollPeriod;
 use App\Models\Payee;
 use App\Models\User;
 use App\Models\Worker;
+use App\Models\WorkerAssignment;
 use App\Services\AccessMatrix;
 use App\Services\DailyAttendanceService;
 use App\Services\FieldRegistrationService;
@@ -25,6 +27,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -71,8 +74,8 @@ class WorkerController extends Controller
             'active' => (int) ($statusCounts['active'] ?? 0),
             'pre_registered' => (int) ($statusCounts['pre_registered'] ?? 0),
             'terminated' => (int) ($statusCounts['terminated'] ?? 0),
-            'without_project' => Worker::query()->visibleTo($user, 'hr_workers')->whereDoesntHave('currentAssignment')->count(),
         ];
+        $workDistribution = $this->workDistribution($user, $isMyWorkers);
 
         $workers = $this->filteredWorkersQuery($user, $filters, $isMyWorkers, $canSeeAmounts)
             ->paginate(25)
@@ -105,6 +108,7 @@ class WorkerController extends Controller
             'fileIncomplete',
             'workerStats',
             'positionCategories',
+            'workDistribution',
             'release_work_ids',
             'isMyWorkers',
             'selectableGroups',
@@ -621,7 +625,10 @@ class WorkerController extends Controller
             'search' => ['nullable', 'string', 'max:255'],
             'section' => ['nullable', 'in:active,pre_registered,terminated'],
             'status' => ['nullable', 'in:active,pre_registered,terminated'],
-            'project_work_id' => ['nullable', 'integer', 'exists:project_works,id'],
+            // "none" lista a quienes no tienen asignación vigente.
+            'project_work_id' => $request->query('project_work_id') === 'none'
+                ? ['nullable', 'in:none']
+                : ['nullable', 'integer', 'exists:project_works,id'],
             'registration_origin' => ['nullable', 'in:field,rh'],
             'file_incomplete' => ['nullable', 'in:0,1'],
         ]);
@@ -665,8 +672,9 @@ class WorkerController extends Controller
                 ->where('status', '!=', 'terminated')
                 ->whereHas('currentAssignment'))
             ->when(! $isMyWorkers, fn (Builder $query) => $query->where('status', $section))
-            ->when($filters['project_work_id'] ?? null, fn (Builder $query, $projectWorkId) => $query
-                ->whereHas('currentAssignment', fn (Builder $assignments) => $assignments
+            ->when($filters['project_work_id'] ?? null, fn (Builder $query, $projectWorkId) => $projectWorkId === 'none'
+                ? $query->whereDoesntHave('currentAssignment')
+                : $query->whereHas('currentAssignment', fn (Builder $assignments) => $assignments
                     ->where('worker_assignments.project_work_id', $projectWorkId)))
             ->when(($filters['registration_origin'] ?? '') === 'field', fn (Builder $query) => $query->whereNotNull('field_registered_at'))
             ->when(($filters['registration_origin'] ?? '') === 'rh', fn (Builder $query) => $query->whereNull('field_registered_at'))
@@ -674,6 +682,38 @@ class WorkerController extends Controller
                 ->where('file_incomplete', (bool) (int) $filters['file_incomplete']))
             ->orderBy('last_name')
             ->orderBy('first_name');
+    }
+
+    /**
+     * Personal activo visible repartido por la Obra de su asignación vigente; al final, quienes no tienen.
+     *
+     * @return Collection<int, array{id: int|string, name: string, total: int}>
+     */
+    private function workDistribution(User $user, bool $isMyWorkers): Collection
+    {
+        $workers = Worker::query()
+            ->visibleTo($user, 'hr_workers')
+            ->when($isMyWorkers, fn (Builder $query) => $query->where('status', '!=', 'terminated')->whereHas('currentAssignment'))
+            ->when(! $isMyWorkers, fn (Builder $query) => $query->where('status', 'active'));
+
+        $totals = WorkerAssignment::query()
+            ->where('status', 'active')
+            ->whereNull('end_date')
+            ->whereIn('worker_id', (clone $workers)->select('workers.id'))
+            ->selectRaw('project_work_id, COUNT(DISTINCT worker_id) as total')
+            ->groupBy('project_work_id')
+            ->pluck('total', 'project_work_id');
+        $names = ProjectWork::query()->whereKey($totals->keys())->pluck('name', 'id');
+
+        $distribution = $totals
+            ->map(fn ($total, $id) => ['id' => $id, 'name' => $names[$id] ?? 'Obra no disponible', 'total' => (int) $total])
+            ->sortByDesc('total')
+            ->values();
+        $unassigned = (clone $workers)->whereDoesntHave('currentAssignment')->count();
+
+        return $unassigned > 0
+            ? $distribution->push(['id' => 'none', 'name' => 'Sin obra asignada', 'total' => $unassigned])
+            : $distribution;
     }
 
     /** Busca el NSS sin importar guiones ni espacios, igual que la detección de duplicados del alta en obra. */

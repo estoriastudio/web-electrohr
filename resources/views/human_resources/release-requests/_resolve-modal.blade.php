@@ -61,7 +61,6 @@
         document.addEventListener('DOMContentLoaded', () => {
             const modal = document.getElementById('resolveReleaseModal');
             const form = modal.querySelector('form');
-            const all = document.getElementById('select-all-releases');
             const checkboxes = Array.from(document.querySelectorAll('[data-release-selection]'));
             const labels = {
                 reassigned: 'Reasignar',
@@ -71,14 +70,6 @@
             };
             const oldAction = @js(old('action'));
             const oldIds = @js(array_values((array) old('release_ids', [])));
-            all.disabled = !checkboxes.length;
-            all.addEventListener('change', () => checkboxes.forEach(input => input.checked = all.checked));
-            checkboxes.forEach(input => input.addEventListener('change', () => {
-                const count = checkboxes.filter(input => input.checked).length;
-                all.checked = count === checkboxes.length;
-                all.indeterminate = count > 0 && !all.checked;
-            }));
-
             modal.addEventListener('show.bs.modal', event => {
                 const trigger = event.relatedTarget;
                 const action = trigger?.dataset.releaseAction ?? oldAction;

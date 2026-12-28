@@ -2,11 +2,11 @@
     <form method="GET" class="row g-2 align-items-end">
         <input type="hidden" name="tab" value="altas">
         <div class="col-md-5">
-            <label class="form-label form-label-sm" for="field_registration_search">Persona</label>
+            <label class="visually-hidden" for="field_registration_search">Persona</label>
             <input id="field_registration_search" name="search" type="search" value="{{ $search }}" class="form-control form-control-sm" placeholder="Nombre, apodo o NSS">
         </div>
         <div class="col-md-5">
-            <label class="form-label form-label-sm" for="field_registration_work">Obra</label>
+            <label class="visually-hidden" for="field_registration_work">Obra</label>
             <select id="field_registration_work" name="project_work_id" class="form-select form-select-sm">
                 <option value="">Todas las Obras</option>
                 @foreach($projectWorks as $projectWork)
@@ -15,64 +15,57 @@
             </select>
         </div>
         <div class="col-md-2 d-grid">
-            <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
+            <button type="submit" class="btn btn-soft-primary btn-sm">Buscar</button>
         </div>
     </form>
 </div>
-<div class="card-body p-0">
-    <div class="table-responsive">
-        <table class="table align-middle text-nowrap table-hover table-centered mb-0">
-            <thead class="bg-light-subtle">
-                <tr><th>Persona</th><th>Proyecto / Obra</th><th>Registró</th><th>Primer día</th><th>Días restantes</th><th class="text-end">Acciones</th></tr>
-            </thead>
-            <tbody>
-                @forelse($field_registration_rows as $worker)
-                    @php($daysLeft = $field_registration_days_left[$worker->id])
-                    <tr>
-                        <td>
-                            <a class="text-dark fw-medium" href="{{ route('human_resources.workers.show', $worker) }}">{{ $worker->last_name }}, {{ $worker->first_name }}</a>
-                            <div class="text-muted fs-12">NSS: {{ $worker->nss }} · CURP: {{ $worker->curp }}</div>
-                        </td>
-                        <td>{{ $worker->fieldProjectWork?->project?->name }} / {{ $worker->fieldProjectWork?->name }}</td>
-                        <td>{{ $worker->fieldRegisteredBy?->name ?: '—' }}<div class="text-muted fs-12">{{ $worker->field_registered_at->format('d/m/Y H:i') }}</div></td>
-                        <td>{{ $worker->field_start_date?->format('d/m/Y') ?: '—' }}</td>
-                        <td>
-                            @if($daysLeft < 0)
-                                <span class="text-danger fw-semibold">Venció hace {{ abs($daysLeft) }} día(s)</span>
-                            @else
-                                <span class="{{ $daysLeft <= 2 ? 'text-warning fw-semibold' : 'text-muted' }}">Quedan {{ $daysLeft }} día(s)</span>
-                            @endif
-                        </td>
-                        <td class="text-end">
-                            <div class="d-inline-flex gap-1">
-                                @if($field_registration_matches[$worker->id]->isEmpty())
-                                    <button type="button" class="btn btn-soft-primary btn-sm" data-bs-toggle="modal" data-bs-target="#completeFieldRegistration-{{ $worker->id }}">Completar y activar…</button>
-                                @else
-                                    <span class="badge bg-warning-subtle text-warning align-content-center">Posible duplicado</span>
-                                @endif
-                                <button type="button" class="btn btn-soft-danger btn-sm" data-bs-toggle="modal" data-bs-target="#rejectFieldRegistration-{{ $worker->id }}">Rechazar alta…</button>
-                            </div>
-                            @if($field_registration_matches[$worker->id]->isNotEmpty())
-                                <form method="POST" action="{{ route('human_resources.workers.merge-field-registration', $worker) }}" class="d-flex gap-1 justify-content-end mt-2" onsubmit="return confirm('La fusión es total y no se puede deshacer. ¿Continuar?')">
-                                    @csrf
-                                    <select name="existing_worker_id" class="form-select form-select-sm w-auto" required aria-label="Trabajador existente para fusionar">
-                                        <option value="">Es duplicado de…</option>
-                                        @foreach($field_registration_matches[$worker->id] as $match)
-                                            <option value="{{ $match->id }}">{{ $match->last_name }}, {{ $match->first_name }} ({{ $match->nss ?: 'sin NSS' }})</option>
-                                        @endforeach
-                                    </select>
-                                    <button type="submit" class="btn btn-outline-danger btn-sm">Fusionar</button>
-                                </form>
-                            @endif
-                        </td>
-                    </tr>
-                @empty
-                    <tr><td colspan="6" class="text-center text-muted py-4">No hay altas en obra pendientes.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
-</div>
+<ul class="list-group list-group-flush">
+    @forelse($field_registration_rows as $worker)
+        @php($daysLeft = $field_registration_days_left[$worker->id])
+        @php($matches = $field_registration_matches[$worker->id])
+        <li class="list-group-item py-2">
+            <div class="row g-2 align-items-center">
+                <div class="col-lg-4">
+                    <a class="text-dark fw-medium" href="{{ route('human_resources.workers.show', $worker) }}">{{ $worker->last_name }}, {{ $worker->first_name }}</a>
+                    <div class="text-muted fs-12">NSS: {{ $worker->nss }} · CURP: {{ $worker->curp }}</div>
+                </div>
+                <div class="col-lg-4 text-muted fs-13">
+                    <div class="text-dark">{{ $worker->fieldProjectWork?->name }}</div>
+                    <div class="fs-12">Primer día {{ $worker->field_start_date?->format('d/m/Y') ?: '—' }} · Registró {{ $worker->fieldRegisteredBy?->name ?: '—' }} el {{ $worker->field_registered_at->format('d/m/Y H:i') }}</div>
+                    @if($daysLeft < 0)
+                        <span class="badge bg-danger-subtle text-danger py-1 px-2 fs-12">Venció hace {{ abs($daysLeft) }} día(s)</span>
+                    @else
+                        <span class="badge {{ $daysLeft <= 2 ? 'bg-warning-subtle text-warning' : 'bg-secondary-subtle text-secondary' }} py-1 px-2 fs-12">Quedan {{ $daysLeft }} día(s)</span>
+                    @endif
+                    @if($matches->isNotEmpty())<span class="badge bg-warning-subtle text-warning py-1 px-2 fs-12">Posible duplicado</span>@endif
+                </div>
+                <div class="col-lg-4 d-flex flex-wrap gap-1 justify-content-lg-end">
+                    @if($matches->isEmpty())
+                        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#completeFieldRegistration-{{ $worker->id }}">Completar y activar…</button>
+                    @endif
+                    <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#rejectFieldRegistration-{{ $worker->id }}">Rechazar alta…</button>
+                </div>
+            </div>
+            @if($matches->isNotEmpty())
+                <form method="POST" action="{{ route('human_resources.workers.merge-field-registration', $worker) }}" class="d-flex gap-1 justify-content-lg-end mt-2" data-confirm-title="Fusionar registros" data-confirm="La fusión es total y no se puede deshacer." data-confirm-ok="Fusionar">
+                    @csrf
+                    <select name="existing_worker_id" class="form-select form-select-sm w-auto" required aria-label="Trabajador existente para fusionar">
+                        <option value="">Es duplicado de…</option>
+                        @foreach($matches as $match)
+                            <option value="{{ $match->id }}">{{ $match->last_name }}, {{ $match->first_name }} ({{ $match->nss ?: 'sin NSS' }})</option>
+                        @endforeach
+                    </select>
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Fusionar</button>
+                </form>
+            @endif
+        </li>
+    @empty
+        <li class="list-group-item text-center text-muted py-5">
+            <i class="ri-checkbox-circle-line fs-24 d-block mb-1 text-success"></i>
+            {{ $search !== '' || $projectWorkId ? 'Nada coincide con estos filtros.' : 'Al día: no hay altas en obra pendientes.' }}
+        </li>
+    @endforelse
+</ul>
 @if($field_registration_rows->hasPages())
     <div class="card-footer border-top d-flex justify-content-end">{{ $field_registration_rows->links('pagination::bootstrap-5') }}</div>
 @endif

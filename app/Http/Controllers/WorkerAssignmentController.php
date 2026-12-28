@@ -23,17 +23,19 @@ use App\Services\WorkerReleaseRequestService;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class WorkerAssignmentController extends Controller
 {
-    public function index(Request $request, WorkerAssignmentService $assignmentService, StaffRequestService $staffRequestService, WorkerReleaseRequestService $release_service, RestRequestService $rest_service, WorkerVacationService $vacation_service, FieldRegistrationService $field_registrations_service): View
+    public function index(Request $request, WorkerAssignmentService $assignmentService, StaffRequestService $staffRequestService, WorkerReleaseRequestService $release_service, RestRequestService $rest_service, WorkerVacationService $vacation_service, FieldRegistrationService $field_registrations_service): View|RedirectResponse
     {
         $user = Auth::user();
         $filters = $request->validate([
-            'tab' => 'nullable|in:unassigned,history,pending,conflicts,releases,late_overtime,rests,vacations,altas',
+            'tab' => 'nullable|in:unassigned,history,pending,conflicts,releases,late_overtime,rests,vacations,altas,corrections',
+            'state' => 'nullable|in:open,resolved',
             'search' => 'nullable|string|max:255',
             'project_id' => 'nullable|exists:projects,id',
             'project_work_id' => 'nullable|exists:project_works,id',
@@ -46,11 +48,18 @@ class WorkerAssignmentController extends Controller
             'release_reason' => 'nullable|in:moved,quit,other',
         ]);
         $tab = $filters['tab'] ?? 'unassigned';
+        $state = $filters['state'] ?? 'open';
+        // Las correcciones tenían su lugar dentro de Conflictos: quien solo ve correcciones cae en la suya.
+        if ($tab === 'conflicts' && ! $user->can('hr_staff_requests.view') && $user->canAny(['hr_corrections.view', 'hr_corrections.authorize'])) {
+            return redirect()->route('human_resources.worker-assignments.index', ['tab' => 'corrections'] + $request->query());
+        }
         abort_unless($user->can('hr_assignments.view')
-            || ($tab === 'conflicts' && $user->canAny(['hr_staff_requests.view', 'hr_corrections.view', 'hr_corrections.authorize']))
+            || ($tab === 'conflicts' && $user->can('hr_staff_requests.view'))
+            || ($tab === 'corrections' && $user->canAny(['hr_corrections.view', 'hr_corrections.authorize']))
             || ($tab === 'altas' && $user->can('hr_workers.update')), 403);
         abort_if($tab === 'pending' && ! $user->can('hr_staff_requests.view'), 403);
-        abort_if($tab === 'conflicts' && ! $user->canAny(['hr_staff_requests.view', 'hr_corrections.view', 'hr_corrections.authorize']), 403);
+        abort_if($tab === 'conflicts' && ! $user->can('hr_staff_requests.view'), 403);
+        abort_if($tab === 'corrections' && ! $user->canAny(['hr_corrections.view', 'hr_corrections.authorize']), 403);
         abort_if($tab === 'releases' && ! $user->can('hr_release_requests.view'), 403);
         abort_if($tab === 'late_overtime' && ! $user->can('hr_overtime.view'), 403);
         abort_if($tab === 'rests' && ! $user->canAny(['hr_rest_requests.view', 'hr_rest_requests.authorize']), 403);
@@ -225,8 +234,16 @@ class WorkerAssignmentController extends Controller
                 })->values();
             }
 
-            $pendingRequests = (clone $sentRequestsQuery)
+            // "Resueltas" son las solicitudes que ya no tienen personas pendientes.
+            $listedRequests = $tab === 'pending' && $state === 'resolved'
+                ? StaffRequest::query()->visibleTo($user, 'hr_staff_requests')->whereNotIn('status', ['draft', 'sent'])
+                : clone $sentRequestsQuery;
+            $pendingRequests = $listedRequests
                 ->with(['projectWork.project', 'requestedBy'])
+                ->withCount([
+                    'lines as approved_lines_count' => fn ($lines) => $lines->where('status', 'approved'),
+                    'lines as rejected_lines_count' => fn ($lines) => $lines->where('status', 'rejected'),
+                ])
                 ->withCount(['lines as pending_lines_count' => fn ($lines) => $lines->where('status', 'pending')])
                 ->when($search, fn ($query) => $query->where(function ($requests) use ($search) {
                     $requests->whereHas('projectWork', fn ($works) => $works->where('name', 'like', "%{$search}%")
@@ -250,8 +267,9 @@ class WorkerAssignmentController extends Controller
             $correctionProjects = $correctionProjectWorks->pluck('project')->filter()->unique('id')->sortBy('name')->values();
             $correction_query = AttendanceCorrection::query()->visibleTo($user, 'hr_corrections', $correction_action);
             $correctionCount = (clone $correction_query)->pending()->count();
-            if ($tab === 'conflicts') {
+            if ($tab === 'corrections') {
                 $corrections = $correction_query->with(['worker', 'projectWork.project', 'requestedBy', 'resolvedBy'])
+                    ->where('status', $state === 'resolved' ? '!=' : '=', 'pending')
                     ->when($correctionType !== '', fn ($query) => $query->where('type', $correctionType))
                     ->when($projectId, fn ($query) => $query->whereHas('projectWork', fn ($works) => $works->where('project_id', $projectId)))
                     ->when($projectWorkId, fn ($query) => $query->where('project_work_id', $projectWorkId))
@@ -261,17 +279,18 @@ class WorkerAssignmentController extends Controller
                                 ->orWhere('last_name', 'like', "%{$term}%")->orWhere('nickname', 'like', "%{$term}%"));
                         }
                     }))
-                    ->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")
                     ->latest('id')->paginate(25, ['*'], 'corrections_page')->withQueryString();
             }
         }
+        $lastAssignments = WorkerAssignment::query()
+            ->whereIn('worker_id', $unassignedWorkers->getCollection()->modelKeys())
+            ->where('status', 'closed')
+            ->with('projectWork')
+            ->orderByDesc('end_date')->orderByDesc('id')
+            ->get()->unique('worker_id')->keyBy('worker_id');
         $assignments->getCollection()->each(function (WorkerAssignment $assignment) use ($assignmentService): void {
             $assignment->setAttribute('captured_days', $assignmentService->capturedDays($assignment));
         });
-        $assignmentWorker = old('assignment_form') === 'assign' && old('worker_id')
-            ? Worker::query()->find(old('worker_id'))
-            : null;
-
         $release_count = 0;
         $releases = null;
         $release_close_dates = [];
@@ -281,7 +300,13 @@ class WorkerAssignmentController extends Controller
             $release_count = (clone $release_query)->actionable()->count();
 
             if ($tab === 'releases') {
-                $releases = $release_query->with(['worker.currentAssignment', 'projectWork.project', 'requestedBy'])
+                if ($state === 'resolved') {
+                    $release_query->whereNotIn('worker_release_requests.id', (clone $release_query)->actionable()->select('worker_release_requests.id'));
+                } else {
+                    $release_query->actionable();
+                }
+
+                $releases = $release_query->with(['worker.currentAssignment', 'projectWork.project', 'requestedBy', 'resolvedBy'])
                     ->when($projectId, fn ($query) => $query->whereHas('projectWork', fn ($works) => $works->where('project_id', $projectId)))
                     ->when($projectWorkId, fn ($query) => $query->where('project_work_id', $projectWorkId))
                     ->when($release_reason, fn ($query) => $query->where('reason', $release_reason))
@@ -317,22 +342,30 @@ class WorkerAssignmentController extends Controller
                                 ->orWhere('last_name', 'like', "%{$term}%")->orWhere('nickname', 'like', "%{$term}%"));
                         }
                     }))
-                    ->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")->latest('id')
+                    ->where('status', $state === 'resolved' ? '!=' : '=', 'pending')
+                    ->latest('id')
                     ->paginate(25, ['*'], 'late_page')->withQueryString();
             }
         }
 
         $rest_count = 0;
         $rest_requests = null;
+        $rest_groups = null;
         $rest_expired = [];
+        $rest_approvable = [];
         $rest_last = [];
         if ($user->canAny(['hr_rest_requests.view', 'hr_rest_requests.authorize'])) {
             $rest_action = $user->can('hr_rest_requests.authorize') ? 'authorize' : 'view';
             $rest_query = RestRequest::query()->visibleTo($user, 'hr_rest_requests', $rest_action);
-            $rest_count = (clone $rest_query)->pending()->with('worker')->get()
-                ->filter(fn (RestRequest $rest): bool => $rest_service->approvableDates($rest) !== [])->count();
+            foreach ((clone $rest_query)->pending()->with('worker')->get() as $rest) {
+                $rest_approvable[$rest->id] = $rest_service->approvableDates($rest);
+            }
+            // Sin días por aprobar ya no hay nada que decidir: pasa a "Resueltas" como vencida.
+            $expired_ids = array_keys(array_filter($rest_approvable, fn (array $dates): bool => $dates === []));
+            $rest_count = count($rest_approvable) - count($expired_ids);
+
             if ($tab === 'rests') {
-                $rest_requests = $rest_query->with(['worker', 'projectWork.project', 'proposedBy', 'resolvedBy'])
+                $rest_query->with(['worker', 'projectWork.project', 'proposedBy', 'resolvedBy'])
                     ->when($projectId, fn ($query) => $query->whereHas('projectWork', fn ($works) => $works->where('project_id', $projectId)))
                     ->when($projectWorkId, fn ($query) => $query->where('project_work_id', $projectWorkId))
                     ->when($search !== '', fn ($query) => $query->whereHas('worker', function ($workers) use ($search): void {
@@ -340,12 +373,29 @@ class WorkerAssignmentController extends Controller
                             $workers->where(fn ($names) => $names->where('first_name', 'like', "%{$term}%")
                                 ->orWhere('last_name', 'like', "%{$term}%")->orWhere('nickname', 'like', "%{$term}%"));
                         }
-                    }))
-                    ->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")
-                    ->latest('id')->paginate(25, ['*'], 'rests_page')->withQueryString();
-                foreach ($rest_requests as $rest) {
-                    $rest_expired[$rest->id] = $rest->status === 'pending' && $rest_service->approvableDates($rest) === [];
-                    $rest_last[$rest->id] = $rest_service->lastRest($rest->worker);
+                    }));
+
+                if ($state === 'resolved') {
+                    $rest_requests = $rest_query
+                        ->where(fn ($query) => $query->where('status', '!=', 'pending')->orWhereIn('rest_requests.id', $expired_ids))
+                        ->latest('id')->paginate(25, ['*'], 'rests_page')->withQueryString();
+                    foreach ($rest_requests as $rest) {
+                        $rest_expired[$rest->id] = $rest->status === 'pending';
+                    }
+                } else {
+                    // Una propuesta es la misma Obra, la misma persona que propone y los mismos días.
+                    $groups = $rest_query->pending()->whereNotIn('rest_requests.id', $expired_ids)->latest('id')->get()
+                        ->groupBy(fn (RestRequest $rest) => implode('|', [$rest->project_work_id, $rest->proposed_by_user_id, implode(',', $rest->dates ?? [])]))
+                        ->values();
+                    $page = max(1, $request->integer('rests_page', 1));
+                    $rest_groups = (new LengthAwarePaginator($groups->forPage($page, 10)->values(), $groups->count(), 10, $page, [
+                        'path' => $request->url(), 'pageName' => 'rests_page',
+                    ]))->appends($request->except('rests_page'));
+                    foreach ($rest_groups as $group) {
+                        foreach ($group as $rest) {
+                            $rest_last[$rest->id] = $rest_service->lastRest($rest->worker);
+                        }
+                    }
                 }
             }
         }
@@ -360,7 +410,7 @@ class WorkerAssignmentController extends Controller
             $vacation_count = (clone $vacation_query)->where('status', 'requested')->count();
             if ($tab === 'vacations') {
                 $vacation_requests = $vacation_query->with(['worker.assignments.projectWork.project', 'requestedBy', 'resolvedBy'])
-                    ->whereIn('status', ['requested', 'approved', 'rejected', 'cancelled'])
+                    ->whereIn('status', $state === 'resolved' ? ['approved', 'rejected', 'cancelled'] : ['requested'])
                     ->when($projectId, fn ($query) => $query->whereHas('worker.assignments', fn ($assignments) => $assignments
                         ->whereHas('projectWork', fn ($works) => $works->where('project_id', $projectId))
                         ->whereColumn('worker_assignments.start_date', '<=', 'worker_vacations.end_date')
@@ -377,7 +427,6 @@ class WorkerAssignmentController extends Controller
                                 ->orWhere('last_name', 'like', "%{$term}%")->orWhere('nickname', 'like', "%{$term}%"));
                         }
                     }))
-                    ->orderByRaw("CASE WHEN status = 'requested' THEN 0 ELSE 1 END")
                     ->latest('id')->paginate(25, ['*'], 'vacations_page')->withQueryString();
                 foreach ($vacation_requests as $vacation) {
                     $vacation_issues[$vacation->id] = $vacation->status === 'requested' ? $vacation_service->issue($vacation) : null;
@@ -387,7 +436,6 @@ class WorkerAssignmentController extends Controller
         }
 
         return view('human_resources.worker-assignments.index', compact(
-            'assignmentWorker',
             'assignments',
             'dateFrom',
             'dateTo',
@@ -418,11 +466,15 @@ class WorkerAssignmentController extends Controller
             'release_reason',
             'releases',
             'rest_count',
+            'lastAssignments',
+            'rest_approvable',
             'rest_expired',
+            'rest_groups',
             'rest_last',
             'rest_requests',
             'rest_service',
             'search',
+            'state',
             'status',
             'tab',
             'unassignedCount',
@@ -461,8 +513,49 @@ class WorkerAssignmentController extends Controller
             return back()->withInput()->with('error', $exception->getMessage());
         }
 
-        return redirect()->route('human_resources.worker-assignments.index', ['tab' => 'unassigned'])
-            ->with('success', 'Trabajador asignado correctamente.');
+        // Incongruencias asigna sin salir de su lista.
+        $redirect = $request->input('return_to') === 'controls'
+            ? back()
+            : redirect()->route('human_resources.worker-assignments.index', ['tab' => 'unassigned']);
+
+        return $redirect->with('success', 'Trabajador asignado correctamente.');
+    }
+
+    public function assignMany(Request $request, WorkerAssignmentService $assignmentService): RedirectResponse
+    {
+        $data = $request->validate([
+            'worker_ids' => ['required', 'array', 'min:1'],
+            'worker_ids.*' => [
+                'required', 'integer', 'distinct',
+                Rule::exists('workers', 'id')->where(fn ($query) => $query->whereIn('status', ['active', 'pre_registered'])),
+            ],
+            'project_work_id' => 'required|exists:project_works,id',
+            'start_date' => 'required|date',
+        ], [], [
+            'worker_ids' => 'personas seleccionadas',
+            'project_work_id' => 'Obra',
+            'start_date' => 'fecha de inicio',
+        ]);
+        $projectWork = $this->visibleProjectWorks('hr_assignments', 'update')->findOrFail($data['project_work_id']);
+        $assigned = 0;
+        $errors = [];
+
+        foreach (Worker::query()->findMany($data['worker_ids']) as $worker) {
+            try {
+                $assignmentService->assign($worker, $projectWork->id, $data['start_date'], Auth::user());
+                $assigned++;
+            } catch (DomainException $exception) {
+                $errors[] = "{$worker->first_name} {$worker->last_name}: {$exception->getMessage()}";
+            }
+        }
+
+        if ($assigned === 0) {
+            return back()->with('error', 'No se asignó a nadie. '.implode(' ', $errors));
+        }
+
+        $redirect = back()->with('success', "Se asignaron {$assigned} persona(s) a {$projectWork->name}.");
+
+        return $errors === [] ? $redirect : $redirect->with('info', 'No se asignó a: '.implode(' ', $errors));
     }
 
     public function reassign(Request $request, WorkerAssignment $workerAssignment, WorkerAssignmentService $assignmentService): RedirectResponse

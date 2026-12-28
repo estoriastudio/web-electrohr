@@ -17,7 +17,7 @@ class AttendanceCorrectionController extends Controller
     {
         $user = $request->user();
         if ($user->can('hr_corrections.authorize') || ! $user->can('hr_corrections.create')) {
-            return redirect()->route('human_resources.worker-assignments.index', ['tab' => 'conflicts']);
+            return redirect()->route('human_resources.worker-assignments.index', ['tab' => 'corrections']);
         }
 
         $corrections = AttendanceCorrection::query()
@@ -107,7 +107,7 @@ class AttendanceCorrectionController extends Controller
         }
 
         $corrections->notifyRequesters($applied, $request->user());
-        $redirect = redirect()->to($this->inboxUrl('conflicts'))
+        $redirect = ($request->input('return_to') === 'controls' ? back() : redirect()->to($this->inboxUrl('corrections')))
             ->with('success', 'Se resolvieron '.count($applied).' corrección(es).');
         if ($errors !== []) {
             $redirect->with('info', 'No se aplicó a: '.implode(' ', $errors));

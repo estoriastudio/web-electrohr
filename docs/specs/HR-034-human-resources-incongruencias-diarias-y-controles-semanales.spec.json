@@ -17,7 +17,7 @@
   },
   "v": {
     "goal": "Que a RH solo le lleguen tres tipos de incongruencia diaria, cada una con su acción de un clic (todo lo demás se previene en la captura), y que cada semana revise patrones raros y una muestra al azar para verificar en campo. Nada de esto detiene el pago.",
-    "flow": "Incongruencias (contador en el menú):\n1. Tipos: \"Activo sin asignación\" → Asignar; \"Solicitado por más de una Obra\" → Asignar aquí; \"Corrección pendiente\" → Aprobar o rechazar.\n\nControles semanales:\n2. Elige el periodo. Alertas: HE todos los días trabajados, 7 de 7 días trabajados, muchas solicitudes de corrección de un mismo usuario, 100 % Asistencia en bloque.\n3. \"Marcar como revisada\" con nota.\n4. \"Generar muestra\": 8 trabajador-día al azar para verificar en campo; cada uno se marca \"Coincide\" o \"Discrepancia\" con nota.",
+    "flow": "Incongruencias (contador en el menú):\n1. Una sola lista con filtro por tipo; cada caso se resuelve ahí mismo: \"Activo sin asignación\" → Asignar (una persona o varias a la misma Obra); \"Solicitado por más de una Obra\" → Mover, Dejar donde está u Otra Obra; \"Corrección pendiente\" → Aprobar o rechazar con motivo.\n\nControles semanales:\n2. Elige el periodo. Alertas: HE todos los días trabajados, 7 de 7 días trabajados, muchas solicitudes de corrección de un mismo usuario, 100 % Asistencia en bloque.\n3. \"Marcar como revisada\" con nota.\n4. \"Generar muestra\": 8 trabajador-día al azar para verificar en campo; cada uno se marca \"Coincide\" o \"Discrepancia\" con nota.",
     "prefix": "/human_resources/controls",
     "middleware": "auth + permission:hr_controls.{view|update}",
     "search": "Incongruencias: filtro por tipo y búsqueda por nombre. Controles: periodo",
@@ -207,7 +207,7 @@
     {
       "name": "index",
       "render": "blade",
-      "behavior": "Incongruencias: una tabla por tipo (solo los tres tipos) con persona, mensaje y botón de acción; el número total va en el menú."
+      "behavior": "Incongruencias: una sola lista (solo los tres tipos; primero conflictos y correcciones) con persona, contexto para decidir (última Obra, quién lo pide o qué cambia) y la acción en la fila, sin salir de la pantalla; el número total va en el menú."
     },
     {
       "name": "show",

@@ -38,7 +38,7 @@ Que a RH solo le lleguen tres tipos de incongruencia diaria, cada una con su acc
 **Flujo de interacción**
 
 Incongruencias (contador en el menú):
-1. Tipos: "Activo sin asignación" → Asignar; "Solicitado por más de una Obra" → Asignar aquí; "Corrección pendiente" → Aprobar o rechazar.
+1. Una sola lista con filtro por tipo; cada caso se resuelve ahí mismo: "Activo sin asignación" → Asignar (una persona o varias a la misma Obra); "Solicitado por más de una Obra" → Mover, Dejar donde está u Otra Obra; "Corrección pendiente" → Aprobar o rechazar con motivo.
 
 Controles semanales:
 2. Elige el periodo. Alertas: HE todos los días trabajados, 7 de 7 días trabajados, muchas solicitudes de corrección de un mismo usuario, 100 % Asistencia en bloque.
@@ -92,7 +92,7 @@ Carpeta: `resources/views/human_resources/controls` · layout: `layouts.app`
 
 | Vista | Render | Comportamiento |
 |---|---|---|
-| `index.blade.php` | Blade | Incongruencias: una tabla por tipo (solo los tres tipos) con persona, mensaje y botón de acción; el número total va en el menú. |
+| `index.blade.php` | Blade | Incongruencias: una sola lista (solo los tres tipos; primero conflictos y correcciones) con persona, contexto para decidir (última Obra, quién lo pide o qué cambia) y la acción en la fila, sin salir de la pantalla; el número total va en el menú. |
 | `show.blade.php` | Blade | Controles semanales (ruta /human_resources/controls/weekly?period=): selector de periodo, alertas con su detalle y "Marcar como revisada", y la muestra de auditoría con su resultado. |
 
 **Búsqueda / filtros:** Incongruencias: filtro por tipo y búsqueda por nombre. Controles: periodo
