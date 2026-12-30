@@ -192,7 +192,7 @@ Antes de desplegar, ejecutar `php artisan db:seed --class=AccessMatrixSeeder` pa
 - Cada ruta de `projects.*` y `project_works.*` pide `projects.view`, `projects.create` o `projects.update`. Borrar proyectos, obras y estimaciones usa editar (mismo criterio que RRHH).
 - **Proyectos** (`/proyectos`): `Project` y `ProjectWork` usan `HasAccessScope` con el alcance `assigned_projects`. Quien solo ve sus proyectos (Gerente y Supervisor) recibe el listado filtrado y 403 en proyectos u obras ajenos.
 - **Mis Proyectos** (`/mis-proyectos`) pide `projects.view` y siempre lista los proyectos asignados al usuario. Es de solo consulta: se quitaron las rutas `my-projects.estimates.*`.
-- **Menú:** "Proyectos" aparece a quien ve todos los proyectos (Dirección, Contratos, Almacén, Compras, Pagos, RRHH, Móviles y admin). "Mis Proyectos" aparece a Gerente y Supervisor, y a cualquier otro usuario que tenga proyectos asignados.
+- **Menú:** "Proyectos" aparece a quien ve todos los proyectos (Dirección, Contratos, Almacén, Compras, Pagos, RRHH y admin). Móviles no tiene la vista `projects`: no ve el menú ni puede abrir Proyectos ni obras. "Mis Proyectos" aparece a Gerente y Supervisor, y a cualquier otro usuario que tenga proyectos asignados.
 - **Documentación y convenios** (tarjeta completa, subida, aplicabilidad y descarga de nombramientos) y **archivos y facturas de estimaciones** piden `projects.update`.
 - Gerente del proyecto y supervisor/residente de obra se eligen entre usuarios con `Gerente de Proyecto`, `Supervisor` o `Engineer` (este último mientras exista).
 - Cambio de comportamiento: los usuarios `Solmat` (ahora Almacén) ya no crean ni editan proyectos; solo los consultan, como dice la matriz.

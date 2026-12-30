@@ -413,10 +413,6 @@ return [
                     'raw' => 'V',
                     'actions' => ['view'],
                 ],
-                'MOV' => [
-                    'raw' => 'V',
-                    'actions' => ['view'],
-                ],
                 'ADM' => [
                     'raw' => 'V C E X A R D',
                     'actions' => ['view', 'create', 'update', 'cancel', 'authorize', 'register', 'download'],

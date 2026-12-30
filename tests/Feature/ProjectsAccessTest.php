@@ -41,7 +41,7 @@ class ProjectsAccessTest extends TestCase
 
     public function test_view_only_roles_see_every_project_without_documents_or_edit_controls(): void
     {
-        foreach (['Almacén', 'Orden de compra', 'Pagos', 'Recursos Humanos', 'Moviles'] as $role) {
+        foreach (['Almacén', 'Orden de compra', 'Pagos', 'Recursos Humanos'] as $role) {
             $this->actingAs($this->userWithRole($role));
 
             $this->get(route('projects.index'))
@@ -126,6 +126,21 @@ class ProjectsAccessTest extends TestCase
         $this->actingAs($warehouse->fresh())
             ->get(route('projects.index'))
             ->assertSee('href="'.route('my-projects.index').'"', false);
+    }
+
+    public function test_mobile_assets_role_has_no_access_to_projects(): void
+    {
+        $this->actingAs($this->userWithRole('Moviles'));
+
+        $this->get(route('projects.index'))->assertForbidden();
+        $this->get(route('projects.show', $this->otherProject))->assertForbidden();
+        $this->get(route('project_works.show', $this->otherProject->works()->first()))->assertForbidden();
+        $this->get(route('my-projects.index'))->assertForbidden();
+
+        $this->get(route('mobile_assets.index'))
+            ->assertOk()
+            ->assertDontSee('href="'.route('projects.index').'"', false)
+            ->assertDontSee('href="'.route('my-projects.index').'"', false);
     }
 
     public function test_users_without_matrix_roles_are_rejected(): void
